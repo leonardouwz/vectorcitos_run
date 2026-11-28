@@ -327,3 +327,12 @@ main.play.r-run { width: min(980px, 100%); gap: 14px; padding-top: max(4px, env(
 }
 @media (max-height: 520px) and (min-aspect-ratio: 21/20) { .r-stars .gl { width: 40px; height: 40px; } .r-res { gap: 8px; } .r-verdict { font-size: 1.05rem; } .r-tiles dd { font-size: 1.15rem; } .r-reward { padding: 6px 12px; } .r-reward b { font-size: 1.4rem; } .r-coinart .ic { width: 30px; height: 30px; } .r-practice { display: none; } }
 @media (prefers-reduced-motion: reduce) { .r-stars i, .r-verdict, .r-tiles div, .r-reward, .r-chips li, .r-coinart .ic { animation: none !important; opacity: 1; scale: 1; } }
+
+/* Resultados: nada se sale del panel en pantallas estrechas */
+.r-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } .r-tiles div { min-width: 0; }
+.r-secondary { grid-auto-columns: minmax(0, 1fr); } .r-secondary .h-btn { min-width: 0; padding: 0 6px; white-space: normal; line-height: 1.1; text-align: center; font-size: .8rem; gap: 5px; }
+.r-chips li { max-width: 100%; } .r-res { min-width: 0; } .h-view { overflow-x: hidden; }
+@media (max-aspect-ratio: 21/20) {
+  .shell.nonav .h-panel { max-height: min(66vh, 580px); }
+  .r-stars .gl { width: clamp(46px, 14vw, 60px); height: clamp(46px, 14vw, 60px); } .r-practice { gap: 4px; }
+}
