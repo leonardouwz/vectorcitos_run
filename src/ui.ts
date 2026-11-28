@@ -1,9 +1,11 @@
 import { DIFFS, LEVELS, factoryLevels, type CustomLevel, type Diff, type Level } from "./content";
-import { openHub, setWorldTab } from "./hub";
+import { openHub, openPanelScreen, setWorldTab } from "./hub";
 import { Round, starsFor, summarize, type Summary } from "./engine";
 import { dailyLevels, dateKey, endlessTexts } from "./modes";
 import { device, deviceLabel, physicalKeys } from "./device";
 import { ic } from "./icons";
+import { gl } from "./glyphs";
+import { UNLOCK_STARS, WORLD_ORDER } from "./worlds";
 import { comboCoins, comboTier, coinsFor } from "./cosmetics";
 import { compareScore, decode, encode, verdict, type Challenge } from "./challenge";
 import { highlightKey, keyboardHtml } from "./keys";
@@ -31,7 +33,7 @@ export const lvlName = (l: Level) => l.title?.[store.lang] ?? `${tr("level")} ${
 const levelMap = () => openHub(); // el menú principal vive en src/hub.ts
 export const getWorld = () => world;
 export const setMood = (m: Parameters<typeof music.mood>[0]) => music.mood(m);
-export const onLeave = (fn: () => void) => { cleanup = fn; };
+export const onLeave = (fn: () => void) => { const prev = cleanup; cleanup = () => { prev?.(); fn(); }; }; // se suma a lo que ya haya que limpiar
 const stars = (n: number, total = 3) => "★".repeat(n) + `<span class="off">${"★".repeat(total - n)}</span>`;
 
 /** Verdadero cuando la pantalla se vuelve a dibujar por un cambio en ella misma (idioma, pestaña...): sin animación de entrada y sin perder el desplazamiento ni el foco. */
@@ -246,11 +248,17 @@ function run(cfg: RunCfg) {
   world.mode("play");
   world.layout(store.help && physicalKeys());
   music.mood(cfg.diff);
-  show(`<main class="play">
-      <header class="bar"><h3>${esc(cfg.title)}</h3><span class="streak" id="streak" hidden></span>${physicalKeys() ? `<button class="ghost" id="helpbtn" aria-pressed="${store.help}" aria-label="${tr("help")}" title="${tr("help")}">${ic("kbd")}</button>` : ""}<span class="clock" id="clock">${cfg.limit ?? 0}s</span><button class="ghost exit" id="exitbtn" aria-label="${tr("exitGame")}" title="${tr("exitGame")}">✕</button></header>
-      <div class="phrase idle" id="phrase"><div id="text"></div><span class="tap" id="tap">${tr(device.touch ? "tapHintTouch" : "tapHint")}</span><span class="cd" id="cd" aria-live="assertive"></span></div>
-      <div class="meter" aria-hidden="true"><i id="meter"></i></div>
-      <p class="hint" id="count"></p>
+  show(`<main class="play r-run">
+      <header class="bar r-top">
+        <button class="h-iconbtn r-exit" id="exitbtn" aria-label="${tr("exitGame")}" title="${tr("exitGame")}">${gl("close")}</button>
+        <div class="r-title"><b>${esc(cfg.title)}</b></div>
+        <span class="streak h-pill r-combo" id="streak" hidden></span>
+        ${physicalKeys() ? `<button class="h-iconbtn" id="helpbtn" aria-pressed="${store.help}" aria-label="${tr("help")}" title="${tr("help")}">${gl("keyboard")}</button>` : ""}
+        <span class="h-pill r-clockpill">${gl("daily")}<span class="clock" id="clock">${cfg.limit ?? 0}s</span></span>
+      </header>
+      <div class="phrase idle r-phrase" id="phrase"><div id="text"></div><span class="tap" id="tap">${tr(device.touch ? "tapHintTouch" : "tapHint")}</span><span class="cd" id="cd" aria-live="assertive"></span></div>
+      <div class="meter r-meter" aria-hidden="true"><i id="meter"></i></div>
+      <p class="hint r-count" id="count"></p>
       <div id="kbdbox">${store.help && physicalKeys() ? keyboardHtml(store.lang) : ""}</div>
       <input id="in" class="ghost-input" aria-label="${tr("typeHint")}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="done" />
       <div class="rotate" aria-hidden="true">${ic("phone")} ${tr("rotate")}</div>
@@ -463,6 +471,7 @@ function results(o: Outcome) {
   const run = { stars, wpm: sum.wpm, acc, errors: sum.errors, secs: Math.round(o.secs), miss, ts: Date.now() };
 
   // Se guarda el resultado y se prepara lo que cambia según el tipo de partida.
+  const coinsBefore = store.coins, starsBefore = store.totalStars;
   let isBest = false, opened = false, versus = "", streakMsg = "";
   let nextLevel: Level | undefined;
   let newStars = 0;
@@ -499,42 +508,50 @@ function results(o: Outcome) {
     ? [["score", score, ""], ["wpm", sum.wpm, ""], ["acc", acc, "%"], ["phrases", sum.phrases, ""]]
     : [["wpm", sum.wpm, ""], ["acc", acc, "%"], ["errors", sum.errors, ""], ["time", Math.round(o.secs), "s"]];
   const msg = stars === 3 ? "msg3" : stars === 2 ? "msg2" : "msg1";
-  const starHtml = [0, 1, 2].map((i) =>
-    `<span class="star ${i < stars ? "on" : "off"}" style="animation-delay:${0.35 + i * 0.35}s">★</span>`).join("");
-  show(`${toolbar()}
-    <main class="center">
-      <h2>${esc(o.title)}</h2>
-      <div class="big-stars" aria-label="${stars}/3">${starHtml}</div>
-      <p class="tag pop" style="animation-delay:1.5s">${tr(msg)}</p>
-      <dl class="stats">${tiles.map(([k, n, suf]) => `<div><dt>${tr(k)}</dt><dd data-n="${n}" data-s="${suf}">0</dd></div>`).join("")}</dl>
-      ${duel ? `<p class="duel pop" style="animation-delay:1.5s">${verdict(mine, o.vs!.score) === "win" ? ic("win") + " " : ""}${esc(duel)}</p>` : ""}
-      <p class="good pop" style="animation-delay:1.55s">+${coins} ${ic("coin")} ${tr("coinsEarned")}</p>
-      ${runCombo.words ? `<p class="combo-res pop" style="animation-delay:1.6s">${ic("combo")} ${tr("combo")} x${runCombo.max} · ${runCombo.words} ${tr("cleanWords")} · +${bonus} ${ic("coin")}</p>` : ""}
-      ${newStars ? `<p class="hint pop" style="animation-delay:1.62s">+${newStars * 10} ${ic("coin")} ${tr("newStarsBonus")} (+${newStars} ★)</p>` : ""}
-      ${versus ? `<p class="hint pop" style="animation-delay:1.6s">${versus}</p>` : ""}
-      ${streakMsg ? `<p class="good pop" style="animation-delay:1.6s">${streakMsg}</p>` : ""}
-      <p class="hint" id="rankline" aria-live="polite"></p>
-      <div class="practice pop" style="animation-delay:1.7s">${sum.missedWords.length
-        ? `<span class="hint">${tr("toPractice")}</span><div class="chips">${sum.missedWords.slice(0, 12).map((w) => `<span class="chip">${esc(w)}</span>`).join("")}</div>`
+  // mundos que este resultado acaba de abrir (por estrellas)
+  const worldsOpened = WORLD_ORDER.filter((d) => UNLOCK_STARS[d] > starsBefore && UNLOCK_STARS[d] <= store.totalStars);
+  const starHtml = [0, 1, 2].map((i) => `<i class="${i < stars ? "on" : "off"}" style="--d:${0.35 + i * 0.35}s">${gl("star")}</i>`).join("");
+  const chips: string[] = [];
+  if (runCombo.words) chips.push(`<li>${gl("bolt")} ${tr("combo")} x${runCombo.max} · ${runCombo.words} ${tr("cleanWords")} · +${bonus}</li>`);
+  if (newStars) chips.push(`<li>${gl("star")} +${newStars * 10} ${tr("newStarsBonus")}</li>`);
+  if (isBest) chips.push(`<li class="good">${gl("trophy")} ${tr("newBest")}</li>`);
+  if (versus) chips.push(`<li>${gl("swap")} ${versus}</li>`);
+  if (streakMsg) chips.push(`<li class="warm">${gl("flame")} ${streakMsg.replace(/<[^>]+>/g, "").trim()}</li>`);
+  if (opened) chips.push(`<li class="good">${gl("check")} ${tr("unlocked")}</li>`);
+  for (const d of worldsOpened) chips.push(`<li class="good big">${gl("lock")} ${tr("worldOpened").replace("{w}", tr(d))}</li>`);
+  if (o.kind === "level" && !nextLevel && l && !l.free && !worldsOpened.length && !opened) chips.push(`<li class="good">${gl("trophy")} ${tr("allDone")}</li>`);
+  const primary = nextLevel && store.unlocked(nextLevel.id)
+    ? `<button class="h-cta" id="next" data-autofocus>${gl("play")} ${tr("next")}</button>`
+    : `<button class="h-cta" id="map" data-autofocus>${gl("play")} ${tr("map")}</button>`;
+  const html = `<div class="r-res">
+      <div class="r-stars" aria-label="${stars}/3">${starHtml}</div>
+      <p class="r-verdict">${tr(msg)}</p>
+      <dl class="r-tiles">${tiles.map(([k, n, suf]) => `<div><dt>${tr(k)}</dt><dd data-n="${n}" data-s="${suf}">0</dd></div>`).join("")}</dl>
+      <div class="r-reward"><span class="r-coinart">${ic("coin")}</span><div><b data-n="${coins}" data-s="" data-plus="1">+0</b><small>${tr("coinsEarned")}</small></div></div>
+      ${chips.length ? `<ul class="r-chips">${chips.join("")}</ul>` : ""}
+      ${duel ? `<p class="r-duel">${verdict(mine, o.vs!.score) === "win" ? gl("trophy") + " " : ""}${esc(duel)}</p>` : ""}
+      <p class="r-rank" id="rankline" aria-live="polite"></p>
+      <div class="r-practice">${sum.missedWords.length
+        ? `<span>${tr("toPractice")}</span><div class="h-chips">${sum.missedWords.slice(0, 10).map((w) => `<span class="h-chip">${esc(w)}</span>`).join("")}</div>`
         : `<span class="good">${tr("cleanRun")}</span>`}</div>
-      ${isBest ? `<p class="good pop" style="animation-delay:1.8s">${tr("newBest")}</p>` : ""}
-      ${opened ? `<p class="good pop" style="animation-delay:1.9s">${tr("unlocked")}</p>` : ""}
-      ${o.kind === "level" && !nextLevel && l && !l.free ? `<p class="good pop" style="animation-delay:1.9s">${tr("allDone")}</p>` : ""}
-      <p class="hint" id="sharenote" role="status"></p>
-      <div class="row">
-        <button class="btn ghost-b" id="map">${tr("map")}</button>
-        <button class="btn ghost-b" id="retry">${tr("retry")}</button>
-        ${o.kind !== "daily" ? `<button class="btn ghost-b" id="share">${ic("challenge")} ${tr("challengeFriend")}</button>` : ""}
-        ${nextLevel && store.unlocked(nextLevel.id) ? `<button class="btn" id="next" data-focus>${tr("next")}</button>` : ""}
+      <p class="r-note" id="sharenote" role="status"></p>
+      <div class="r-actions">
+        ${primary}
+        <div class="r-secondary">
+          <button class="h-btn" id="retry">${gl("swap")} ${tr("retry")}</button>
+          ${nextLevel && store.unlocked(nextLevel.id) ? `<button class="h-btn" id="map">${gl("play")} ${tr("map")}</button>` : ""}
+          ${o.kind !== "daily" ? `<button class="h-btn" id="share">${gl("mail")} ${tr("challengeFriend")}</button>` : ""}
+        </div>
       </div>
-    </main>`, (r) => {
-    wireToolbar(r, () => results(o));
+    </div>`;
+  openPanelScreen({ title: o.title, html, coinsFrom: coinsBefore, mount: (r) => {
     r.querySelectorAll<HTMLElement>("dd").forEach((d) => countUp(d, +d.dataset.n!, d.dataset.s ?? ""));
+    r.querySelectorAll<HTMLElement>("[data-plus]").forEach((d) => { const to = +d.dataset.n!, t0 = performance.now() + 700; const step = (now: number) => { const k = Math.max(0, Math.min(1, (now - t0) / 900)); d.textContent = `+${Math.round(to * (1 - (1 - k) ** 3))}`; if (k < 1 && d.isConnected) requestAnimationFrame(step); }; requestAnimationFrame(step); });
     // un "ding" por cada estrella ganada, y fanfarria si son las tres
     const timers: number[] = [];
     for (let i = 0; i < stars; i++) timers.push(window.setTimeout(() => sfx.star(i), 350 + i * 350 + 200));
     if (stars === 3) timers.push(window.setTimeout(sfx.fanfare, 1600));
-    cleanup = () => timers.forEach(clearTimeout);
+    onLeave(() => timers.forEach(clearTimeout));
     // Ranking en línea (si el jugador lo activó): se envía la marca y se muestra el puesto.
     if (o.kind !== "level") {
       const line = r.querySelector<HTMLElement>("#rankline")!;
@@ -560,7 +577,7 @@ function results(o: Outcome) {
       }
     });
     on(r, "#next", () => { sfx.click(); play(nextLevel!); });
-  });
+  } });
 }
 
 export function ranking(board: "daily" | "time", scope: "world" | "room") {

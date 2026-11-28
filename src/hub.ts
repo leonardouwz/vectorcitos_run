@@ -458,8 +458,8 @@ function render(animate = false) {
 /** Redibuja la carcasa entera (cambio de idioma). */
 function rebuild() { document.querySelector(".shell")?.remove(); openHub(cur, false); }
 
-function shellHtml() {
-  return `<div class="shell" data-tab="${cur}">
+function shellHtml(nav = true) {
+  return `<div class="shell${nav ? "" : " nonav"}" data-tab="${nav ? cur : "screen"}">
     <header class="h-hud">
       <button class="h-who" id="h-who" aria-label="${tr("settings")}"><span class="h-av" id="h-av"></span><span class="h-name" id="h-name"></span></button>
       <div class="h-pills">
@@ -467,7 +467,7 @@ function shellHtml() {
         <span class="h-pill coin" title="${tr("coins")}">${gl("coin")}<b id="h-coins">0</b></span>
       </div>
     </header>
-    <nav class="h-nav" aria-label="Menú"><span class="h-ind" aria-hidden="true"></span>${TABS.map((t) => `<button class="h-tab" data-t="${t.id}">${gl(t.glyph)}<span>${tr(t.label)}</span></button>`).join("")}</nav>
+    ${nav ? `<nav class="h-nav" aria-label="Menú"><span class="h-ind" aria-hidden="true"></span>${TABS.map((t) => `<button class="h-tab" data-t="${t.id}">${gl(t.glyph)}<span>${tr(t.label)}</span></button>`).join("")}</nav>` : ""}
     <div class="h-stage" aria-hidden="true"></div>
     <section class="h-panel" id="h-panel"><header class="h-paneltitle"><h2 id="h-title"></h2><button class="h-collapse" id="h-collapse" aria-label="${tr("collapse")}">${gl("chevron")}</button></header><div class="h-view" id="h-view"></div></section>
   </div>`;
@@ -508,4 +508,24 @@ function go(tab: HubTab) {
   if (tab === cur) return;
   sfx.click(); cur = tab; render(true);
   history.pushState({ hub: cur }, "");
+}
+
+/** Pantallas con la misma carcasa que el menú pero sin navegación (resultados): HUD arriba, Vectorcito en el escenario y el contenido en el panel. */
+export function openPanelScreen(o: { title: string; html: string; mount: (panel: HTMLElement) => void; coinsFrom?: number }) {
+  const w = ui.getWorld();
+  w.mode("hub"); w.hub(false, 0.35, 0.3);
+  ui.show(shellHtml(false), (root) => {
+    root.querySelector("#h-title")!.textContent = o.title;
+    const view = root.querySelector<HTMLElement>("#h-view")!;
+    view.innerHTML = o.html;
+    // el contador de monedas del HUD arranca en lo que había y sube cuando llega la recompensa
+    const coins = root.querySelector<HTMLElement>("#h-coins");
+    updateHud();
+    if (o.coinsFrom !== undefined && coins && Number.isFinite(Number(store.coinsText)) && o.coinsFrom !== Number(store.coinsText)) { coins.textContent = String(o.coinsFrom); setTimeout(updateHud, 1300); }
+    root.querySelector("#h-who")?.addEventListener("click", () => { /* aquí no se navega: se vuelve con los botones */ });
+    const ro = new ResizeObserver(() => { const st = root.querySelector(".h-stage"); if (!st) return; const r = st.getBoundingClientRect(); ui.getWorld().hub(false, (r.left + r.width / 2) / innerWidth, (r.top + r.height / 2) / innerHeight); });
+    ro.observe(root.querySelector("#h-panel")!); ro.observe(root.querySelector(".h-stage")!);
+    ui.onLeave(() => ro.disconnect());
+    o.mount(view);
+  }, true);
 }

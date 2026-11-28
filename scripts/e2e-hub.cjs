@@ -142,6 +142,34 @@ const ok = (c, m) => { if (!c) fails.push(m); console.log(c ? 'ok  ' : 'FAIL', m
   await p.keyboard.press('ArrowRight');
   await p.waitForTimeout(250);
   ok(await p.$eval('.h-tab[data-t=play]', (e) => e.getAttribute('aria-current') === 'page'), 'las flechas mueven entre pestañas');
+  // Nivel jugando y resultados, en la misma carcasa
+  await p.waitForFunction(() => window.__vr && !window.__vr.moving(), null, { timeout: 90000 });
+  await p.click('.h-label[data-i="0"]');
+  await p.waitForFunction(() => window.__vr.kind() === 'levels' && !window.__vr.moving(), null, { timeout: 90000 });
+  const n1 = await p.evaluate(() => window.__vr.project(0, 0.5));
+  await p.mouse.click(n1.x, n1.y);
+  await p.waitForFunction(() => !document.getElementById('h-win').hidden, null, { timeout: 30000 });
+  const coinsBefore = (await st()).coins.Ana;
+  await p.click('#h-wingo');
+  await p.waitForTimeout(500);
+  ok((await p.$('#exitbtn')) !== null && (await p.$('#clock')) !== null && (await p.$('.r-top')) !== null, 'nivel jugando: barra superior con salir y reloj');
+  await p.waitForFunction(() => !document.getElementById('cd').textContent && document.getElementById('phrase').getAttribute('aria-label'), null, { timeout: 30000 });
+  await p.waitForTimeout(400);
+  const phrase = await p.getAttribute('#phrase', 'aria-label');
+  await p.keyboard.type(phrase, { delay: 25 });
+  await p.waitForSelector('.r-res', { timeout: 30000 });
+  ok((await p.$('.shell')) !== null && (await p.$('#h-who')) !== null, 'resultados: dentro de la carcasa (barra de estado)');
+  ok((await p.$$('.r-stars i.on')).length >= 1, 'resultados: estrellas ganadas');
+  ok((await p.$$('.r-tiles div')).length === 4, 'resultados: cuatro cifras (palabras por minuto, precisión, errores, tiempo)');
+  ok((await p.$('#retry')) !== null && (await p.$('#next')) !== null, 'resultados: Siguiente nivel y Reintentar');
+  const after = (await st()).coins.Ana;
+  ok(after > coinsBefore, 'resultados: dan monedas (' + coinsBefore + ' → ' + after + ')');
+  ok(await p.waitForFunction((v) => document.getElementById('h-coins').textContent === String(v), after, { timeout: 15000 }).then(() => true, () => false), 'resultados: el contador de monedas del HUD sube');
+  await p.click('#retry');
+  await p.waitForTimeout(600);
+  ok((await p.$('.r-top')) !== null, 'Reintentar abre el nivel otra vez');
+  await p.click('#exitbtn');
+  await p.waitForSelector('.shell', { timeout: 30000 });
   const ov = await p.evaluate(() => {
     const a = document.getElementById('app');
     return { h: a.scrollHeight - a.clientHeight, x: document.documentElement.scrollWidth - innerWidth };
