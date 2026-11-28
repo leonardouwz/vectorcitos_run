@@ -109,7 +109,7 @@ function mountMap(shell: HTMLElement) {
     closeWin(); mapWorld = null; levels = [];
     w.theme("menu");
     const idx = focus ?? Math.max(0, WORLD_ORDER.indexOf(continueTarget().level.diff));
-    atlas.show("cities", cityAnchors(), idx); atlas.lift(0.07);
+    atlas.show("cities", cityAnchors(), idx); atlas.lift(0.12);
     labels.innerHTML = cityAnchors().map((a, i) => { const d = WORLD_ORDER[i], st = worldStars(d), need = UNLOCK_STARS[d] - store.totalStars;
       return `<button class="h-label ${a.state}" data-i="${i}" aria-label="${tr(d)}"><b>${tr(d)}</b>${a.state === "locked" ? `<small>${gl("lock")} ${need} ★ ${tr("toUnlock")}</small>` : `<small>${gl("star")} ${st.got}/${st.total}</small>`}</button>`; }).join("");
     cityEls = [...labels.querySelectorAll<HTMLElement>(".h-label")];
@@ -179,7 +179,7 @@ function mountMap(shell: HTMLElement) {
     raf = requestAnimationFrame(place);
     if (atlas.kind === "cities") cityEls.forEach((el, i) => { // las ciudades lejos del foco se ven más pequeñas y tenues
       const p = atlas.project(i, 6.4), far = Math.abs(i - atlas.focusValue);
-      el.style.opacity = p.on ? String(Math.max(0.35, 1 - far * 0.4)) : "0";
+      el.style.opacity = p.on && far < 1.7 ? String(Math.max(0.4, 1 - far * 0.4)) : "0"; el.style.pointerEvents = p.on && far < 1.7 ? "" : "none";
       el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%) scale(${Math.max(0.7, 1 - far * 0.16)})`;
     });
     if (!win.hidden && selLevel) {

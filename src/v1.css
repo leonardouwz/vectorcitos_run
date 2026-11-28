@@ -251,8 +251,8 @@ main.center, .panel { background: var(--glass-strong); border: 1px solid var(--s
 .h-label b { font: 800 1.05rem var(--sans); } .h-label small { display: inline-flex; align-items: center; gap: 5px; color: var(--gold); font: 700 .78rem var(--sans); } .h-label .gl { width: 14px; height: 14px; fill: currentColor; fill-opacity: .25; }
 .h-label:hover { border-color: var(--accent); box-shadow: 0 0 0 4px rgb(23 255 147 / .14); } .h-label.done { border-color: rgb(23 255 147 / .6); }
 .h-label.locked { filter: saturate(.3); } .h-label.locked small { color: var(--text-2); }
-.h-maphint { position: absolute; left: 50%; bottom: 92px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--glass); backdrop-filter: blur(12px); border: 1px solid var(--stroke); border-radius: 999px; color: var(--text-2); font: 600 .8rem var(--sans); white-space: nowrap; transition: opacity .4s, transform .4s; animation: h-in .6s .6s var(--ease) both; } .h-maphint .gl { width: 16px; height: 16px; } .h-maphint.gone { opacity: 0; transform: translateX(-50%) translateY(8px); pointer-events: none; }
-.h-dock { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: min(480px, 100%); animation: h-in .5s .1s var(--ease) both; }
+.h-maphint { position: absolute; left: 0; right: 0; margin-inline: auto; width: max-content; max-width: 100%; bottom: 92px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--glass); backdrop-filter: blur(12px); border: 1px solid var(--stroke); border-radius: 999px; color: var(--text-2); font: 600 .8rem var(--sans); white-space: nowrap; transition: opacity .4s, transform .4s; animation: h-in .6s .6s var(--ease) both; } .h-maphint .gl { width: 16px; height: 16px; } .h-maphint.gone { opacity: 0; translate: 0 8px; pointer-events: none; }
+.h-dock { position: absolute; left: 0; right: 0; margin-inline: auto; bottom: 0; width: min(480px, 100%); animation: h-in .5s .1s var(--ease) both; }
 .h-dock .h-continue { background: linear-gradient(120deg, rgb(23 255 147 / .22), rgb(23 255 147 / .06) 60%), var(--glass-strong); backdrop-filter: blur(16px); box-shadow: var(--shadow); }
 .h-win { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 8; will-change: transform; } .h-win[hidden] { display: none; }
 .h-wincard { position: absolute; left: 0; bottom: 0; width: min(330px, 92vw); transform: translateX(-50%); display: grid; gap: 12px; padding: 14px 16px 16px; background: var(--glass-strong); backdrop-filter: blur(20px); border: 1px solid var(--stroke-2); border-radius: var(--r-xl); box-shadow: var(--shadow), 0 0 0 1px rgb(23 255 147 / .15); transform-origin: 50% 100%; }
@@ -266,6 +266,7 @@ main.center, .panel { background: var(--glass-strong); border: 1px solid var(--s
   .h-stage { padding: 0 max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left)); }
   .h-crumb { left: max(10px, env(safe-area-inset-left)); top: 0; }
   .h-dock { width: calc(100% - 20px); bottom: 8px; } .h-maphint { bottom: 84px; }
+  .h-crumb { max-width: calc(100% - 20px); }
   .h-label { padding: 7px 14px; } .h-label b { font-size: .95rem; }
 }
 .h-collapse { display: none; position: absolute; right: 12px; top: 10px; width: 36px; height: 36px; place-items: center; border-radius: 50%; border: 1px solid var(--stroke); background: var(--ink-2); color: var(--text-2); cursor: pointer; } .h-collapse .gl { transform: rotate(90deg); transition: transform .3s var(--spring); width: 18px; height: 18px; }

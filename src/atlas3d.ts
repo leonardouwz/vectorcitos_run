@@ -140,8 +140,8 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
       }
     }
     if (now) { // haz de luz y flecha: aquí se sigue
-      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.9, 7, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0x17ff93, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
-      beam.position.y = 3.8; beam.name = "beam"; g.add(beam);
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.8, 5, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0x17ff93, transparent: true, opacity: 0.11, side: THREE.DoubleSide, depthWrite: false }));
+      beam.position.y = 2.9; beam.name = "beam"; g.add(beam);
     }
     pad.userData.i = i; label.userData.i = i; ring.userData.i = i;
     clickables.push(pad, label);
@@ -165,7 +165,7 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
     clear(); kind = k; anchors = a;
     pos = a.map((_, i) => new THREE.Vector3(lane(i + (k === "cities" ? 2 : 0), amp()), 0, -i * spacing()));
     if (a.length >= 1) {
-      const pts = [new THREE.Vector3(pos[0].x * 0.6, ROAD_Y, spacing() * 0.55), ...pos.map((p) => new THREE.Vector3(p.x, ROAD_Y, p.z)), new THREE.Vector3(pos[pos.length - 1].x * 0.4, ROAD_Y, pos[pos.length - 1].z - spacing() * 2.5)];
+      const pts = [new THREE.Vector3(pos[0].x, ROAD_Y, spacing() * 0.28), ...pos.map((p) => new THREE.Vector3(p.x, ROAD_Y, p.z)), new THREE.Vector3(pos[pos.length - 1].x * 0.4, ROAD_Y, pos[pos.length - 1].z - spacing() * 2.5)];
       const curve = new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0.5);
       const accent = a[0].accent;
       world.add(ribbon(curve, k === "cities" ? 2.6 : 1.5, 0x3a4290, 0.7));
