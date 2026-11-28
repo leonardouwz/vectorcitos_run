@@ -168,11 +168,11 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
       const pts = [new THREE.Vector3(pos[0].x * 0.6, ROAD_Y, spacing() * 0.55), ...pos.map((p) => new THREE.Vector3(p.x, ROAD_Y, p.z)), new THREE.Vector3(pos[pos.length - 1].x * 0.4, ROAD_Y, pos[pos.length - 1].z - spacing() * 2.5)];
       const curve = new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0.5);
       const accent = a[0].accent;
-      world.add(ribbon(curve, k === "cities" ? 2.6 : 1.7, 0x2a3170, 0.55));
+      world.add(ribbon(curve, k === "cities" ? 2.6 : 1.5, 0x3a4290, 0.7));
       world.add(ribbon(curve, 0.16, 0xffffff, 0.35, 0, 1, 0.02));
       // tramo recorrido: se ilumina hasta el último nodo hecho o en curso
       let last = -1; a.forEach((x, i) => { if (x.state === "done" || x.state === "now") last = i; });
-      if (last >= 0) { const t1 = Math.min(1, (last + 1.15) / (pts.length - 1)); world.add(ribbon(curve, k === "cities" ? 2.6 : 1.7, accent, 0.75, 0, t1, 0.01)); }
+      if (last >= 0) { const t1 = Math.min(1, (last + 1.15) / (pts.length - 1)); world.add(ribbon(curve, k === "cities" ? 2.6 : 1.5, accent, 0.8, 0, t1, 0.01)); }
     }
     a.forEach((x, i) => {
       const n = k === "cities" ? cityNode(x, i) : levelNode(x, i);
@@ -245,8 +245,9 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
       if (Math.abs(focusT - focusN) < 0.003) focusN = focusT; // llega y se detiene (no se acerca para siempre)
       const f = frac(focusN);
       const cities = kind === "cities";
-      const desired = new THREE.Vector3(f.x * 0.55, (cities ? 7.4 : 4.8) + (wide ? 0 : 1.1), f.z + (cities ? 16.5 : 9.8) + (wide ? 0 : 2.6));
-      const look = new THREE.Vector3(f.x * 0.8, (cities ? 1.8 : 1.0) - lift * (cities ? 12 : 8), f.z - (cities ? 12 : 11));
+      // Vista desde arriba y un poco atrás (como un mapa de juego): lo cercano se ve grande y lo lejano sube hacia el horizonte
+      const desired = new THREE.Vector3(f.x * 0.6, (cities ? 15 : 9.2) + (wide ? 0 : 1.5), f.z + (cities ? 15 : 8.6) + (wide ? 0 : 2.4));
+      const look = new THREE.Vector3(f.x * 0.8, 0.2 - lift * (cities ? 10 : 7), f.z - (cities ? 13 : 8.5));
       if (snap) { camPos.copy(desired); camLook.copy(look); snap = false; moving = false; }
       else { const k = 1 - Math.exp(-dt * 4.5); camPos.lerp(desired, k); camLook.lerp(look, k); if (camPos.distanceTo(desired) < 0.004) camPos.copy(desired); if (camLook.distanceTo(look) < 0.004) camLook.copy(look); moving = camPos.distanceTo(desired) > 0 || camLook.distanceTo(look) > 0 || focusN !== focusT; }
       camera.position.copy(camPos); camera.lookAt(camLook);
