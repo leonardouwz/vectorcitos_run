@@ -98,8 +98,8 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
   const heroSpot = new THREE.Vector3(), heroNow = new THREE.Vector3();
   let heroMoved = 0;
 
-  const spacing = () => (kind === "cities" ? 13 : 6.6);
-  const amp = () => (kind === "cities" ? 5 : 3.5);
+  const spacing = () => (kind === "cities" ? 21 : 7.4);
+  const amp = () => (kind === "cities" ? 8 : 4.6);
 
   function clear() {
     for (const o of [...world.children]) { world.remove(o); o.traverse((c) => { const m = c as THREE.Mesh; if (m.geometry) m.geometry.dispose(); }); }
@@ -165,7 +165,7 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
     clear(); kind = k; anchors = a;
     pos = a.map((_, i) => new THREE.Vector3(lane(i + (k === "cities" ? 2 : 0), amp()), 0, -i * spacing()));
     if (a.length >= 1) {
-      const pts = [new THREE.Vector3(pos[0].x * 0.5, ROAD_Y, spacing() * 1.2), ...pos.map((p) => new THREE.Vector3(p.x, ROAD_Y, p.z)), new THREE.Vector3(pos[pos.length - 1].x * 0.4, ROAD_Y, pos[pos.length - 1].z - spacing() * 2.5)];
+      const pts = [new THREE.Vector3(pos[0].x * 0.6, ROAD_Y, spacing() * 0.55), ...pos.map((p) => new THREE.Vector3(p.x, ROAD_Y, p.z)), new THREE.Vector3(pos[pos.length - 1].x * 0.4, ROAD_Y, pos[pos.length - 1].z - spacing() * 2.5)];
       const curve = new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0.5);
       const accent = a[0].accent;
       world.add(ribbon(curve, k === "cities" ? 2.6 : 1.7, 0x2a3170, 0.55));
@@ -210,6 +210,8 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
     focus(i: number) { focusT = clamp(i, 0, Math.max(0, anchors.length - 1)); },
     nudge(d: number) { focusT = clamp(focusT + d, 0, Math.max(0, anchors.length - 1)); },
     get focusIndex() { return Math.round(focusT); },
+    /** Posición (con decimales) por la que va la cámara: sirve para atenuar lo que queda lejos del foco. */
+    get focusValue() { return focusN; },
     select(i: number) { selected = i; },
     /** Mueve a Vectorcito a un ancla (con un saltito si no es instantáneo). */
     hero(i: number, instant = false) {
@@ -243,8 +245,8 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
       if (Math.abs(focusT - focusN) < 0.003) focusN = focusT; // llega y se detiene (no se acerca para siempre)
       const f = frac(focusN);
       const cities = kind === "cities";
-      const desired = new THREE.Vector3(f.x * 0.5, (cities ? 8.4 : 6.2) + (wide ? 0 : 1.2), f.z + (cities ? 19 : 12.5) + (wide ? 0 : 3));
-      const look = new THREE.Vector3(f.x * 0.75, (cities ? 1.5 : 0.6) - lift * (cities ? 14 : 9), f.z - (cities ? 15 : 15.5));
+      const desired = new THREE.Vector3(f.x * 0.55, (cities ? 7.4 : 4.8) + (wide ? 0 : 1.1), f.z + (cities ? 16.5 : 9.8) + (wide ? 0 : 2.6));
+      const look = new THREE.Vector3(f.x * 0.8, (cities ? 1.8 : 1.0) - lift * (cities ? 12 : 8), f.z - (cities ? 12 : 11));
       if (snap) { camPos.copy(desired); camLook.copy(look); snap = false; moving = false; }
       else { const k = 1 - Math.exp(-dt * 4.5); camPos.lerp(desired, k); camLook.lerp(look, k); if (camPos.distanceTo(desired) < 0.004) camPos.copy(desired); if (camLook.distanceTo(look) < 0.004) camLook.copy(look); moving = camPos.distanceTo(desired) > 0 || camLook.distanceTo(look) > 0 || focusN !== focusT; }
       camera.position.copy(camPos); camera.lookAt(camLook);

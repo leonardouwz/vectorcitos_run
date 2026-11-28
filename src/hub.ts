@@ -177,7 +177,11 @@ function mountMap(shell: HTMLElement) {
   // ----- Etiquetas y ventana pegadas a su lugar en el mapa (se recolocan cada cuadro)
   const place = () => {
     raf = requestAnimationFrame(place);
-    if (atlas.kind === "cities") cityEls.forEach((el, i) => { const p = atlas.project(i, 6.2); el.style.opacity = p.on ? "" : "0"; el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%)`; });
+    if (atlas.kind === "cities") cityEls.forEach((el, i) => { // las ciudades lejos del foco se ven más pequeñas y tenues
+      const p = atlas.project(i, 6.4), far = Math.abs(i - atlas.focusValue);
+      el.style.opacity = p.on ? String(Math.max(0.35, 1 - far * 0.4)) : "0";
+      el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%) scale(${Math.max(0.7, 1 - far * 0.16)})`;
+    });
     if (!win.hidden && selLevel) {
       const i = levelIndexOf(selLevel), p = atlas.project(i, 3.3), card = win.firstElementChild as HTMLElement;
       const ww = card.offsetWidth || 300, hh = card.offsetHeight || 220, m = 12, topSafe = 64;
