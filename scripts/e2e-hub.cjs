@@ -103,8 +103,8 @@ const ok = (c, m) => { if (!c) fails.push(m); console.log(c ? 'ok  ' : 'FAIL', m
   await p.waitForTimeout(200);
   let d = await st();
   ok(d.owned.Ana?.includes('propeller') && d.coins.Ana === 490 && d.worn.Ana?.head === 'propeller', 'comprar: inventario, monedas y puesto');
-  await p.waitForTimeout(700); // el contador del HUD sube o baja contando
-  ok((await p.textContent('#h-coins')) === '490', 'comprar: el HUD se actualiza');
+  // el contador del HUD sube o baja contando (en equipos lentos tarda más cuadros)
+  ok(await p.waitForFunction(() => document.getElementById('h-coins').textContent === '490', null, { timeout: 15000 }).then(() => true, () => false), 'comprar: el HUD se actualiza');
   await p.click('#h-act');
   await p.waitForTimeout(200);
   d = await st();
