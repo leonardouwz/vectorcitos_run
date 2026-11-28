@@ -2,7 +2,9 @@
 // delante del escenario 3D. Las pestañas cambian solo el panel: la carcasa y el personaje no se redibujan.
 //   · Pantallas anchas: carril de navegación a la izquierda, Vectorcito en el centro y el panel a la derecha.
 //   · Teléfonos y pantallas verticales: HUD arriba, Vectorcito en el escenario, panel abajo y barra de pestañas al pulgar.
-import { DIFFS, LEVELS, type Diff, type Level } from "./content";
+import { LEVELS, type Diff, type Level } from "./content";
+import type { Anchor } from "./atlas3d";
+import { UNLOCK_STARS, WORLD_ORDER } from "./worlds";
 import { ITEMS, SLOTS, SLOT_NAMES, RARITY_NAMES, rarityOfItem, type Slot } from "./cosmetics";
 import { dateKey } from "./modes";
 import { gl, type Glyph } from "./glyphs";
@@ -29,102 +31,177 @@ const TABS: { id: HubTab; label: Key; glyph: Glyph }[] = [
 ];
 
 let cur: HubTab = "play";
-let worldTab: Diff = "easy";
 let shopTab: Slot = "head";
 let preview: string | null = null;
-export const setWorldTab = (d: Diff) => { worldTab = d; };
+export const setWorldTab = (d: Diff) => { mapWorld = d; };
+
+
+const WORLD_ACCENT: Record<Diff, number> = { easy: 0xff9f5a, medium: 0x35d3ff, hard: 0xc65bff, practice: 0xffc857 };
+const worldLevels = (d: Diff) => LEVELS.filter((l) => l.diff === d);
+const worldStars = (d: Diff) => ({ got: worldLevels(d).reduce((n, l) => n + (store.best(l.id)?.stars ?? 0), 0), total: worldLevels(d).length * 3 });
+const firstOpen = (d: Diff) => worldLevels(d).find((l) => store.unlocked(l.id) && !store.best(l.id));
+
+/** Dónde seguir: el siguiente nivel del mundo donde se jugó por última vez; si ese mundo está completo, el primero pendiente que haya abierto. */
+function continueTarget(): { level: Level; cleared: boolean } {
+  const runs = store.runs;
+  let last: Level | undefined;
+  for (let i = runs.length - 1; i >= 0 && !last; i--) last = LEVELS.find((l) => l.id === runs[i].id && !l.free);
+  const same = last && firstOpen(last.diff);
+  if (same) return { level: same, cleared: false };
+  for (const d of ["easy", "medium", "hard"] as Diff[]) { const f = store.worldOpen(d) ? firstOpen(d) : undefined; if (f) return { level: f, cleared: false }; }
+  return { level: last ?? worldLevels("easy")[0], cleared: true };
+}
+
+// ---------- Pestaña: Jugar = el mapa 3D (mundos y niveles)
+let mapWorld: Diff | null = null; // null = mapa principal (las ciudades)
+let selLevel: Level | null = null;
+let mapStop: (() => void) | null = null;
 
 const stars3 = (n: number) => `<span class="h-stars" aria-label="${n}/3">${[0, 1, 2].map((i) => `<i class="${i < n ? "on" : ""}">${gl("star")}</i>`).join("")}</span>`;
 
-/** Primer nivel de la progresión que aún no se ha pasado (o el último si ya se pasaron todos). */
-function nextLevel(): { level: Level; cleared: boolean } {
-  const seq = LEVELS.filter((l) => !l.free);
-  const n = seq.find((l) => !store.best(l.id));
-  return { level: n ?? seq[seq.length - 1], cleared: !n };
+function cityAnchors() {
+  return WORLD_ORDER.map((d): Anchor => {
+    const open = store.worldOpen(d), ls = worldLevels(d), done = ls.length > 0 && ls.every((l) => store.best(l.id));
+    return { id: d, state: !open ? "locked" : done ? "done" : "open", city: d, accent: WORLD_ACCENT[d], stars: worldStars(d).got };
+  });
 }
-const diffProgress = (d: Diff) => { const all = LEVELS.filter((l) => l.diff === d); return { got: all.filter((l) => store.best(l.id)).length, total: all.length }; };
-
-// ---------- Hoja inferior / diálogo
-let closeSheet: (() => void) | null = null;
-function openSheet(html: string, mount?: (el: HTMLElement) => void) {
-  closeSheet?.();
-  const shell = document.querySelector<HTMLElement>(".shell");
-  if (!shell) return;
-  const wrap = document.createElement("div");
-  wrap.className = "h-sheetwrap";
-  wrap.innerHTML = `<div class="h-backdrop" data-close></div><div class="h-sheet" role="dialog" aria-modal="true"><span class="h-grab" aria-hidden="true"></span>${html}</div>`;
-  const prevFocus = document.activeElement as HTMLElement | null;
-  const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
-  const close = () => {
-    removeEventListener("keydown", onKey);
-    wrap.classList.add("leaving");
-    setTimeout(() => wrap.remove(), 180);
-    closeSheet = null;
-    prevFocus?.focus?.({ preventScroll: true });
-  };
-  closeSheet = close;
-  wrap.addEventListener("click", (e) => { if ((e.target as HTMLElement).closest("[data-close]")) { sfx.click(); close(); } });
-  addEventListener("keydown", onKey);
-  shell.appendChild(wrap);
-  wrap.querySelector<HTMLElement>("[data-autofocus]")?.focus({ preventScroll: true });
-  mount?.(wrap.querySelector<HTMLElement>(".h-sheet")!);
+function levelAnchors(d: Diff) {
+  const nowId = d === "practice" ? -1 : firstOpen(d)?.id;
+  return worldLevels(d).map((l): Anchor => {
+    const b = store.best(l.id), open = store.unlocked(l.id);
+    return { id: String(l.id), state: b ? "done" : !open ? "locked" : l.id === nowId ? "now" : "open", n: l.n, stars: b?.stars ?? 0, accent: WORLD_ACCENT[d] };
+  });
 }
 
-// ---------- Pestaña: Jugar
-function playView(): { html: string; mount: (r: HTMLElement) => void } {
-  const { level: next, cleared } = nextLevel();
-  const worlds = DIFFS.map((d) => {
-    const p = diffProgress(d), pct = p.total ? p.got / p.total : 0, C = 2 * Math.PI * 15;
-    return `<button role="tab" class="h-world" data-w="${d}" aria-selected="${d === worldTab}">
-      <svg class="h-ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="bg"/><circle cx="18" cy="18" r="15" class="fg" stroke-dasharray="${(C * pct).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 18 18)"/></svg>
-      <span class="h-wname">${tr(d)}</span><small>${p.got}/${p.total}</small></button>`;
-  }).join("");
-  const nodes = () => {
-    const list = LEVELS.filter((l) => l.diff === worldTab);
-    const cols = list.length <= 6 ? 3 : 5, rows: Level[][] = [];
-    for (let i = 0; i < list.length; i += cols) rows.push(list.slice(i, i + cols));
-    return rows.map((row, ri) => `<div class="h-prow ${ri % 2 ? "rev" : ""}">${row.map((l) => {
-      const open = store.unlocked(l.id), b = store.best(l.id), isNext = open && !b && !cleared && next.id === l.id;
-      return `<button class="h-node ${b ? "done" : open ? "open" : "locked"} ${isNext ? "now" : ""}" data-id="${l.id}" aria-label="${ui.lvlName(l)}${open ? "" : `, ${tr("locked")}`}" ${open ? "" : 'aria-disabled="true"'}>
-        <span class="h-n">${open ? l.n : gl("lock")}</span>${open ? stars3(b?.stars ?? 0) : '<span class="h-stars sp"></span>'}</button>`;
-    }).join("")}</div>`).join("");
-  };
-  const html = `
-    <button class="h-continue" id="h-cont" data-autofocus>
+function mountMap(shell: HTMLElement) {
+  const stage = shell.querySelector<HTMLElement>(".h-stage")!;
+  const app = document.getElementById("app")!, canvas = document.getElementById("scene") as HTMLCanvasElement;
+  const w = ui.getWorld(), atlas = w.atlas;
+  app.classList.add("map");
+  stage.innerHTML = `
+    <div class="h-crumb" id="h-crumb"></div>
+    <div class="h-labels" id="h-labels"></div>
+    <div class="h-win" id="h-win" role="dialog" hidden></div>
+    <div class="h-maphint" id="h-maphint">${gl("swap")}<span>${tr("dragHint")}</span></div>
+    <div class="h-dock" id="h-dock"></div>`;
+  const q = <T extends HTMLElement>(id: string) => stage.querySelector<T>(`#${id}`)!;
+  const crumb = q("h-crumb"), labels = q("h-labels"), win = q("h-win"), dock = q("h-dock"), hint = q("h-maphint");
+  let levels: Level[] = [], raf = 0, cityEls: HTMLElement[] = [];
+
+  const renderDock = () => {
+    const { level: t, cleared } = continueTarget();
+    dock.innerHTML = `<button class="h-continue" id="h-cont">
       <span class="h-cont-art">${ic("game")}</span>
-      <span class="h-cont-text"><em>${cleared ? tr("allClear") : tr("cont")}</em><b>${ui.lvlName(next)} · ${tr(next.diff)}</b><small>${esc(next.text[store.lang])}</small></span>
-      <span class="h-cont-go">${gl("play")}</span>
-    </button>
-    <div class="h-worlds" role="tablist" aria-label="${tr("worldsLabel")}">${worlds}</div>
-    <div class="h-path" id="h-path">${nodes()}</div>`;
-  const mount = (r: HTMLElement) => {
-    r.querySelector("#h-cont")!.addEventListener("click", () => { sfx.click(); ui.play(next); });
-    r.querySelector(".h-worlds")!.addEventListener("click", (e) => {
-      const b = (e.target as HTMLElement).closest<HTMLElement>(".h-world");
-      if (!b || b.dataset.w === worldTab) return;
-      sfx.click(); worldTab = b.dataset.w as Diff;
-      r.querySelectorAll<HTMLElement>(".h-world").forEach((w) => w.setAttribute("aria-selected", String(w === b)));
-      const path = r.querySelector<HTMLElement>("#h-path")!; path.innerHTML = nodes(); swap(path);
-    });
-    r.querySelector("#h-path")!.addEventListener("click", (e) => {
-      const b = (e.target as HTMLElement).closest<HTMLElement>(".h-node");
-      if (!b) return;
-      const l = LEVELS.find((x) => x.id === +b.dataset.id!)!;
-      if (!store.unlocked(l.id)) { sfx.error(); ui.toast(tr("prevFirst")); return; }
-      sfx.click(); levelSheet(l);
-    });
+      <span class="h-cont-text"><em>${cleared ? tr("allClear") : tr("cont")}</em><b>${ui.lvlName(t)} · ${tr(t.diff)}</b></span>
+      <span class="h-cont-go">${gl("play")}</span></button>`;
+    dock.querySelector("#h-cont")!.addEventListener("click", () => { sfx.click(); ui.play(t); });
   };
-  return { html, mount };
-}
+  const renderCrumb = () => {
+    const total = store.totalStars;
+    crumb.innerHTML = mapWorld
+      ? `<button class="h-back" id="h-leave">${gl("back")}<span>${tr("worldsLabel")}</span></button><span class="h-crumbtitle"><b>${tr(mapWorld)}</b><small>${gl("star")} ${worldStars(mapWorld).got}/${worldStars(mapWorld).total}</small></span>`
+      : `<span class="h-crumbtitle"><b>${tr("mapTitle")}</b><small>${gl("star")} ${total}</small></span>`;
+    crumb.querySelector("#h-leave")?.addEventListener("click", () => { sfx.click(); showCities(); });
+  };
 
-function levelSheet(l: Level) {
-  const b = store.best(l.id);
-  openSheet(`
-    <header class="h-sheethead"><div><em>${tr(l.diff)}</em><h3>${ui.lvlName(l)}</h3></div><button class="h-iconbtn" data-close aria-label="${tr("closeBtn")}">${gl("close")}</button></header>
-    <blockquote class="h-quote">${esc(l.text[store.lang])}</blockquote>
-    <div class="h-best"><span>${tr("best")}</span>${b ? `${stars3(b.stars)}<b>${b.wpm} ${tr("wpm")}</b>` : `<b>${tr("none")}</b>`}</div>
-    <button class="h-cta" id="h-go" data-autofocus>${gl("play")} ${tr("play")}</button>`,
-  (el) => el.querySelector("#h-go")!.addEventListener("click", () => { sfx.click(); closeSheet?.(); ui.play(l); }));
+  function closeWin() { selLevel = null; win.hidden = true; atlas.select(-1); }
+  function showCities(focus?: number) {
+    closeWin(); mapWorld = null; levels = [];
+    w.theme("menu");
+    const idx = focus ?? Math.max(0, WORLD_ORDER.indexOf(continueTarget().level.diff));
+    atlas.show("cities", cityAnchors(), idx); atlas.lift(0.07);
+    labels.innerHTML = cityAnchors().map((a, i) => { const d = WORLD_ORDER[i], st = worldStars(d), need = UNLOCK_STARS[d] - store.totalStars;
+      return `<button class="h-label ${a.state}" data-i="${i}" aria-label="${tr(d)}"><b>${tr(d)}</b>${a.state === "locked" ? `<small>${gl("lock")} ${need} ★ ${tr("toUnlock")}</small>` : `<small>${gl("star")} ${st.got}/${st.total}</small>`}</button>`; }).join("");
+    cityEls = [...labels.querySelectorAll<HTMLElement>(".h-label")];
+    renderCrumb();
+  }
+  function enterWorld(d: Diff) {
+    if (!store.worldOpen(d)) { sfx.error(); ui.toast(`${gl("lock")} ${tr("worldNeeds").replace("{n}", String(UNLOCK_STARS[d] - store.totalStars))}`); return; }
+    closeWin(); mapWorld = d; levels = worldLevels(d); cityEls = []; labels.innerHTML = "";
+    w.theme(d);
+    const an = levelAnchors(d), now = an.findIndex((x) => x.state === "now"), idx = now >= 0 ? now : Math.max(0, an.map((x) => x.state).lastIndexOf("done"));
+    atlas.show("levels", an, idx); atlas.lift(0.1);
+    renderCrumb(); sfx.star(1);
+  }
+  function selectLevel(i: number) {
+    const l = levels[i]; if (!l) return;
+    if (!store.unlocked(l.id)) { sfx.error(); ui.toast(tr("prevFirst")); atlas.focus(i); return; }
+    sfx.click(); selLevel = l; atlas.select(i); atlas.focus(i); atlas.hero(i);
+    const b = store.best(l.id);
+    win.innerHTML = `<div class="h-wincard"><header><div><em>${tr(l.diff)}</em><h3>${ui.lvlName(l)}</h3></div><button class="h-iconbtn" id="h-winx" aria-label="${tr("closeBtn")}">${gl("close")}</button></header>
+      <blockquote class="h-quote">${esc(l.text[store.lang])}</blockquote>
+      <div class="h-best"><span>${tr("best")}</span>${b ? `${stars3(b.stars)}<b>${b.wpm} ${tr("wpm")}</b>` : `<b>${tr("none")}</b>`}</div>
+      <button class="h-cta" id="h-wingo" data-autofocus>${gl("play")} ${tr("play")}</button></div>`;
+    win.hidden = false; win.classList.remove("in"); void win.offsetWidth; win.classList.add("in");
+    win.querySelector("#h-winx")!.addEventListener("click", () => { sfx.click(); closeWin(); });
+    win.querySelector("#h-wingo")!.addEventListener("click", () => { sfx.click(); ui.play(l); });
+    win.querySelector<HTMLElement>("#h-wingo")!.focus({ preventScroll: true });
+    hint.classList.add("gone");
+  }
+  const levelIndexOf = (l: Level | null) => (l ? levels.indexOf(l) : -1);
+
+  // ----- Interacción con el mapa 3D: tocar, arrastrar para recorrer el camino, rueda y teclado
+  let down: { x: number; y: number; id: number; moved: boolean } | null = null, last = { x: 0, y: 0 };
+  const onDown = (e: PointerEvent) => { down = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false }; last = { x: e.clientX, y: e.clientY }; };
+  const onMove = (e: PointerEvent) => {
+    if (down && e.pointerId === down.id) {
+      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) down.moved = true;
+      if (down.moved) { atlas.nudge(-(e.clientY - last.y) / 70 + (e.clientX - last.x) / 160 * (atlas.kind === "cities" ? 0 : 0)); hint.classList.add("gone"); }
+      last = { x: e.clientX, y: e.clientY };
+    } else if (e.pointerType === "mouse") { const i = atlas.pick(e.clientX, e.clientY); atlas.setHover(i); canvas.style.cursor = i >= 0 ? "pointer" : ""; }
+  };
+  const onUp = (e: PointerEvent) => {
+    if (!down || e.pointerId !== down.id) return;
+    const was = down; down = null;
+    if (was.moved) return;
+    const i = atlas.pick(e.clientX, e.clientY);
+    if (i < 0) { if (selLevel) closeWin(); return; }
+    if (atlas.kind === "cities") { atlas.focus(i); enterWorld(WORLD_ORDER[i]); } else selectLevel(i);
+  };
+  const onWheel = (e: WheelEvent) => { atlas.nudge(Math.sign(e.deltaY) * 0.7); hint.classList.add("gone"); };
+  const onKey = (e: KeyboardEvent) => {
+    if ((e.target as HTMLElement)?.closest?.("input, textarea")) return;
+    const fwd = e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "d" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" || e.key === "a" ? -1 : 0;
+    if (fwd && !(e.target as HTMLElement)?.closest?.(".h-nav")) {
+      e.preventDefault();
+      if (atlas.kind === "cities") atlas.focus(atlas.focusIndex + fwd);
+      else selectLevel(Math.max(0, Math.min(levels.length - 1, (levelIndexOf(selLevel) >= 0 ? levelIndexOf(selLevel) : atlas.focusIndex) + fwd)));
+    } else if (e.key === "Enter" && !(e.target as HTMLElement)?.closest?.("button, a")) {
+      if (atlas.kind === "cities") enterWorld(WORLD_ORDER[atlas.focusIndex]); else if (selLevel) ui.play(selLevel); else selectLevel(atlas.focusIndex);
+    } else if (e.key === "Escape") { if (selLevel) closeWin(); else if (mapWorld) showCities(WORLD_ORDER.indexOf(mapWorld)); }
+  };
+  canvas.addEventListener("pointerdown", onDown); addEventListener("pointermove", onMove); addEventListener("pointerup", onUp);
+  canvas.addEventListener("wheel", onWheel, { passive: true }); addEventListener("keydown", onKey);
+  labels.addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>(".h-label"); if (b) { const i = +b.dataset.i!; atlas.focus(i); enterWorld(WORLD_ORDER[i]); } });
+
+  // ----- Etiquetas y ventana pegadas a su lugar en el mapa (se recolocan cada cuadro)
+  const place = () => {
+    raf = requestAnimationFrame(place);
+    if (atlas.kind === "cities") cityEls.forEach((el, i) => { const p = atlas.project(i, 6.2); el.style.opacity = p.on ? "" : "0"; el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%)`; });
+    if (!win.hidden && selLevel) {
+      const i = levelIndexOf(selLevel), p = atlas.project(i, 3.3), card = win.firstElementChild as HTMLElement;
+      const ww = card.offsetWidth || 300, hh = card.offsetHeight || 220, m = 12, topSafe = 64;
+      const x = Math.max(ww / 2 + m, Math.min(innerWidth - ww / 2 - m, p.x)), y = Math.max(hh + topSafe, Math.min(innerHeight - 130, p.y));
+      const tilt = Math.max(-1, Math.min(1, (p.x - innerWidth / 2) / (innerWidth / 2)));
+      win.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+      card.style.transform = `translateX(-50%) perspective(900px) rotateY(${-tilt * 14}deg) rotateX(4deg)`;
+      win.style.setProperty("--tail", `${Math.max(-ww / 2 + 24, Math.min(ww / 2 - 24, p.x - x))}px`);
+    }
+  };
+  raf = requestAnimationFrame(place);
+
+  w.mode("atlas");
+  renderDock();
+  if (mapWorld) enterWorld(mapWorld); else showCities();
+  (window as unknown as { __vr: unknown }).__vr = { project: (i: number, dy?: number) => atlas.project(i, dy), kind: () => atlas.kind, world: () => mapWorld, moving: () => atlas.moving || atlas.heroMoving() };
+
+  mapStop = () => {
+    cancelAnimationFrame(raf); canvas.style.cursor = "";
+    canvas.removeEventListener("pointerdown", onDown); removeEventListener("pointermove", onMove); removeEventListener("pointerup", onUp);
+    canvas.removeEventListener("wheel", onWheel); removeEventListener("keydown", onKey);
+    app.classList.remove("map"); atlas.hide(); stage.innerHTML = ""; mapStop = null;
+    w.theme("menu"); w.mode("hub");
+  };
 }
 
 // ---------- Pestaña: Reto diario
@@ -312,15 +389,32 @@ function moreView(): { html: string; mount: (r: HTMLElement) => void } {
 }
 
 // ---------- Carcasa
-const VIEWS: Record<HubTab, () => { html: string; mount: (r: HTMLElement) => void }> = { play: playView, daily: dailyView, shop: shopView, progress: progressView, more: moreView };
+const VIEWS: Record<HubTab, () => { html: string; mount: (r: HTMLElement) => void }> = { play: () => ({ html: "", mount: () => {} }), daily: dailyView, shop: shopView, progress: progressView, more: moreView };
 const TITLES: Record<HubTab, Key> = { play: "pick", daily: "daily", shop: "shop", progress: "progress", more: "settings" };
+
+/** El resaltado de la pestaña activa se desliza de una a otra (en vez de aparecer y desaparecer). */
+function moveInd() {
+  const nav = document.querySelector<HTMLElement>(".h-nav"), t = nav?.querySelector<HTMLElement>('.h-tab[aria-current="page"]'), ind = nav?.querySelector<HTMLElement>(".h-ind");
+  if (!nav || !t || !ind) return;
+  ind.style.cssText = `width:${t.offsetWidth}px;height:${t.offsetHeight}px;transform:translate(${t.offsetLeft}px,${t.offsetTop}px)`;
+}
+/** Los números del HUD suben o bajan contando, con un pequeño rebote. */
+function tween(el: HTMLElement | null, to: string) {
+  if (!el) return;
+  const from = Number(el.textContent), end = Number(to);
+  if (!Number.isFinite(from) || !Number.isFinite(end) || from === end || matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = to; return; }
+  const t0 = performance.now(), dur = 520;
+  el.parentElement?.classList.remove("bump"); void el.parentElement?.offsetWidth; el.parentElement?.classList.add("bump");
+  const step = (now: number) => { const k = Math.min(1, (now - t0) / dur); el.textContent = String(Math.round(from + (end - from) * (1 - (1 - k) ** 3))); if (k < 1 && el.isConnected) requestAnimationFrame(step); else el.textContent = to; };
+  requestAnimationFrame(step);
+}
 
 function swap(el: HTMLElement) { el.classList.remove("swap"); void el.offsetWidth; el.classList.add("swap"); }
 
 export function updateHud() {
   const c = document.getElementById("h-coins"), s = document.getElementById("h-streak"), n = document.getElementById("h-name"), a = document.getElementById("h-av");
-  if (c) c.textContent = store.coinsText;
-  if (s) s.textContent = String(store.dailyStreak);
+  if (c) { if (Number.isFinite(Number(store.coinsText))) tween(c, store.coinsText); else c.textContent = store.coinsText; }
+  if (s) tween(s, String(store.dailyStreak));
   if (n) n.textContent = store.current;
   if (a) a.textContent = (store.current[0] ?? "?").toUpperCase();
 }
@@ -337,16 +431,22 @@ function render(animate = false) {
   const shell = document.querySelector<HTMLElement>(".shell");
   const view = document.getElementById("h-view");
   if (!shell || !view) return;
-  closeSheet?.();
+  const prev = TABS.findIndex((t) => t.id === (shell.dataset.tab as HubTab)), now = TABS.findIndex((t) => t.id === cur);
+  view.style.setProperty("--dir", now >= prev ? "1" : "-1");
   shell.dataset.tab = cur;
   shell.querySelectorAll<HTMLElement>(".h-tab").forEach((b) => { const on = b.dataset.t === cur; b.toggleAttribute("aria-current", on); if (on) b.setAttribute("aria-current", "page"); });
-  const { html, mount } = VIEWS[cur]();
+  if (cur !== "play") mapStop?.();
   const title = document.getElementById("h-title");
   if (title) title.textContent = tr(TITLES[cur]);
-  view.innerHTML = html;
-  if (animate) swap(view);
-  mount(view);
+  if (cur === "play") { view.innerHTML = ""; if (!mapStop) mountMap(shell); }
+  else {
+    const { html, mount } = VIEWS[cur]();
+    view.innerHTML = html;
+    if (animate) swap(view);
+    mount(view);
+  }
   updateHud();
+  moveInd();
   if (cur !== "shop") ui.getWorld().dress(store.worn);
   frame();
 }
@@ -363,9 +463,9 @@ function shellHtml() {
         <span class="h-pill coin" title="${tr("coins")}">${gl("coin")}<b id="h-coins">0</b></span>
       </div>
     </header>
-    <nav class="h-nav" aria-label="Menú">${TABS.map((t) => `<button class="h-tab" data-t="${t.id}">${gl(t.glyph)}<span>${tr(t.label)}</span></button>`).join("")}</nav>
+    <nav class="h-nav" aria-label="Menú"><span class="h-ind" aria-hidden="true"></span>${TABS.map((t) => `<button class="h-tab" data-t="${t.id}">${gl(t.glyph)}<span>${tr(t.label)}</span></button>`).join("")}</nav>
     <div class="h-stage" aria-hidden="true"></div>
-    <section class="h-panel" id="h-panel"><header class="h-paneltitle"><h2 id="h-title"></h2></header><div class="h-view" id="h-view"></div></section>
+    <section class="h-panel" id="h-panel"><header class="h-paneltitle"><h2 id="h-title"></h2><button class="h-collapse" id="h-collapse" aria-label="${tr("collapse")}">${gl("chevron")}</button></header><div class="h-view" id="h-view"></div></section>
   </div>`;
 }
 
@@ -386,8 +486,10 @@ export function openHub(tab?: HubTab, push = true) {
         nav.querySelector<HTMLElement>(`[data-t="${next}"]`)?.focus();
       });
       root.querySelector("#h-who")!.addEventListener("click", () => { sfx.click(); go("more"); });
+      root.querySelector("#h-collapse")!.addEventListener("click", () => { sfx.click(); root.querySelector<HTMLElement>(".shell")!.dataset.collapsed = String(root.querySelector<HTMLElement>(".shell")!.dataset.collapsed !== "true"); });
+      addEventListener("resize", moveInd);
       const ro = new ResizeObserver(() => frame()); ro.observe(root.querySelector("#h-panel")!); ro.observe(root.querySelector(".h-stage")!);
-      ui.onLeave(() => { ro.disconnect(); closeSheet?.(); });
+      ui.onLeave(() => { ro.disconnect(); mapStop?.(); });
       render(false);
     }, true);
   } else render(false);

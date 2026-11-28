@@ -7,6 +7,7 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import type { Diff } from "./content";
 import { ITEMS } from "./cosmetics";
 import { device } from "./device";
+import { createAtlas } from "./atlas3d";
 import { createHero } from "./hero";
 import { createParticles } from "./trails";
 import { createWorld, type Theme } from "./world";
@@ -29,6 +30,7 @@ export function createScene(canvas: HTMLCanvasElement) {
   scene.add(rim);
 
   const world = createWorld(scene, { low });
+  const atlas = createAtlas(scene, camera);
   const envTex = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; // reflejos para el cromado
   const hero = createHero(scene, envTex);
 
@@ -60,7 +62,8 @@ export function createScene(canvas: HTMLCanvasElement) {
   let wave = 0; // 0 = sin onda; sube a 1 mientras se expande
 
   // Estado
-  type Mode = "menu" | "play" | "shop" | "hub";
+  type Mode = "menu" | "play" | "shop" | "hub" | "atlas";
+  let atlasLift = 0, prevMode: Mode = "menu"; // atlasLift: cuánto se sube la vista para dejar libre la parte de abajo
   let hubSpin = false; // en la tienda, Vectorcito gira para verse por todos lados
   let hubCx = 0.4, hubCy = 0.3; // centro del escenario libre, como fracción de la pantalla
   let mode: Mode = "menu";
@@ -90,6 +93,9 @@ export function createScene(canvas: HTMLCanvasElement) {
     if (next !== pr) { pr = next; renderer.setPixelRatio(pr); resize(); }
   };
 
+  const smoothPos = new THREE.Vector3(), smoothLook = new THREE.Vector3();
+  const lookAhead = (c: THREE.Camera) => c.getWorldDirection(new THREE.Vector3()).multiplyScalar(12).add(c.position);
+
   const clock = new THREE.Clock();
   const tick = () => {
     const rawDt = clock.getDelta();
@@ -109,8 +115,11 @@ export function createScene(canvas: HTMLCanvasElement) {
 
     const run = reduce ? 0 : speed * dt;
     travelled += run;
-    world.update(dt, run, time, speed, mode === "play");
-    hero.update({ dt, time, T: travelled, speed, jump, hop, boost, sad, celebrate, shake, flash, reduce });
+    world.update(dt, mode === "atlas" ? 0 : run, time, speed, mode === "play");
+    if (mode === "atlas" && atlas.heroMoving()) hop = Math.max(hop, 0.7); // camina a saltitos hacia el nivel elegido
+    hero.update({ dt, time, T: travelled, speed, jump, hop, boost, sad, celebrate, shake, flash, reduce, x: mode === "atlas" ? atlas.heroPos.x : undefined });
+    if (mode === "atlas") { hero.group.position.y += atlas.heroPos.y; hero.group.position.z = atlas.heroPos.z; } else hero.group.position.z = 0;
+    atlas.setVisible(mode === "atlas");
 
 
     // onda de error y mareo
@@ -126,20 +135,26 @@ export function createScene(canvas: HTMLCanvasElement) {
     camera.fov = 60 + boost * 5 + (mode === "play" ? Math.min(speed / 4, 4) : 0);
     camera.updateProjectionMatrix();
 
-    fx.update(dt, time, speed, hero.group.position.x, hero.group.position.y, trailOn && !reduce);
+    fx.update(dt, time, speed, hero.group.position.x, hero.group.position.y, trailOn && !reduce && mode !== "atlas");
 
-    if (mode === "hub") {
+    if (mode === "atlas") {
+      atlas.update(dt, time, camera.aspect > 1.05, atlasLift);
+    } else if (mode === "hub") {
       // Vectorcito se ve en el escenario libre: a la izquierda del panel en pantallas anchas; arriba del panel en verticales.
       const wide = camera.aspect > 1.05;
       const a = hubSpin ? time * 0.45 : Math.sin(time * 0.25) * 0.35;
       const d = wide ? 8.4 : 9.6;
-      camera.position.set(Math.sin(a) * d, wide ? 2.2 : 2.6, Math.cos(a) * d);
+      const want = new THREE.Vector3(Math.sin(a) * d, wide ? 2.2 : 2.6, Math.cos(a) * d);
       const right = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a));
       // Se mira un poco al lado de Vectorcito para que él caiga justo en el centro del escenario libre (hubCx, hubCy: fracciones de pantalla)
       const target = new THREE.Vector3(0, 1.15, 0), k = 2 * Math.tan((camera.fov * Math.PI) / 360) * d;
       if (wide) target.addScaledVector(right, (0.5 - hubCx) * k * camera.aspect);
       else target.y -= (0.5 - hubCy) * k;
-      camera.lookAt(target);
+      // al llegar desde otra vista la cámara se desliza en vez de saltar
+      if (prevMode !== "hub") { smoothPos.copy(prevMode === "atlas" ? camera.position : want); smoothLook.copy(prevMode === "atlas" ? lookAhead(camera) : target); }
+      const f = 1 - Math.exp(-dt * 5);
+      smoothPos.lerp(want, f); smoothLook.lerp(target, f);
+      camera.position.copy(smoothPos); camera.lookAt(smoothLook);
     } else if (mode === "shop") {
       const a = time * 0.45; // da la vuelta completa para ver todos los accesorios, por delante y por detrás
       camera.position.set(Math.sin(a) * 8.5, 1.6, Math.cos(a) * 8.5);
@@ -153,6 +168,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       camera.position.set(0, (kbdOn ? 2.3 : 3) + progress * 0.4, 7.5);
       camera.lookAt(0, kbdOn ? 2.6 : 4.4, -6);
     }
+    prevMode = mode;
     if (shake > 0 && !reduce && mode !== "shop") { // la cámara se sacude con el error
       const m = shake * shake * 0.35;
       camera.position.x += (Math.random() - 0.5) * m; camera.position.y += (Math.random() - 0.5) * m;
@@ -168,6 +184,8 @@ export function createScene(canvas: HTMLCanvasElement) {
     mode(m: Mode) { mode = m; progress = 0; },
     /** Menú principal: gira o no, y dónde queda el centro del escenario libre (fracciones de la pantalla). */
     hub(spin: boolean, cx: number, cy: number) { hubSpin = spin; hubCx = cx; hubCy = cy; },
+    /** Mapa 3D (src/atlas3d.ts). `lift`: cuánto se sube la vista para dejar libre la parte de abajo. */
+    atlas: Object.assign(atlas, { lift(v: number) { atlasLift = v; } }),
     /** Muestra lo que lleva puesto el jugador: accesorios, color y estela. */
     dress(worn: Record<string, string | undefined>) {
       const ids = Object.values(worn).filter((x): x is string => !!x);

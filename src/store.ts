@@ -1,4 +1,5 @@
-import { LEVELS, type Lang } from "./content";
+import { LEVELS, type Diff, type Lang } from "./content";
+import { levelOpen, worldOpen } from "./worlds";
 import { detectLang } from "./i18n";
 import { dateKey, nextStreak, prevKey } from "./modes";
 import { ITEMS, giftFor, type Slot } from "./cosmetics";
@@ -133,13 +134,14 @@ export const store = {
   },
   best(id: number): Best | undefined { return data.profiles[data.current]?.[id]; },
   /** Un nivel de la progresión se abre cuando el anterior tiene al menos una estrella. La práctica siempre está abierta. */
+  /** Estrellas conseguidas en total (abren los mundos). */
+  get totalStars() { return LEVELS.reduce((n, l) => n + (this.best(l.id)?.stars ?? 0), 0); },
+  worldOpen(d: Diff) { return worldOpen(d, this.totalStars); },
   unlocked(id: number) {
     const lv = LEVELS.find((l) => l.id === id);
     if (!lv) return false;
-    if (lv.free) return true;
-    const seq = LEVELS.filter((l) => !l.free);
-    const i = seq.findIndex((l) => l.id === id);
-    return i === 0 || (i > 0 && !!this.best(seq[i - 1].id));
+    const seq = LEVELS.filter((l) => l.diff === lv.diff), i = seq.findIndex((l) => l.id === id);
+    return levelOpen({ world: lv.diff, index: i, free: lv.free, prevCleared: i > 0 && !!this.best(seq[i - 1].id), totalStars: this.totalStars });
   },
   record(id: number, r: Best) {
     const p = data.profiles[data.current];

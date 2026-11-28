@@ -14,7 +14,7 @@ const ok = (c, m) => { if (!c) fails.push(m); console.log(c ? 'ok  ' : 'FAIL', m
   if (!with3d) {
     await p.addInitScript(() => {
       const st = document.createElement('style');
-      st.textContent = '#scene{display:none!important}';
+      st.textContent = '#scene{opacity:0!important}';
       document.addEventListener('DOMContentLoaded', () => document.head.appendChild(st));
     });
   }
@@ -44,32 +44,50 @@ const ok = (c, m) => { if (!c) fails.push(m); console.log(c ? 'ok  ' : 'FAIL', m
   ok((await p.textContent('#h-name')) === 'Ana', 'el HUD muestra al jugador');
   ok((await p.textContent('#h-coins')) === '600', 'el HUD muestra las monedas');
   if (with3d) await shot('play');
-  // Jugar
-  ok((await p.$$('.h-node')).length === 10, 'mundo Fácil: 10 niveles en el camino');
-  ok(await p.$eval('.h-node.now', (e) => e.dataset.id === '1'), 'el nivel actual (1) está marcado');
-  await p.click('.h-world[data-w=medium]');
-  await p.waitForTimeout(150);
-  ok(await p.$eval('.h-world[data-w=medium]', (e) => e.getAttribute('aria-selected') === 'true'), 'cambiar de mundo marca la pestaña');
-  await p.click('.h-node >> nth=2', { force: true }); // aria-disabled: Playwright lo trata como desactivado
-  await p.waitForTimeout(250);
-  ok((await p.$('.h-sheet')) === null, 'un nivel bloqueado no abre la hoja');
-  await p.click('.h-world[data-w=easy]');
-  await p.waitForTimeout(150);
-  await p.click('.h-node >> nth=0');
+  // Jugar = mapa 3D: mundos (ciudades) y niveles (camino en zigzag)
+  await p.waitForFunction(() => window.__vr && window.__vr.kind() === 'cities');
+  const settle = () => p.waitForFunction(() => !window.__vr.moving(), null, { timeout: 90000 });
+  await settle();
+  ok((await p.$$('.h-label')).length === 4, 'mapa principal: una ciudad por mundo');
+  ok((await p.$eval('.h-panel', (e) => getComputedStyle(e).display)) === 'none', 'la pestaña Jugar usa todo el escenario (sin panel)');
+  await p.keyboard.press('ArrowRight');
+  await p.keyboard.press('ArrowRight');
+  await settle();
+  await p.click('.h-label[data-i="2"]');
   await p.waitForTimeout(300);
-  ok((await p.$('.h-sheet')) !== null, 'tocar un nivel abre la hoja con su frase');
-  if (with3d) await shot('sheet');
+  ok(await p.evaluate(() => window.__vr.kind() === 'cities'), 'un mundo sin estrellas suficientes no se abre');
+  await p.keyboard.press('ArrowLeft');
+  await p.keyboard.press('ArrowLeft');
+  await settle();
+  await p.click('.h-label[data-i="0"]');
+  await settle();
+  ok(await p.evaluate(() => window.__vr.kind() === 'levels' && window.__vr.world() === 'easy'), 'entrar al mundo Fácil muestra su camino de niveles');
+  ok((await p.textContent('#h-crumb')).includes('Fácil'), 'la ruta indica el mundo');
+  const near = await p.evaluate(() => window.__vr.project(0, 0.5));
+  ok(near.on, 'el nivel 1 está a la vista');
+  await p.mouse.click(near.x, near.y);
+  await settle();
+  ok(await p.$eval('#h-win', (e) => !e.hidden), 'tocar un nivel en el mapa abre su ventana');
+  if (with3d) await shot('window');
   await p.keyboard.press('Escape');
-  await p.waitForTimeout(350);
-  ok((await p.$('.h-sheet')) === null, 'Escape cierra la hoja');
-  await p.click('.h-node >> nth=0');
   await p.waitForTimeout(250);
-  await p.click('#h-go');
+  ok(await p.$eval('#h-win', (e) => e.hidden), 'Escape cierra la ventana');
+  await p.keyboard.press('ArrowRight');
+  await p.waitForTimeout(250);
+  ok(await p.$eval('#h-win', (e) => e.hidden), 'un nivel bloqueado (el 2) no abre ventana');
+  await p.keyboard.press('ArrowLeft');
+  await settle();
+  ok(await p.$eval('#h-win', (e) => !e.hidden), 'las flechas seleccionan niveles');
+  await p.click('#h-wingo');
   await p.waitForTimeout(500);
-  ok((await p.$('.play')) !== null, 'Jugar desde la hoja abre el nivel');
+  ok((await p.$('.play')) !== null, 'Jugar desde la ventana abre el nivel');
   await p.click('#exitbtn');
-  await p.waitForTimeout(600);
-  ok((await p.$('.shell')) !== null && (await p.$('#h-cont')) !== null, 'salir del nivel vuelve al menú principal');
+  await settle();
+  ok((await p.$('.shell')) !== null && (await p.evaluate(() => window.__vr.kind() === 'levels' && window.__vr.world() === 'easy')), 'salir del nivel vuelve al camino del mismo mundo');
+  ok((await p.$('#h-cont')) !== null, 'el recuadro Continuar está en el mapa');
+  await p.click('#h-leave');
+  await settle();
+  ok(await p.evaluate(() => window.__vr.kind() === 'cities'), 'el botón Mundos vuelve al mapa principal');
   // Navegación
   await p.click('.h-tab[data-t=daily]');
   await p.waitForTimeout(300);
@@ -85,6 +103,7 @@ const ok = (c, m) => { if (!c) fails.push(m); console.log(c ? 'ok  ' : 'FAIL', m
   await p.waitForTimeout(200);
   let d = await st();
   ok(d.owned.Ana?.includes('propeller') && d.coins.Ana === 490 && d.worn.Ana?.head === 'propeller', 'comprar: inventario, monedas y puesto');
+  await p.waitForTimeout(700); // el contador del HUD sube o baja contando
   ok((await p.textContent('#h-coins')) === '490', 'comprar: el HUD se actualiza');
   await p.click('#h-act');
   await p.waitForTimeout(200);

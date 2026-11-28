@@ -468,7 +468,7 @@ function results(o: Outcome) {
   let newStars = 0;
   if (o.kind === "level" && l) {
     const next = LEVELS[LEVELS.findIndex((x) => x.id === l.id) + 1];
-    nextLevel = next && next.free === l.free ? next : undefined;
+    nextLevel = next && next.diff === l.diff ? next : undefined; // el siguiente nivel de este mismo mundo
     const wasOpen = nextLevel ? store.unlocked(nextLevel.id) : true;
     const prev = store.best(l.id);
     newStars = Math.max(0, stars - (prev?.stars ?? 0));
