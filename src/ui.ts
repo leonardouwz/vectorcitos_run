@@ -1,6 +1,6 @@
 import { DIFFS, LEVELS, factoryLevels, type CustomLevel, type Diff, type Level } from "./content";
 import { Round, starsFor, summarize, type Summary } from "./engine";
-import { dailyLevels, dateKey, endlessTexts } from "./modes";
+import { dailyLevels, dateKey, endlessTexts, levelTexts } from "./modes";
 import { device, deviceLabel, physicalKeys } from "./device";
 import { ic } from "./icons";
 import { ITEMS, SLOTS, SLOT_NAMES, RARITY_NAMES, rarityOfItem, comboCoins, comboTier, coinsFor, type Slot } from "./cosmetics";
@@ -589,12 +589,16 @@ function run(cfg: RunCfg) {
   });
 }
 
-const once = (text: string) => { let used = false; return () => (used ? undefined : ((used = true), text)); };
 
 function play(l: Level, vs?: Challenge) {
+  const texts = levelTexts(l, store.lang);
+  let i = 0;
   run({
-    diff: l.diff, title: `${lvlName(l)} · ${tr(l.diff)}`, next: once(l.text[store.lang]),
-    finish: ([round]) => results({ kind: "level", level: l, title: lvlName(l), sum: summarize([round], round.seconds), secs: round.seconds, retry: () => play(l, vs), vs }),
+    diff: l.diff, title: `${lvlName(l)} · ${tr(l.diff)}`, total: texts.length, next: () => texts[i++],
+    finish: (rounds) => {
+      const secs = rounds.reduce((n, x) => n + x.seconds, 0);
+      results({ kind: "level", level: l, title: lvlName(l), sum: summarize(rounds, secs), secs, retry: () => play(l, vs), vs });
+    },
     back: levelMap,
   });
 }
