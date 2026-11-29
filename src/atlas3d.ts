@@ -12,6 +12,8 @@ export type AtlasKind = "cities" | "levels";
 
 const ROAD_Y = 0.1;
 const PAD_Y = 0.32;
+/** Cuántos niveles por delante del foco se dibujan. */
+const AHEAD = 16;
 
 /** Zigzag dinámico: cada tramo gira a un lado distinto y con distinta amplitud. */
 const lane = (i: number, amp: number) => Math.sin(i * 0.95 + Math.sin(i * 0.41) * 1.3) * amp;
@@ -91,6 +93,8 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
   let pos: THREE.Vector3[] = [];
   let nodes: THREE.Group[] = [];
   let clickables: THREE.Object3D[] = [];
+  /** Tramos del camino: solo se dibujan los que están cerca del foco (anchas desde `a` hasta `b`). */
+  let chunks: { mesh: THREE.Mesh; a: number; b: number }[] = [];
   let active = false;
   let focusT = 0, focusN = 0, hover = -1, selected = -1;
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
@@ -103,7 +107,7 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
 
   function clear() {
     for (const o of [...world.children]) { world.remove(o); o.traverse((c) => { const m = c as THREE.Mesh; if (m.geometry) m.geometry.dispose(); }); }
-    nodes = []; clickables = [];
+    nodes = []; clickables = []; chunks = [];
   }
 
   /** Cinta del camino a lo largo de la curva, entre dos parámetros (0 a 1). */
@@ -144,6 +148,7 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
       beam.position.y = 2.9; beam.name = "beam"; g.add(beam);
     }
     pad.userData.i = i; label.userData.i = i; ring.userData.i = i;
+    ring.userData.tier = 1; label.userData.tier = 1; g.traverse((c) => { if (c.name === "star" || c.name === "beam" || (c instanceof THREE.Mesh && c.geometry instanceof THREE.OctahedronGeometry)) c.userData.tier = 2; });
     clickables.push(pad, label);
     return g;
   }
@@ -168,11 +173,17 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
       const pts = [new THREE.Vector3(pos[0].x, ROAD_Y, spacing() * 0.28), ...pos.map((p) => new THREE.Vector3(p.x, ROAD_Y, p.z)), new THREE.Vector3(pos[pos.length - 1].x * 0.4, ROAD_Y, pos[pos.length - 1].z - spacing() * 2.5)];
       const curve = new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0.5);
       const accent = a[0].accent;
-      world.add(ribbon(curve, k === "cities" ? 2.6 : 1.5, 0x3a4290, 0.7));
-      world.add(ribbon(curve, 0.16, 0xffffff, 0.35, 0, 1, 0.06));
+      const L = pts.length - 1, CH = 6, wRoad = k === "cities" ? 2.6 : 1.5;
       // tramo recorrido: se ilumina hasta el último nodo hecho o en curso
       let last = -1; a.forEach((x, i) => { if (x.state === "done" || x.state === "now") last = i; });
-      if (last >= 0) { const t1 = Math.min(1, (last + 1.15) / (pts.length - 1)); world.add(ribbon(curve, k === "cities" ? 2.6 : 1.5, accent, 0.8, 0, t1, 0.03)); }
+      const tLit = last >= 0 ? Math.min(1, (last + 1.15) / L) : 0;
+      for (let c = 0; c * CH < L; c++) {
+        const t0 = (c * CH) / L, t1 = Math.min(1, ((c + 1) * CH) / L);
+        const add = (m: THREE.Mesh) => { world.add(m); chunks.push({ mesh: m, a: c * CH - 1, b: (c + 1) * CH - 1 }); };
+        add(ribbon(curve, wRoad, 0x3a4290, 0.7, t0, t1));
+        add(ribbon(curve, 0.16, 0xffffff, 0.35, t0, t1, 0.06));
+        if (tLit > t0) add(ribbon(curve, wRoad, accent, 0.8, t0, Math.min(t1, tLit), 0.03));
+      }
     }
     a.forEach((x, i) => {
       const n = k === "cities" ? cityNode(x, i) : levelNode(x, i);
@@ -196,6 +207,8 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
     /** Verdadero mientras la cámara o Vectorcito todavía se están moviendo. */
     get moving() { return moving; },
     get kind() { return kind; },
+    /** Cuántos nodos se están dibujando ahora (para pruebas). */
+    get visibleNodes() { return nodes.filter((n) => n.visible).length; },
     /** Muestra el mapa con sus anclas. `focus`: a cuál mira la cámara. */
     show(k: AtlasKind, a: Anchor[], focus: number, instant = false) {
       build(a, k); root.visible = true; active = true; age = 0;
@@ -227,7 +240,7 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
       const r = (camera as THREE.PerspectiveCamera);
       const el = document.getElementById("scene")!.getBoundingClientRect();
       ray.setFromCamera(new THREE.Vector2(((cx - el.left) / el.width) * 2 - 1, -(((cy - el.top) / el.height) * 2 - 1)), r);
-      const h = ray.intersectObjects(clickables, false)[0];
+      const h = ray.intersectObjects(clickables.filter((o) => o.parent?.visible && o.visible), false)[0];
       return h ? (h.object.userData.i as number) : -1;
     },
     setHover(i: number) { hover = i; },
@@ -253,9 +266,21 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
       camera.position.copy(camPos); camera.lookAt(camLook);
       // Vectorcito camina hacia su ancla
       heroNow.lerp(heroSpot, 1 - Math.exp(-dt * 5)); if (heroNow.distanceTo(heroSpot) < 0.01) heroNow.copy(heroSpot);
+      // El camino se dibuja a medida que avanzas: lo que quedó atrás se quita y lo de adelante aparece con más o menos detalle según la cercanía
+      const windowed = kind === "levels";
+      chunks.forEach((c) => { c.mesh.visible = !windowed || (c.b >= focusN - 3 && c.a <= focusN + AHEAD); });
       nodes.forEach((n, i) => {
-        const born = n.userData.born as number;
-        if (kind === "levels") { const t = clamp((age - born) / 0.4, 0, 1), s = t < 1 ? 1 - Math.pow(1 - t, 3) * Math.cos(t * 7) : 1; n.scale.setScalar(Math.max(0.001, s)); }
+        const born = n.userData.born as number, dist = i - focusN;
+        const want = !windowed || (dist >= -3 && dist <= AHEAD) ? 1 : 0;
+        const ap = ((n.userData.ap as number | undefined) ?? 0) + (want - ((n.userData.ap as number | undefined) ?? 0)) * Math.min(1, dt * 7);
+        n.userData.ap = Math.abs(want - ap) < 0.01 ? want : ap;
+        n.visible = (n.userData.ap as number) > 0;
+        if (!n.visible) return;
+        if (windowed) {
+          const tier = dist <= 4 ? 2 : dist <= 9 ? 1 : 0;
+          if (n.userData.tier !== tier) { n.userData.tier = tier; n.traverse((c) => { const t = c.userData.tier as number | undefined; if (t !== undefined) c.visible = t <= tier; }); }
+        }
+        if (kind === "levels") { const t = clamp((age - born) / 0.4, 0, 1), s = t < 1 ? 1 - Math.pow(1 - t, 3) * Math.cos(t * 7) : 1; n.scale.setScalar(Math.max(0.001, s * (n.userData.ap as number))); }
         const lift2 = (i === hover ? 0.18 : 0) + (i === selected ? 0.3 : 0);
         n.position.y += (lift2 - n.position.y) * Math.min(1, dt * 10);
         n.traverse((c) => {

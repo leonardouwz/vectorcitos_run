@@ -28,5 +28,12 @@ const ok = (c, m) => console.log(c ? 'ok  ' : 'FAIL', m);
   const f1 = await p.evaluate(() => window.__vr.focus());
   ok(f1 > f0, `arrastrar avanza el camino (${f0} → ${f1})`);
   await p.screenshot({ path: `drag-${n}-after.png`, timeout: 120000 });
+  // dibujo dinámico: solo se dibuja una ventana de niveles alrededor del foco
+  const n0 = await p.evaluate(() => [window.__vr.vis(), window.__vr.count()]);
+  for (let i = 0; i < 22; i++) await p.keyboard.press('ArrowRight');
+  await settle(); await p.waitForTimeout(800);
+  const n1 = await p.evaluate(() => [window.__vr.vis(), window.__vr.count(), window.__vr.focus()]);
+  ok(n0[0] < n0[1] && n1[0] < n1[1], `solo se dibuja una ventana (${n0[0]}/${n0[1]} → ${n1[0]}/${n1[1]} con foco ${n1[2]})`);
+  await p.screenshot({ path: `drag-${n}-far.png`, timeout: 120000 });
   await b.close();
 })();
