@@ -26,8 +26,8 @@ const ok = (c, m) => { if (!c) fails.push(m); console.log(c ? 'ok  ' : 'FAIL', m
   await p.waitForFunction(() => window.__vr.kind() === 'levels'); await p.waitForTimeout(300); await settle();
   const near = await p.evaluate(() => window.__vr.project(0, 0.5));
   await p.mouse.click(near.x, near.y);
-  await p.waitForSelector('#h-win:not([hidden])', { timeout: 15000 });
-  await p.waitForSelector('#h-rec:not([hidden])', { timeout: 8000 });
+  await p.waitForFunction(() => !document.querySelector('#h-win').hidden, null, { timeout: 15000 });
+  await p.waitForFunction(() => { const e = document.querySelector('#h-rec'); return e && !e.hidden; }, null, { timeout: 8000 });
   const t = await p.textContent('#h-rec');
   ok(t.includes('@AnaRun') && t.includes('52'), 'la ventana del nivel muestra la mejor marca global: ' + t.trim());
   ok(errs.length === 0, 'sin errores de consola ' + JSON.stringify(errs));
