@@ -2,7 +2,7 @@
 import { store } from "./store";
 
 const KEY = "vectorcitos-run:account";
-export interface Info { name: string; picture: string }
+export interface Info { name: string; picture: string; handle?: string; follows?: string[] }
 interface Saved { session: string; info: Info }
 
 const read = (): Saved | null => { try { return JSON.parse(localStorage.getItem(KEY) ?? "null"); } catch { return null; } };
@@ -68,6 +68,7 @@ export async function sync() {
   if (r.status === 401) { keep(null); return false; }
   if (!r.ok) return false;
   const j = await r.json();
+  if (saved && j.account) keep({ ...saved, info: j.account });
   if (rev === at) store.applySnapshot(j.snapshot);
   return true;
 }
@@ -78,3 +79,34 @@ export async function deleteAccount() { await post({ op: "delete" }); keep(null)
 // Sincronización automática poco después de cada cambio de progreso.
 let timer = 0;
 store.onChange(() => { rev++; if (!saved) return; clearTimeout(timer); timer = window.setTimeout(() => void sync(), 4000); });
+
+// ---- Comunidad: nombre público, seguir jugadores y rankings (servidor: api/players.ts)
+export interface Player { h: string; worn: Record<string, string>; stars: number; total: number; last: number; wk: { k: string; s: number }; score?: number }
+export interface Mark { h: string; s: number; w: number; a: number }
+
+/** Elige (o con "" retira) el nombre público. Devuelve null si salió bien, o el motivo: invalid, banned, reserved, taken, full. */
+export async function setHandle(handle: string): Promise<string | null> {
+  const r = await post({ op: "handle", handle });
+  if (!r) return "offline";
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) return (j as { error?: string }).error ?? "invalid";
+  if (saved) keep({ ...saved, info: { ...saved.info, handle: (j as { handle: string }).handle } });
+  void sync(); // publica enseguida tus estrellas y marcas
+  return null;
+}
+export async function follow(h: string, on: boolean) {
+  const r = await post({ op: on ? "follow" : "unfollow", handle: h });
+  if (!r?.ok || !saved) return false;
+  keep({ ...saved, info: { ...saved.info, follows: ((await r.json()) as { follows: string[] }).follows } });
+  return true;
+}
+export const follows = (h: string) => !!saved?.info.follows?.includes(h.toLowerCase());
+
+const get = async <T>(qs: string, auth = false): Promise<T | null> => {
+  try {
+    const r = await fetch(`/api/players?${qs}`, { headers: auth && saved ? { authorization: `Bearer ${saved.session}` } : {}, signal: AbortSignal.timeout(8000) });
+    return r.ok ? ((await r.json()) as T) : null;
+  } catch { return null; }
+};
+export const board = (b: "week" | "all" | "following") => get<{ rows: Player[] }>(`board=${b}`, b === "following").then((j) => j?.rows ?? null);
+export const levelMarks = (id: number) => get<{ marks: Mark[] }>(`level=${id}`).then((j) => j?.marks ?? null);

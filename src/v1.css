@@ -338,3 +338,17 @@ main.play.r-run { width: min(980px, 100%); gap: 14px; padding-top: max(4px, env(
 }
 .h-select { height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--stroke); background: var(--ink-1); color: var(--text-1, #fff); font: 700 .82rem var(--sans); }
 .h-gbtn { display: flex; justify-content: center; padding: 6px 12px 14px; min-height: 56px; } .h-row.danger b { color: var(--danger, #ff6b7a); }
+
+/* Comunidad */
+.c-wrap { display: grid; gap: 12px; align-content: start; }
+.c-tabs { justify-self: center; } .c-tabs button { min-width: 84px; }
+.c-list { display: grid; gap: 8px; }
+.c-row { display: grid; grid-template-columns: 28px auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; background: var(--ink-2); border: 1px solid var(--stroke); border-radius: var(--r-md); color: var(--text); font-family: var(--sans); text-align: left; cursor: pointer; }
+.c-row.me { border-color: var(--accent); }
+.c-rank { font: 800 1rem var(--sans); color: var(--text-3); text-align: center; }
+.c-chips { display: flex; gap: 4px; min-width: 0; } .c-chip { width: 30px; height: 30px; display: grid; place-items: center; background: var(--ink-1); border-radius: 9px; overflow: hidden; } .c-chip img, .c-chip svg { width: 24px; height: 24px; object-fit: contain; } .c-chip .swatch { width: 18px; height: 18px; } .c-none { font-size: .7rem; color: var(--text-3); }
+.c-who { display: grid; min-width: 0; } .c-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .c-who small { color: var(--gold); display: inline-flex; align-items: center; gap: 4px; } .c-who .gl { width: 12px; height: 12px; }
+.c-score { font: 800 1.05rem var(--sans); color: var(--accent); } .c-score small { font-size: .7rem; color: var(--text-3); }
+.c-form { display: flex; gap: 8px; } .c-form input { flex: 1; min-width: 0; height: 42px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--stroke); background: var(--ink-1); color: var(--text); font: 600 1rem var(--sans); } .c-err { color: var(--danger, #ff6b7a); min-height: 1em; }
+.c-profile h2 { font: 800 1.3rem var(--sans); } .c-chips.big .c-chip { width: 44px; height: 44px; } .c-chips.big .c-chip img, .c-chips.big .c-chip svg { width: 34px; height: 34px; } .c-last { color: var(--text-2); }
+.c-leave { margin-top: 6px; opacity: .85; }

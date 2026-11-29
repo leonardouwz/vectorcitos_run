@@ -16,6 +16,7 @@ import type { Key } from "./i18n";
 import { store } from "./store";
 import { versionText } from "./version";
 import * as account from "./account";
+import { openCommunity } from "./community";
 import { QUALITIES, getQuality, setQuality, type Quality } from "./quality";
 import * as ui from "./ui";
 
@@ -283,7 +284,7 @@ async function remindRow(box: HTMLElement) {
 // ---------- Pestaña: Tienda
 const SLOT_GLYPH: Record<Slot, Glyph> = { head: "head", face: "face", body: "body", skin: "color", trail: "trail" };
 const SWATCH_BASE = 150; // el verde original, en grados de color
-function swatch(i: (typeof ITEMS)[number]) {
+export function swatch(i: (typeof ITEMS)[number]) {
   const f = i.finish;
   return f === "pearl" ? `<i class="swatch pearl"></i>` : f === "metal" ? `<i class="swatch chrome"></i>` : f === "dark" ? `<i class="swatch dark"></i>` : f === "dev" ? `<i class="swatch dev"></i>` : f === "cycle" ? `<i class="swatch cycle"></i>` : `<i class="swatch" style="background:hsl(${(SWATCH_BASE + (i.hue ?? 0) + 360) % 360} 90% 55%)"></i>`;
 }
@@ -367,8 +368,14 @@ function progressView(): { html: string; mount: (r: HTMLElement) => void } {
     <div class="h-tiles">${tile(tr("avgWpm"), String(avg(recent.map((r) => r.wpm))), "bolt")}${tile(tr("bestWpm"), String(Math.max(...runs.map((r) => r.wpm))), "trophy")}${tile(tr("avgAcc"), `${avg(recent.map((r) => r.acc))}%`, "check")}${tile(tr("totalStars"), `${totalStars}/${LEVELS.length * 3}`, "star")}</div>
     <section class="h-card"><h3>${tr("wpmChart")}</h3>${spark()}</section>
     ${hardest.length ? `<section class="h-card"><h3>${tr("hardKeys")}</h3><div class="h-chips">${hardest.map(([k, n]) => `<span class="h-chip">${esc(k === " " ? "␣" : k)}<small>×${n}</small></span>`).join("")}</div></section>` : ""}`}
+    <button class="h-row" id="h-comm" hidden><span class="h-rowart">${gl("user")}</span><span class="h-rowtext"><b>${tr("community")}</b><small>${tr("communityHint")}</small></span><span class="h-rowgo">${gl("chevron")}</span></button>
     <button class="h-row" id="h-rank"><span class="h-rowart">${gl("trophy")}</span><span class="h-rowtext"><b>${tr("ranking")}</b><small>${store.online.on ? `${tr("scopeRoom")}: ${store.online.room || "–"}` : tr("scopeWorld")}</small></span><span class="h-rowgo">${gl("chevron")}</span></button>`;
-  const mount = (r: HTMLElement) => r.querySelector("#h-rank")!.addEventListener("click", () => { sfx.click(); ui.ranking("daily", "world"); });
+  const mount = (r: HTMLElement) => {
+    r.querySelector("#h-rank")!.addEventListener("click", () => { sfx.click(); ui.ranking("daily", "world"); });
+    const comm = r.querySelector<HTMLElement>("#h-comm")!;
+    comm.addEventListener("click", () => { sfx.click(); openCommunity(); });
+    void account.googleId().then((id) => { if (id || account.linked()) comm.hidden = false; }); // solo si el servidor ya tiene Google configurado
+  };
   return { html, mount };
 }
 
