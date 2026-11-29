@@ -104,7 +104,7 @@ export function createScene(canvas: HTMLCanvasElement) {
   const tick = () => {
     const rawDt = clock.getDelta();
     const dt = Math.min(rawDt, 0.05);
-    if (rawDt < 0.2) adapt(rawDt); // los cuadros muy largos (pestaña en segundo plano) no cuentan
+    if (rawDt < 0.6) adapt(rawDt); // los cuadros muy largos (pestaña en segundo plano) no cuentan
     const time = clock.elapsedTime;
     const target = (mode === "play" ? 6 + progress * 10 : 3) + boost * 12;
     speed += (target - speed) * Math.min(1, dt * 4);
