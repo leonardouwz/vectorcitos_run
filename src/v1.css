@@ -352,3 +352,4 @@ main.play.r-run { width: min(980px, 100%); gap: 14px; padding-top: max(4px, env(
 .c-form { display: flex; gap: 8px; } .c-form input { flex: 1; min-width: 0; height: 42px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--stroke); background: var(--ink-1); color: var(--text); font: 600 1rem var(--sans); } .c-err { color: var(--danger, #ff6b7a); min-height: 1em; }
 .c-profile h2 { font: 800 1.3rem var(--sans); } .c-chips.big .c-chip { width: 44px; height: 44px; } .c-chips.big .c-chip img, .c-chips.big .c-chip svg { width: 34px; height: 34px; } .c-last { color: var(--text-2); }
 .c-leave { margin-top: 6px; opacity: .85; }
+.h-record { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; background: var(--ink-1); border: 1px solid var(--stroke); border-radius: var(--r-md); color: var(--text-2); font: 600 .82rem var(--sans); } .h-record .gl { width: 16px; height: 16px; color: var(--gold); } .h-record b { color: var(--text); }

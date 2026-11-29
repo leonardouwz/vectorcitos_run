@@ -134,12 +134,24 @@ function mountMap(shell: HTMLElement) {
     win.innerHTML = `<div class="h-wincard"><header><div><em>${tr(l.diff)}</em><h3>${ui.lvlName(l)}</h3></div><button class="h-iconbtn" id="h-winx" aria-label="${tr("closeBtn")}">${gl("close")}</button></header>
       <blockquote class="h-quote">${esc(l.text[store.lang])}</blockquote>
       <div class="h-best"><span>${tr("best")}</span>${b ? `${stars3(b.stars)}<b>${b.wpm} ${tr("wpm")}</b>` : `<b>${tr("none")}</b>`}</div>
+      <div class="h-record" id="h-rec" hidden></div>
       <button class="h-cta" id="h-wingo" data-autofocus>${gl("play")} ${tr("play")}</button></div>`;
+    void showRecord(l);
     win.hidden = false; win.classList.remove("in"); void win.offsetWidth; win.classList.add("in");
     win.querySelector("#h-winx")!.addEventListener("click", () => { sfx.click(); closeWin(); });
     win.querySelector("#h-wingo")!.addEventListener("click", () => { sfx.click(); ui.play(l); });
     win.querySelector<HTMLElement>("#h-wingo")!.focus({ preventScroll: true });
     hint.classList.add("gone");
+  }
+  /** Mejor marca global del nivel (de quienes tienen nombre público); se pide una vez por nivel. */
+  const marks = new Map<number, account.Mark[]>();
+  async function showRecord(l: Level) {
+    let m = marks.get(l.id);
+    if (!m) { m = (await account.levelMarks(l.id)) ?? []; marks.set(l.id, m); }
+    const el = win.querySelector<HTMLElement>("#h-rec");
+    if (!el || selLevel !== l || !m.length) return;
+    el.innerHTML = `${gl("trophy")}<span>${tr("globalBest")}</span><b>@${esc(m[0].h)} · ${m[0].w} ${tr("wpm")} · ${m[0].a}%</b>`;
+    el.hidden = false;
   }
   const levelIndexOf = (l: Level | null) => (l ? levels.indexOf(l) : -1);
 
