@@ -19,7 +19,7 @@ const ok = (c, m) => console.log(c ? 'ok  ' : 'FAIL', m);
   await p.click('.h-label[data-i="0"]'); await settle();
   await p.screenshot({ path: `drag-${n}-levels.png`, timeout: 120000 });
   const f0 = await p.evaluate(() => window.__vr.focus());
-  const a = await p.evaluate(() => window.__vr.project(f0 + 1 || 1, 0.5)), c = await p.evaluate(() => window.__vr.project(f0, 0.5));
+  const a = await p.evaluate((f) => window.__vr.project(f + 1, 0.5), f0), c = await p.evaluate((f) => window.__vr.project(f, 0.5), f0);
   // agarrar en el centro y arrastrar hacia donde baja el camino (el siguiente nivel se acerca al foco)
   const sx = w / 2, sy = h * 0.5, dx = c.x - a.x, dy = c.y - a.y;
   await p.mouse.move(sx, sy); await p.mouse.down();
