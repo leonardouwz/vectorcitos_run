@@ -265,7 +265,7 @@ main.center, .panel { background: var(--glass-strong); border: 1px solid var(--s
   .shell[data-tab="play"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "hud" "stage" "nav"; }
   .h-stage { padding: 0 max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left)); }
   .h-crumb { left: max(10px, env(safe-area-inset-left)); top: 0; }
-  .h-dock { width: calc(100% - 20px); bottom: 8px; } .h-maphint { bottom: 84px; }
+  .h-dock { width: calc(100% - 20px); top: 6px; bottom: auto; } .h-maphint { bottom: 12px; }
   .h-crumb { max-width: calc(100% - 20px); }
   .h-label { padding: 7px 14px; } .h-label b { font-size: .95rem; }
 }

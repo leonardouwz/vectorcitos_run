@@ -142,19 +142,40 @@ function mountMap(shell: HTMLElement) {
   const levelIndexOf = (l: Level | null) => (l ? levels.indexOf(l) : -1);
 
   // ----- Interacción con el mapa 3D: tocar, arrastrar para recorrer el camino, rueda y teclado
-  let down: { x: number; y: number; id: number; moved: boolean } | null = null, last = { x: 0, y: 0 };
-  const onDown = (e: PointerEvent) => { down = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false }; last = { x: e.clientX, y: e.clientY }; };
+  let down: { x: number; y: number; id: number; moved: boolean } | null = null, last = { x: 0, y: 0, t: 0 };
+  let vel = 0, glide = 0; // vel: niveles por segundo (inercia al soltar)
+  /** Cuántos niveles equivale mover el dedo (mx, my) px: agarras el camino y lo deslizas. */
+  const grabDelta = (mx: number, my: number) => {
+    const i0 = Math.min(Math.max(0, atlas.focusIndex), Math.max(0, atlas.count - 2)), a = atlas.project(i0), b = atlas.project(i0 + 1);
+    const dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy;
+    return d2 < 25 ? 0 : -(mx * dx + my * dy) / d2;
+  };
+  const stopGlide = () => { cancelAnimationFrame(glide); glide = 0; };
+  const startGlide = () => {
+    let t0 = performance.now();
+    const step = (t: number) => {
+      const dt = Math.min(0.05, (t - t0) / 1000); t0 = t;
+      atlas.nudge(vel * dt); vel *= Math.exp(-dt * 4);
+      if (Math.abs(vel) < 0.2) { atlas.focus(atlas.focusIndex); glide = 0; return; }
+      glide = requestAnimationFrame(step);
+    };
+    glide = requestAnimationFrame(step);
+  };
+  const onDown = (e: PointerEvent) => { stopGlide(); vel = 0; down = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false }; last = { x: e.clientX, y: e.clientY, t: performance.now() }; };
   const onMove = (e: PointerEvent) => {
     if (down && e.pointerId === down.id) {
       if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) down.moved = true;
-      if (down.moved) { atlas.nudge(-(e.clientY - last.y) / 70 + (e.clientX - last.x) / 160 * (atlas.kind === "cities" ? 0 : 0)); hint.classList.add("gone"); }
-      last = { x: e.clientX, y: e.clientY };
+      if (down.moved) {
+        const now = performance.now(), df = grabDelta(e.clientX - last.x, e.clientY - last.y), dt = Math.max(8, now - last.t) / 1000;
+        atlas.nudge(df); vel = vel * 0.6 + (df / dt) * 0.4; hint.classList.add("gone");
+        last = { x: e.clientX, y: e.clientY, t: now };
+      } else last = { x: e.clientX, y: e.clientY, t: performance.now() };
     } else if (e.pointerType === "mouse") { const i = atlas.pick(e.clientX, e.clientY); atlas.setHover(i); canvas.style.cursor = i >= 0 ? "pointer" : ""; }
   };
   const onUp = (e: PointerEvent) => {
     if (!down || e.pointerId !== down.id) return;
     const was = down; down = null;
-    if (was.moved) return;
+    if (was.moved) { if (performance.now() - last.t > 90) vel = 0; if (Math.abs(vel) > 0.6) startGlide(); else atlas.focus(atlas.focusIndex); return; }
     const i = atlas.pick(e.clientX, e.clientY);
     if (i < 0) { if (selLevel) closeWin(); return; }
     if (atlas.kind === "cities") { atlas.focus(i); enterWorld(WORLD_ORDER[i]); } else selectLevel(i);
@@ -198,11 +219,11 @@ function mountMap(shell: HTMLElement) {
   w.mode("atlas");
   renderDock();
   if (mapWorld) enterWorld(mapWorld); else showCities();
-  (window as unknown as { __vr: unknown }).__vr = { project: (i: number, dy?: number) => atlas.project(i, dy), kind: () => atlas.kind, world: () => mapWorld, moving: () => atlas.moving || atlas.heroMoving() };
+  (window as unknown as { __vr: unknown }).__vr = { project: (i: number, dy?: number) => atlas.project(i, dy), kind: () => atlas.kind, focus: () => atlas.focusIndex, world: () => mapWorld, moving: () => atlas.moving || atlas.heroMoving() };
 
   mapStop = () => {
     cancelAnimationFrame(raf); canvas.style.cursor = "";
-    canvas.removeEventListener("pointerdown", onDown); removeEventListener("pointermove", onMove); removeEventListener("pointerup", onUp);
+    stopGlide(); canvas.removeEventListener("pointerdown", onDown); removeEventListener("pointermove", onMove); removeEventListener("pointerup", onUp);
     canvas.removeEventListener("wheel", onWheel); removeEventListener("keydown", onKey);
     app.classList.remove("map"); atlas.hide(); stage.innerHTML = ""; mapStop = null;
     w.theme("menu"); w.mode("hub");
