@@ -150,7 +150,7 @@ function mountMap(shell: HTMLElement) {
     if (!m) { m = (await account.levelMarks(l.id)) ?? []; marks.set(l.id, m); }
     const el = win.querySelector<HTMLElement>("#h-rec");
     if (!el || selLevel !== l || !m.length) return;
-    el.innerHTML = `${gl("trophy")}<span>${tr("globalBest")}</span><b>@${esc(m[0].h)} · ${m[0].w} ${tr("wpm")} · ${m[0].a}%</b>`;
+    el.innerHTML = `${gl("trophy")}<span>${tr("globalBest")}</span><b>@${esc(m[0].h)} · ${m[0].w} ${tr("wpmShort")} · ${m[0].a}%</b>`;
     el.hidden = false;
   }
   const levelIndexOf = (l: Level | null) => (l ? levels.indexOf(l) : -1);
