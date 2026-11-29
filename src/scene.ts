@@ -181,6 +181,8 @@ export function createScene(canvas: HTMLCanvasElement) {
   tick();
 
   return {
+    /** Costo de dibujar el último cuadro (para medir rendimiento). */
+    stats() { const i = renderer.info; return { pr: +renderer.getPixelRatio().toFixed(2), calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures }; },
     theme(d: Diff | "menu") { world.setTheme(d as Theme); },
     mode(m: Mode) { mode = m; progress = 0; },
     /** Menú principal: gira o no, y dónde queda el centro del escenario libre (fracciones de la pantalla). */
