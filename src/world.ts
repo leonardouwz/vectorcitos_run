@@ -238,8 +238,9 @@ ${colorspace}
     follow(z: number | null) {
       const cz = z ?? 0;
       backdrop.forEach((o, i) => { o.position.z = backZ[i] + cz; });
-      grid.position.z = ((-cz % 2) + 2) % 2;
-      sea.position.z = ((-cz % 6) + 6) % 6;
+      // el suelo acompaña a la cámara a saltos del tamaño de su celda: así sus líneas y olas quedan quietas en el mapa
+      grid.position.z = Math.round(cz / 2) * 2;
+      sea.position.z = Math.round(cz / (180 / SEG)) * (180 / SEG);
       for (const st of streams) st.data.forEach((d, i) => { d.z = z === null ? st.z0[i] : st.z0[i] + st.P * Math.floor((cz + st.ahead - st.z0[i]) / st.P); });
     },
     /** `run`: distancia que avanza el mundo en este cuadro. */

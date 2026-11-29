@@ -1,6 +1,6 @@
 // Arrastre directo del mapa y «Continuar» arriba en el celular. Uso: node scripts/e2e-drag.cjs <nombre> <ancho> <alto> (vite en :5198)
 const { chromium } = require('playwright');
-const [n, w, h] = [process.argv[2], +process.argv[3], +process.argv[4]];
+const [n, w, h, world] = [process.argv[2], +process.argv[3], +process.argv[4], +(process.argv[5] || 0)]; // world: 0 fácil (mar), 1 medio, 2 difícil (ciudad)
 const ok = (c, m) => console.log(c ? 'ok  ' : 'FAIL', m);
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
@@ -9,14 +9,16 @@ const ok = (c, m) => console.log(c ? 'ok  ' : 'FAIL', m);
   p.on('pageerror', (e) => console.log('ERR', e.message));
   await p.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
   await p.goto('http://localhost:5198/'); await p.waitForTimeout(700);
-  await p.click('#play'); await p.fill('#name', 'Ana'); await p.press('#name', 'Enter'); await p.waitForTimeout(300); await p.click('#ok'); await p.waitForTimeout(500); await p.reload(); await p.waitForTimeout(500);
+  await p.click('#play'); await p.fill('#name', 'Ana'); await p.press('#name', 'Enter'); await p.waitForTimeout(300); await p.click('#ok'); await p.waitForTimeout(500);
+  await p.evaluate(() => { const k = 'vectorcitos-run:v2', d = JSON.parse(localStorage.getItem(k)); d.profiles.Ana = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [i + 1, { stars: 3, wpm: 30, acc: 95 }])); localStorage.setItem(k, JSON.stringify(d)); });
+  await p.reload(); await p.waitForTimeout(500);
   await p.click('#play'); await p.waitForTimeout(600);
   const settle = () => p.waitForFunction(() => !window.__vr.moving(), null, { timeout: 120000 });
   await p.waitForFunction(() => window.__vr && window.__vr.kind() === 'cities'); await settle();
   await p.screenshot({ path: `drag-${n}-cities.png`, timeout: 120000 });
   const d = await p.$('.h-dock'); const box = d && await d.boundingBox();
   console.log('dock', JSON.stringify(box));
-  await p.click('.h-label[data-i="0"]'); await p.waitForFunction(() => window.__vr.kind() === 'levels'); await p.waitForTimeout(300); await settle();
+  await p.$eval(`.h-label[data-i="${world}"]`, (e) => e.click()); await p.waitForFunction(() => window.__vr.kind() === 'levels'); await p.waitForTimeout(300); await settle();
   await p.screenshot({ path: `drag-${n}-levels.png`, timeout: 120000 });
   const f0 = await p.evaluate(() => window.__vr.focus());
   const a = await p.evaluate((f) => window.__vr.project(f + 1, 0.5), f0), c = await p.evaluate((f) => window.__vr.project(f, 0.5), f0);
