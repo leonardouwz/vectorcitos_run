@@ -1,0 +1,25 @@
+/** Calidad gráfica: automática según el equipo, o elegida en Ajustes (se aplica al recargar). */
+import { device } from "./device";
+
+export type Quality = "auto" | "low" | "medium" | "high" | "ultra";
+export const QUALITIES: Quality[] = ["auto", "low", "medium", "high", "ultra"];
+const KEY = "vectorcitos-run:quality";
+
+export function getQuality(): Quality {
+  try { const v = localStorage.getItem(KEY) as Quality | null; if (v && QUALITIES.includes(v)) return v; } catch { /* sin almacenamiento */ }
+  return "auto";
+}
+export function setQuality(q: Quality) { try { localStorage.setItem(KEY, q); } catch { /* sin almacenamiento */ } }
+
+/** aa: suavizado de bordes · maxPR: tope de resolución · neon: brillo (bloom) y detalle completo. */
+export interface Profile { aa: boolean; maxPR: number; neon: boolean }
+const PROFILES: Record<Exclude<Quality, "auto">, Profile> = {
+  low: { aa: false, maxPR: 1, neon: false },
+  medium: { aa: false, maxPR: 1.5, neon: false },
+  high: { aa: true, maxPR: 2, neon: true },
+  ultra: { aa: true, maxPR: 3, neon: true },
+};
+export function profile(q: Quality = getQuality()): Profile {
+  if (q !== "auto") return PROFILES[q];
+  return PROFILES[device.kind === "phone" ? "medium" : device.kind === "tablet" ? "medium" : "high"];
+}

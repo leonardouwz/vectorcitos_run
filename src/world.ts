@@ -109,7 +109,7 @@ ${colorspace}
   root.add(grid);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), new THREE.MeshBasicMaterial({ color: 0x050429 }));
   floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -0.03;
+  floor.position.y = -0.12;
   root.add(floor);
 
   const SEG = low ? 36 : 64;

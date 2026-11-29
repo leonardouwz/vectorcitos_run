@@ -117,8 +117,8 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3)); geo.setIndex(idx);
-    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false }));
-    m.frustumCulled = false;
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 - lift * 100, polygonOffsetUnits: -2 - lift * 100 }));
+    m.frustumCulled = false; m.renderOrder = 1 + Math.round(lift * 100);
     return m;
   }
 
@@ -169,10 +169,10 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
       const curve = new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0.5);
       const accent = a[0].accent;
       world.add(ribbon(curve, k === "cities" ? 2.6 : 1.5, 0x3a4290, 0.7));
-      world.add(ribbon(curve, 0.16, 0xffffff, 0.35, 0, 1, 0.02));
+      world.add(ribbon(curve, 0.16, 0xffffff, 0.35, 0, 1, 0.06));
       // tramo recorrido: se ilumina hasta el último nodo hecho o en curso
       let last = -1; a.forEach((x, i) => { if (x.state === "done" || x.state === "now") last = i; });
-      if (last >= 0) { const t1 = Math.min(1, (last + 1.15) / (pts.length - 1)); world.add(ribbon(curve, k === "cities" ? 2.6 : 1.5, accent, 0.8, 0, t1, 0.01)); }
+      if (last >= 0) { const t1 = Math.min(1, (last + 1.15) / (pts.length - 1)); world.add(ribbon(curve, k === "cities" ? 2.6 : 1.5, accent, 0.8, 0, t1, 0.03)); }
     }
     a.forEach((x, i) => {
       const n = k === "cities" ? cityNode(x, i) : levelNode(x, i);

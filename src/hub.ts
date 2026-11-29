@@ -15,6 +15,7 @@ import { setMusicOn, setMuted, sfx, unlockAudio, music } from "./audio";
 import type { Key } from "./i18n";
 import { store } from "./store";
 import { versionText } from "./version";
+import { QUALITIES, getQuality, setQuality, type Quality } from "./quality";
 import * as ui from "./ui";
 
 export type HubTab = "play" | "daily" | "shop" | "progress" | "more";
@@ -357,6 +358,8 @@ function moreView(): { html: string; mount: (r: HTMLElement) => void } {
     <section class="h-group">
       <div class="h-row static"><span class="h-rowart">${gl("globe")}</span><span class="h-rowtext"><b>${tr("otherLang")}</b></span>
         <span class="h-seggroup" role="radiogroup"><button role="radio" aria-checked="${store.lang === "es"}" data-l="es">ES</button><button role="radio" aria-checked="${store.lang === "en"}" data-l="en">EN</button></span></div>
+      <div class="h-row static"><span class="h-rowart">${gl("bolt")}</span><span class="h-rowtext"><b>${tr("quality")}</b><small>${tr("qualityHint")}</small></span>
+        <select id="h-quality" class="h-select" aria-label="${tr("quality")}">${QUALITIES.map((q) => `<option value="${q}"${q === getQuality() ? " selected" : ""}>${tr(("q_" + q) as Key)}</option>`).join("")}</select></div>
       ${sw("h-music", "music", tr("music"), store.music)}
       ${sw("h-sound", "volume", tr("sound"), !store.muted)}
       ${sw("h-help", "keyboard", tr("kbdHelp"), store.help)}
@@ -373,6 +376,7 @@ function moreView(): { html: string; mount: (r: HTMLElement) => void } {
     const toggle = (id: string, fn: () => boolean) => r.querySelector(`#${id}`)!.addEventListener("click", (e) => { sfx.click(); (e.currentTarget as HTMLElement).setAttribute("aria-checked", String(fn())); });
     toggle("h-music", () => { store.music = !store.music; setMusicOn(store.music); unlockAudio(); music.start(); return store.music; });
     toggle("h-sound", () => { store.muted = !store.muted; setMuted(store.muted); unlockAudio(); music.start(); return !store.muted; });
+    r.querySelector<HTMLSelectElement>("#h-quality")!.addEventListener("change", (e) => { setQuality((e.target as HTMLSelectElement).value as Quality); location.reload(); });
     toggle("h-help", () => { store.help = !store.help; return store.help; });
     r.querySelector(".h-seggroup")!.addEventListener("click", (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>("[data-l]");

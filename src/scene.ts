@@ -6,7 +6,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import type { Diff } from "./content";
 import { ITEMS } from "./cosmetics";
-import { device } from "./device";
+import { profile } from "./quality";
 import { createAtlas } from "./atlas3d";
 import { createHero } from "./hero";
 import { createParticles } from "./trails";
@@ -14,12 +14,12 @@ import { createWorld, type Theme } from "./world";
 
 export function createScene(canvas: HTMLCanvasElement) {
   // En teléfonos se cuida la batería: sin brillo de neón y con menos detalle.
-  const low = device.kind === "phone";
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !low });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, low ? 1.5 : 2));
+  const prof = profile(), low = !prof.neon;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: prof.aa });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, prof.maxPR));
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x050429, 25, 95);
-  const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 220);
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.3, 220);
 
   scene.add(new THREE.HemisphereLight(0xaab4ff, 0x1a1040, 1.15));
   const key = new THREE.DirectionalLight(0xffffff, 1.5);
@@ -83,7 +83,7 @@ export function createScene(canvas: HTMLCanvasElement) {
   resize();
 
   // Resolución adaptable: si el equipo no da la talla, baja la nitidez poco a poco (y la sube si sobra).
-  const maxPR = Math.min(devicePixelRatio, low ? 1.5 : 2);
+  const maxPR = Math.min(devicePixelRatio, prof.maxPR);
   let pr = maxPR, frames = 0, acc = 0;
   const adapt = (dt: number) => {
     acc += dt;
