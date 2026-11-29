@@ -88,7 +88,7 @@ export function createScene(canvas: HTMLCanvasElement) {
   let pr = maxPR, frames = 0, acc = 0, slow = 0;
   const adapt = (dt: number) => {
     acc += dt;
-    if (++frames < 90) return;
+    if (++frames < 90 && acc < 2) return; // cada 90 cuadros o cada 2 segundos, lo que llegue primero (así un equipo muy lento también reacciona rápido)
     const avg = acc / frames; frames = 0; acc = 0;
     // Calidad automática en un equipo lento: ya sin bajar más la resolución, se apaga el brillo de neón (lo más caro)
     slow = prof.auto && composer && pr <= 1 && avg > 0.045 ? slow + 1 : 0;

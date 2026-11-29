@@ -13,7 +13,8 @@ const QUALITIES = (process.argv[2] || 'auto,low,high').split(',');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
   const rows = [];
-  for (const [name, d] of Object.entries(DEVICES)) for (const q of QUALITIES) {
+  const ONLY = process.argv[3] ? process.argv[3].split(',') : null;
+  for (const [name, d] of Object.entries(DEVICES).filter(([n]) => !ONLY || ONLY.includes(n))) for (const q of QUALITIES) {
     const ctx = await b.newContext({ viewport: d.viewport, deviceScaleFactor: d.dpr, hasTouch: d.touch, isMobile: d.mobile, locale: 'es-ES' });
     await ctx.addInitScript((q) => { try { localStorage.setItem('vectorcitos-run:quality', q); } catch {} }, q);
     const p = await ctx.newPage();
