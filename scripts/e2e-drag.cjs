@@ -9,7 +9,7 @@ const ok = (c, m) => console.log(c ? 'ok  ' : 'FAIL', m);
   p.on('pageerror', (e) => console.log('ERR', e.message));
   await p.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
   await p.goto('http://localhost:5198/'); await p.waitForTimeout(700);
-  await p.click('#play'); await p.fill('#name', 'Ana'); await p.press('#name', 'Enter'); await p.waitForTimeout(300); await p.click('#ok'); await p.waitForTimeout(500);
+  await p.click('#play'); await p.fill('#name', 'Ana'); await p.press('#name', 'Enter'); await p.waitForTimeout(300); await p.click('#ok'); await p.waitForTimeout(500); await p.reload(); await p.waitForTimeout(500);
   await p.click('#play'); await p.waitForTimeout(600);
   const settle = () => p.waitForFunction(() => !window.__vr.moving(), null, { timeout: 120000 });
   await p.waitForFunction(() => window.__vr && window.__vr.kind() === 'cities'); await settle();
