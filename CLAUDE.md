@@ -29,3 +29,11 @@
 - **Muchos más niveles**: ampliar bastante cada dificultad (hoy hay 10 por dificultad). El editor del modo desarrollador ya permite añadir niveles; cuando haya más, revisar el desbloqueo de Claudito (terminar todos) y el mapa de niveles para listas largas.
 - **Más cosméticos** (cabeza, cara, cuerpo, colores y estelas).
 - **Ventana de novedades** por versión, al lanzar la v1.0.0.
+
+## Ideas para la v1.0.0 (rama `claude/v1-diseno`)
+
+- **Rediseño total de los cosméticos**: al ser una versión nueva, todos los cosméticos actuales se rehacen (modelos 3D más detallados y mejor acabado). Hay que encontrar una forma más barata de conseguir el arte, porque los créditos de Higgsfield están acabándose: iconos y modelos hechos por código o con herramientas gratuitas, y generación con IA solo para lo imprescindible (una hoja de iconos cuesta menos de 1 crédito; los modelos 3D cuestan decenas).
+- **Modo tutorial / historia**: un modo donde empieza la historia y que enseña a jugar, mostrando dónde van los dedos con animaciones 3D (manos 3D con cada dedo de su color). Tiene que verse muy bien.
+- **Mapa 3D de niveles**: que se recorra agarrando un punto y deslizándolo (arrastre directo, con inercia), no con desplazamiento vertical; pensado para celular y tablet. Los botones como «Continuar» van arriba en el celular para no tapar al personaje.
+- **Rendimiento**: medirlo en distintos tipos de dispositivo (celular de gama baja, tablet, PC) y ajustar calidad automáticamente.
+- Más cosméticos y más niveles también para la versión actual.
