@@ -23,6 +23,15 @@ export function dailyLevels(key: string): Level[] {
   });
 }
 
+/** Cuántas frases tiene cada nivel (como el reto diario): la suya y otras de la misma dificultad, siempre las mismas. */
+export const LEVEL_ROUNDS = 3;
+export function levelTexts(l: Level, lang: Lang): string[] {
+  if (l.free) return [l.text[lang]];
+  const r = rng(hash(`nivel-${l.id}`)), pool = LEVELS.filter((x) => x.diff === l.diff && x.id !== l.id), out = [l.text[lang]];
+  while (out.length < LEVEL_ROUNDS && pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0].text[lang]);
+  return out;
+}
+
 /** Días seguidos: sigue si el último reto fue ayer, se mantiene si fue hoy y vuelve a 1 si se cortó. */
 export const nextStreak = (last: string, today: string, streak: number) =>
   last === today ? streak : last === prevKey(today) ? streak + 1 : 1;
