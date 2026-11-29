@@ -10,7 +10,10 @@ test("contenido: ids únicos, dos idiomas y dificultad creciente", () => {
     expect(l.text.en).not.toMatch(/\s{2,}|^\s|\s$/);
   }
   const avg = (d: string) => { const a = LEVELS.filter((l) => l.diff === d); return a.reduce((n, l) => n + l.text.es.length, 0) / a.length; };
-  for (const d of ["easy", "medium", "hard"]) expect(LEVELS.filter((l) => l.diff === d).length).toBeGreaterThanOrEqual(10);
+  for (const d of ["easy", "medium", "hard"]) expect(LEVELS.filter((l) => l.diff === d).length).toBeGreaterThanOrEqual(20);
+  // los niveles añadidos después (del 11.º en adelante) usan ids 1001…, 2001…, 3001… para no chocar con los demás mundos
+  expect(LEVELS.filter((l) => l.diff === "easy")[10].id).toBe(1001);
+  expect(LEVELS.filter((l) => l.diff === "hard")[10].id).toBe(3001);
   expect(avg("easy")).toBeLessThan(avg("medium"));
   expect(avg("medium")).toBeLessThan(avg("hard"));
   // los niveles que ya existían conservan su número

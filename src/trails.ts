@@ -1,7 +1,7 @@
 // Partículas: estelas del jugador (una distinta por cada una) y chispas al acertar o fallar.
 import * as THREE from "three";
 
-type Shape = "dot" | "heart" | "star" | "flame" | "flake";
+export type Shape = "dot" | "heart" | "star" | "flame" | "flake" | "note" | "bolt" | "bubble";
 interface Style {
   shape: Shape;
   rate: number;                       // partículas por segundo
@@ -69,6 +69,27 @@ export const STYLES: Record<string, Style> = {
     grav: 0.35, spin: 1.5, sway: 0.5,
     color: (k, s, t, o) => hsl(mix(0.52, 0.58, s), mix(0.7, 0.3, s), mix(0.72, 0.9, s), o), alpha: (k, s, t) => bell(k) * (0.75 + 0.25 * Math.sin(t * 14 + s * 30)), scale: (k) => mix(0.6, 1, Math.min(1, k * 4)),
   },
+  // Burbujas de jabón que suben bamboleándose y se pierden
+  "trail-bubbles": {
+    shape: "bubble", rate: 30, life: [1.6, 2.4], size: [44, 96],
+    spawn: (p, v) => { const sd = Math.random() < 0.5 ? -1 : 1; p.set(sd * r(0.3, 1.2), r(0.1, 0.8), r(0.1, 0.8)); v.set(0, r(0.6, 1.4), r(0.1, 0.3)); },
+    grav: -0.15, spin: 0, sway: 0.7,
+    color: (k, s, t, o) => hsl(0.5 + s * 0.35, 0.55, 0.78, o), alpha: (k) => Math.min(1, k * 6) * (k > 0.88 ? (1 - k) / 0.12 : 0.85), scale: (k) => mix(0.5, 1.1, Math.min(1, k * 3)),
+  },
+  // Notas musicales de colores que flotan ondeando
+  "trail-notes": {
+    shape: "note", rate: 24, life: [1.4, 2.0], size: [44, 78],
+    spawn: (p, v) => { const sd = Math.random() < 0.5 ? -1 : 1; p.set(sd * r(0.4, 1.1), r(0.2, 1.0), r(0.1, 0.8)); v.set(sd * r(0.1, 0.4), r(1.0, 2.0), r(0.1, 0.3)); },
+    grav: -0.2, spin: 1.2, sway: 0.8,
+    color: (k, s, t, o) => hsl(s * 0.9 + t * 0.1, 0.95, 0.62, o), alpha: (k) => bell(k), scale: (k) => mix(0.5, 1.1, Math.min(1, k * 4)),
+  },
+  // Rayos: chispas eléctricas que saltan en todas direcciones
+  "trail-bolts": {
+    shape: "bolt", rate: 55, life: [0.35, 0.65], size: [46, 92],
+    spawn: (p, v) => { const a = Math.random() * 6.28; p.set(Math.cos(a) * r(0.2, 0.9), r(0.1, 1.5), r(0.1, 0.8) + Math.sin(a) * 0.3); v.set(Math.cos(a) * r(0.5, 1.6), r(-0.2, 0.8), r(0.1, 0.4)); },
+    grav: 0, spin: 3, color: (k, s, t, o) => hsl(mix(0.15, 0.55, s > 0.7 ? 1 : 0), 1, mix(0.65, 0.78, s), o),
+    alpha: (k, s, t) => bell(k) * (0.55 + 0.45 * Math.sin(t * 60 + s * 80)), scale: (k) => mix(1.2, 0.5, k),
+  },
 };
 
 /** Dibuja la forma una sola vez en un lienzo: blanca con borde gris, para que el color la tiña y se vea sobre cualquier fondo. */
@@ -85,6 +106,21 @@ function shapeTexture(shape: Shape) {
     const gr = g.createRadialGradient(0, 0, 0, 0, 0, 46);
     gr.addColorStop(0, "#fff"); gr.addColorStop(0.35, "#fff"); gr.addColorStop(0.7, "rgba(255,255,255,.45)"); gr.addColorStop(1, "rgba(255,255,255,0)");
     g.fillStyle = gr; g.fillRect(-48, -48, 96, 96);
+  } else if (shape === "note") {
+    g.fillStyle = "#fff"; g.strokeStyle = "#555"; g.lineWidth = 7; g.lineJoin = "round";
+    g.beginPath(); g.ellipse(-12, 26, 17, 12, -0.4, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(2, 22); g.lineTo(2, -34); g.stroke();
+    g.beginPath(); g.moveTo(1, -34); g.quadraticCurveTo(30, -26, 26, 2); g.lineTo(24, 2); g.quadraticCurveTo(24, -18, 1, -22); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.ellipse(-12, 26, 17, 12, -0.4, 0, Math.PI * 2); g.fill(); g.fillRect(-1, -34, 6, 58);
+  } else if (shape === "bolt") {
+    g.fillStyle = "#fff"; g.strokeStyle = "#555"; g.lineWidth = 7; g.lineJoin = "round";
+    g.beginPath(); g.moveTo(10, -44); g.lineTo(-22, 6); g.lineTo(-2, 6); g.lineTo(-12, 44); g.lineTo(24, -10); g.lineTo(4, -10); g.closePath(); g.stroke(); g.fill();
+  } else if (shape === "bubble") {
+    const gr = g.createRadialGradient(-10, -12, 4, 0, 0, 40);
+    gr.addColorStop(0, "rgba(255,255,255,.5)"); gr.addColorStop(0.7, "rgba(255,255,255,.12)"); gr.addColorStop(1, "rgba(255,255,255,.45)");
+    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 40, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "rgba(90,90,120,.75)"; g.lineWidth = 4; g.stroke();
+    g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = 6; g.lineCap = "round"; g.beginPath(); g.arc(0, 0, 29, Math.PI * 1.1, Math.PI * 1.45); g.stroke();
   } else if (shape === "flake") {
     g.strokeStyle = "#555"; g.lineWidth = 12; g.lineCap = "round";
     const arms = () => { for (let k = 0; k < 6; k++) { g.save(); g.rotate((k * Math.PI) / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -40); g.moveTo(0, -24); g.lineTo(-12, -34); g.moveTo(0, -24); g.lineTo(12, -34); g.stroke(); g.restore(); } };

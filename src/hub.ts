@@ -262,7 +262,7 @@ const SLOT_GLYPH: Record<Slot, Glyph> = { head: "head", face: "face", body: "bod
 const SWATCH_BASE = 150; // el verde original, en grados de color
 function swatch(i: (typeof ITEMS)[number]) {
   const f = i.finish;
-  return f === "metal" ? `<i class="swatch chrome"></i>` : f === "dark" ? `<i class="swatch dark"></i>` : f === "dev" ? `<i class="swatch dev"></i>` : f === "cycle" ? `<i class="swatch cycle"></i>` : `<i class="swatch" style="background:hsl(${(SWATCH_BASE + (i.hue ?? 0) + 360) % 360} 90% 55%)"></i>`;
+  return f === "pearl" ? `<i class="swatch pearl"></i>` : f === "metal" ? `<i class="swatch chrome"></i>` : f === "dark" ? `<i class="swatch dark"></i>` : f === "dev" ? `<i class="swatch dev"></i>` : f === "cycle" ? `<i class="swatch cycle"></i>` : `<i class="swatch" style="background:hsl(${(SWATCH_BASE + (i.hue ?? 0) + 360) % 360} 90% 55%)"></i>`;
 }
 
 function shopView(): { html: string; mount: (r: HTMLElement) => void } {
