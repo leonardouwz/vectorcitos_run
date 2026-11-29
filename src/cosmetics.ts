@@ -8,11 +8,11 @@ export interface Item {
   /** Solo "skin": cuántos grados se gira el color verde original. */
   hue?: number;
   /** Solo "skin": acabado especial. "metal" = cromado; "cycle" = el color cambia sin parar. */
-  finish?: "metal" | "cycle" | "dark" | "dev";
+  finish?: "metal" | "cycle" | "dark" | "dev" | "pearl";
   /** Solo "trail": color de las chispas y de las líneas de velocidad ("rainbow" = cambia). */
   trail?: number | "rainbow";
   /** Solo "trail": forma de cada partícula. */
-  shape?: "dot" | "heart" | "star" | "flame" | "flake";
+  shape?: "dot" | "heart" | "star" | "flame" | "flake" | "note" | "bolt" | "bubble";
   /** Solo para la cuenta de desarrollador: no se vende, se ve y se pone gratis desde el modo admin. */
   admin?: true;
 }
@@ -67,6 +67,21 @@ export const ITEMS: Item[] = [
   { id: "devbadge", slot: "body", price: 1, icon: "devbadge", admin: true, name: { es: "Insignia dev", en: "Dev badge" }, blurb: { es: "La terminal del creador.", en: "The creator's terminal." } },
   { id: "trail-neon", slot: "trail", price: 120, icon: "sparks", trail: 0x17ff93, shape: "dot", name: { es: "Neón verde", en: "Green neon" }, blurb: { es: "El brillo de Vectorcito.", en: "Vectorcito's own glow." } },
   { id: "trail-ice", slot: "trail", price: 210, icon: "stars", trail: 0x9fe8ff, shape: "flake", name: { es: "Cristales de hielo", en: "Ice crystals" }, blurb: { es: "Un camino helado y brillante.", en: "A shimmering frozen path." } },
+  { id: "beanie", slot: "head", price: 100, icon: "beanie", name: { es: "Gorro de lana", en: "Wool beanie" }, blurb: { es: "Abrigado para las noches de práctica.", en: "Warm for late practice nights." } },
+  { id: "pirate", slot: "head", price: 170, icon: "pirate", name: { es: "Sombrero pirata", en: "Pirate hat" }, blurb: { es: "Rumbo al tesoro de las 100 palabras por minuto.", en: "Sailing for the 100 words-per-minute treasure." } },
+  { id: "flowers", slot: "head", price: 230, icon: "flowers", name: { es: "Corona de flores", en: "Flower crown" }, blurb: { es: "Primavera en cada palabra.", en: "Spring in every word." } },
+  { id: "starshades", slot: "face", price: 130, icon: "starshades", name: { es: "Gafas de estrella", en: "Star shades" }, blurb: { es: "Brillas más que el teclado.", en: "You shine brighter than the keyboard." } },
+  { id: "glasses3d", slot: "face", price: 80, icon: "glasses3d", name: { es: "Gafas 3D", en: "3D glasses" }, blurb: { es: "Las letras casi saltan de la pantalla.", en: "The letters almost jump off the screen." } },
+  { id: "domino", slot: "face", price: 190, icon: "domino", name: { es: "Antifaz", en: "Domino mask" }, blurb: { es: "Un héroe misterioso del teclado.", en: "A mysterious keyboard hero." } },
+  { id: "bellcollar", slot: "body", price: 95, icon: "bellcollar", name: { es: "Collar de cascabel", en: "Bell collar" }, blurb: { es: "Suena a cada salto.", en: "Jingles at every jump." } },
+  { id: "backpack", slot: "body", price: 110, icon: "backpack", name: { es: "Mochila escolar", en: "School backpack" }, blurb: { es: "Listo para otro día de clases.", en: "Ready for another school day." } },
+  { id: "batwings", slot: "body", price: 420, icon: "batwings", name: { es: "Alas de murciélago", en: "Bat wings" }, blurb: { es: "Para las noches más rápidas.", en: "For the fastest nights." } },
+  { id: "skin-mint", slot: "skin", price: 100, icon: "paint", hue: -25, name: { es: "Menta", en: "Mint" }, blurb: { es: "Fresco y suave.", en: "Fresh and soft." } },
+  { id: "skin-indigo", slot: "skin", price: 160, icon: "paint", hue: 95, name: { es: "Índigo", en: "Indigo" }, blurb: { es: "Profundo como el cielo nocturno.", en: "Deep as the night sky." } },
+  { id: "skin-pearl", slot: "skin", price: 520, icon: "gem", hue: 0, finish: "pearl", name: { es: "Perla", en: "Pearl" }, blurb: { es: "Blanco nacarado con reflejos de colores.", en: "Pearly white with shifting colors." } },
+  { id: "trail-bubbles", slot: "trail", price: 160, icon: "bubbles", trail: 0x9fe8ff, shape: "bubble", name: { es: "Burbujas", en: "Bubbles" }, blurb: { es: "Burbujas que suben y se pierden.", en: "Bubbles that rise and drift away." } },
+  { id: "trail-notes", slot: "trail", price: 230, icon: "notes", trail: "rainbow", shape: "note", name: { es: "Notas musicales", en: "Music notes" }, blurb: { es: "Cada paso suena a canción.", en: "Every step sounds like a song." } },
+  { id: "trail-bolts", slot: "trail", price: 380, icon: "bolts", trail: 0xffe14d, shape: "bolt", name: { es: "Rayos", en: "Lightning" }, blurb: { es: "Corres tan rápido que saltan chispas.", en: "You run so fast sparks fly." } },
 ];
 
 export const SLOT_NAMES: Record<Slot, Record<Lang, string>> = {

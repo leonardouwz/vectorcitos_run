@@ -215,7 +215,7 @@ let preview: string | null = null; // lo que se está probando en la tienda (se 
 function shop() {
   world.theme("menu");
   world.mode("shop");
-  const swatch = (i: (typeof ITEMS)[number]) => i.finish === "metal" ? `<i class="swatch chrome"></i>` : i.finish === "dark" ? `<i class="swatch dark"></i>` : i.finish === "dev" ? `<i class="swatch dev"></i>` : i.finish === "cycle" ? `<i class="swatch cycle"></i>` : `<i class="swatch" style="background:hsl(${(SWATCH_BASE + (i.hue ?? 0) + 360) % 360} 90% 55%)"></i>`;
+  const swatch = (i: (typeof ITEMS)[number]) => i.finish === "metal" ? `<i class="swatch chrome"></i>` : i.finish === "pearl" ? `<i class="swatch pearl"></i>` : i.finish === "dark" ? `<i class="swatch dark"></i>` : i.finish === "dev" ? `<i class="swatch dev"></i>` : i.finish === "cycle" ? `<i class="swatch cycle"></i>` : `<i class="swatch" style="background:hsl(${(SWATCH_BASE + (i.hue ?? 0) + 360) % 360} 90% 55%)"></i>`;
   const current = () => {
     const worn = store.worn;
     return { worn, sel: ITEMS.find((i) => i.id === preview && i.slot === shopTab) ?? ITEMS.find((i) => i.id === worn[shopTab]) ?? null };

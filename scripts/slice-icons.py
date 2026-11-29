@@ -15,6 +15,7 @@ NAMES = [
     ["party", "catears", "headphones", "tophat", "wizard", "halo", "crown", "spacehelmet", "glasses", "mustache", "monocle", "shades"],
     ["visor", "bow", "scarf", "cape", "wings", "jetpack", "sparks", "hearts", "stars", "flames", "rainbow", "paint"],
     ["propeller", "chef", "headband", "cowboy", "heartglasses", "medal", "tie", "devbadge", "tools", "pencil", "infinity", "combo"],
+    ["pirate", "beanie", "flowers", "starshades", "domino", "glasses3d", "backpack", "batwings", "bellcollar", "notes", "bolts", "bubbles"],
 ]
 COLS, ROWS, OUT = 4, 3, 128
 root = Path(__file__).resolve().parent.parent
@@ -75,8 +76,8 @@ for s, names in enumerate(NAMES):
         c, r = i % COLS, i // COLS
         box = (int(c * cw), int(r * ch), int((c + 1) * cw), int((r + 1) * ch))
         cell = np.array(sheet.crop(box))
-        rgba = cutout(cell, 252 if name == "chef" else 238)
-        if s == 4: rgba = drop_specks(rgba)
+        rgba = cutout(cell, 252 if name in ("chef", "glasses3d", "bubbles", "beanie") else 238)
+        if s >= 4: rgba = drop_specks(rgba)
         ys, xs = np.where(rgba[..., 3] > 20)
         x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
         img = Image.fromarray(rgba).crop((x0, y0, x1, y1))
