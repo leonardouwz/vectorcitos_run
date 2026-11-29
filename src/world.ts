@@ -103,11 +103,25 @@ ${colorspace}
   root.add(aurora);
 
   // ---- Suelo: rejilla o mar
-  const grid = new THREE.GridHelper(180, 90, 0x17ff93, 0x17ff93);
-  (grid.material as THREE.LineBasicMaterial).transparent = true;
-  (grid.material as THREE.LineBasicMaterial).opacity = 0.6;
-  root.add(grid);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), new THREE.MeshBasicMaterial({ color: 0x050429 }));
+  // La rejilla se dibuja en el propio suelo (shader): líneas suaves que se desvanecen con la distancia, sin parpadeo ni rayas ni en pantallas de alta densidad.
+  const floorMat = new THREE.ShaderMaterial({
+    fog: false,
+    uniforms: { ground: { value: new THREE.Color() }, line: { value: new THREE.Color() }, fogC: { value: new THREE.Color() }, fogN: { value: 25 }, fogF: { value: 95 }, off: { value: 0 } },
+    vertexShader: "varying vec3 vW; varying float vD; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mv = viewMatrix * w; vD = -mv.z; gl_Position = projectionMatrix * mv; }",
+    fragmentShader: `uniform vec3 ground; uniform vec3 line; uniform vec3 fogC; uniform float fogN; uniform float fogF; uniform float off; varying vec3 vW; varying float vD;
+      void main(){
+        vec2 p = vec2(vW.x, vW.z + off) / 2.0;
+        vec2 w = max(fwidth(p), vec2(0.0001));
+        vec2 g = abs(fract(p - 0.5) - 0.5) / w;
+        float l = 1.0 - min(min(g.x, g.y), 1.0);
+        l *= 0.6 * (1.0 - smoothstep(fogN * 0.5, fogF, vD)) * (1.0 - smoothstep(0.35, 0.9, max(w.x, w.y)));
+        vec3 col = mix(ground, line, l);
+        col = mix(col, fogC, smoothstep(fogN, fogF, vD));
+        gl_FragColor = vec4(col, 1.0);
+${colorspace}
+      }`,
+  });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.12;
   root.add(floor);
@@ -181,7 +195,6 @@ ${colorspace}
   let trailTint: THREE.Color | null = null; // estela de color (cosmético)
 
   function applyLook() {
-    const c = new THREE.Color();
     skyMat.uniforms.top.value.set(look.top);
     skyMat.uniforms.horizon.value.set(look.horizon);
     (scene.fog as THREE.Fog).color.set(look.horizon);
@@ -197,10 +210,10 @@ ${colorspace}
     } else sun.visible = false;
     stars.visible = look.stars;
     aurora.visible = look.aurora;
-    grid.visible = floor.visible = !look.sea;
+    floor.visible = !look.sea;
     sea.visible = look.sea;
-    (grid.material as THREE.LineBasicMaterial).color.copy(c.set(look.accent));
-    (floor.material as THREE.MeshBasicMaterial).color.set(look.ground);
+    floorMat.uniforms.line.value.set(look.accent);
+    floorMat.uniforms.ground.value.set(look.ground);
     towerGroup.visible = look.towers;
     mountGroup.visible = look.mountains;
     islandGroup.visible = look.sea;
@@ -239,13 +252,14 @@ ${colorspace}
       const cz = z ?? 0;
       backdrop.forEach((o, i) => { o.position.z = backZ[i] + cz; });
       // el suelo acompaña a la cámara a saltos del tamaño de su celda: así sus líneas y olas quedan quietas en el mapa
-      grid.position.z = Math.round(cz / 2) * 2;
       sea.position.z = Math.round(cz / (180 / SEG)) * (180 / SEG);
       for (const st of streams) st.data.forEach((d, i) => { d.z = z === null ? st.z0[i] : st.z0[i] + st.P * Math.floor((cz + st.ahead - st.z0[i]) / st.P); });
     },
     /** `run`: distancia que avanza el mundo en este cuadro. */
     update(dt: number, run: number, time: number, speed: number, playing: boolean) {
-      grid.position.z = (grid.position.z + run) % 2;
+      floorMat.uniforms.off.value = (floorMat.uniforms.off.value + run) % 2;
+      const fg = scene.fog as THREE.Fog | null;
+      if (fg) { floorMat.uniforms.fogC.value.copy(fg.color); floorMat.uniforms.fogN.value = fg.near; floorMat.uniforms.fogF.value = fg.far; }
 
       if (look.sea) {
         const pos = seaGeo.attributes.position as THREE.BufferAttribute;
