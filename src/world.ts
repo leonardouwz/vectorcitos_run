@@ -33,8 +33,9 @@ const LOOKS: Record<Theme, Look> = {
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const colorspace = "#include <colorspace_fragment>";
 
-export function createWorld(scene: THREE.Scene, opts: { low: boolean }) {
+export function createWorld(scene: THREE.Scene, opts: { low: boolean; lite?: boolean }) {
   const { low } = opts;
+  const k = opts.lite ? 0.5 : 1; // calidad baja: la mitad de edificios, islas, montañas, nubes, teclas y líneas
   const root = new THREE.Group();
   scene.add(root);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3();
@@ -135,7 +136,7 @@ ${colorspace}
   root.add(sea);
 
   // ---- Torres de neón (menú y difícil)
-  const NT = low ? 22 : 36;
+  const NT = Math.round((low ? 22 : 36) * k);
   const TSTEP = 4.5;
   const towerData = Array.from({ length: NT * 2 }, (_, i) => ({ side: i % 2 ? 1 : -1, z: -(i >> 1) * TSTEP, w: rnd(1.6, 3.6), h: rnd(3, 12), x: rnd(7.5, 13) }));
   const towers = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x1a1a40, emissive: 0x0a0a35, roughness: 0.55 }), NT * 2);
@@ -148,7 +149,7 @@ ${colorspace}
   let towerH = 1;
 
   // ---- Montañas nevadas (intermedio)
-  const NM = low ? 10 : 16;
+  const NM = Math.round((low ? 10 : 16) * k);
   const MSTEP = 11;
   const mountData = Array.from({ length: NM * 2 }, (_, i) => ({ side: i % 2 ? 1 : -1, z: -(i >> 1) * MSTEP + rnd(-2, 2), w: rnd(9, 18), h: rnd(10, 26), x: rnd(24, 44), r: rnd(0, 3) }));
   const mountains = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 5, 1), new THREE.MeshStandardMaterial({ color: 0x1c2f6b, roughness: 0.9, flatShading: true }), NM * 2);
@@ -159,7 +160,7 @@ ${colorspace}
   root.add(mountGroup);
 
   // ---- Islas de arena (fácil)
-  const NI = low ? 6 : 10;
+  const NI = Math.round((low ? 6 : 10) * k);
   const ISTEP = 17;
   const islandData = Array.from({ length: NI * 2 }, (_, i) => ({ side: i % 2 ? 1 : -1, z: -(i >> 1) * ISTEP + rnd(-4, 4), w: rnd(5, 11), x: rnd(16, 34) }));
   const islands = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 6), new THREE.MeshStandardMaterial({ color: 0xf2c37b, roughness: 1, flatShading: true }), NI * 2);
@@ -170,14 +171,14 @@ ${colorspace}
   root.add(islandGroup);
 
   // ---- Nubes (fácil)
-  const NC = low ? 8 : 14;
+  const NC = Math.round((low ? 8 : 14) * k);
   const cloudData = Array.from({ length: NC }, () => ({ x: rnd(-70, 70), y: rnd(20, 36), z: rnd(-150, -30), s: rnd(3, 6) }));
   const clouds = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffc9b0, fog: false, transparent: true, opacity: 0.85 }), NC * 4);
   clouds.frustumCulled = false;
   root.add(clouds);
 
   // ---- Teclas flotantes (práctica)
-  const NK = low ? 22 : 40;
+  const NK = Math.round((low ? 22 : 40) * k);
   const keyData = Array.from({ length: NK }, (_, i) => ({ x: (Math.random() < 0.5 ? -1 : 1) * rnd(5, 26), y: rnd(0.8, 15), z: rnd(-110, 8), r: rnd(0, 6), spin: rnd(-0.6, 0.6), s: rnd(0.9, 1.8), c: i % FINGER_COLORS.length }));
   const keycaps = new THREE.InstancedMesh(new RoundedBoxGeometry(1, 0.7, 1, 3, 0.16), new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.1 }), NK);
   keycaps.frustumCulled = false;
@@ -185,7 +186,7 @@ ${colorspace}
   root.add(keycaps);
 
   // ---- Líneas de velocidad (solo mientras se juega)
-  const NL = low ? 20 : 44;
+  const NL = Math.round((low ? 20 : 44) * k);
   const lineData = Array.from({ length: NL }, () => ({ x: (Math.random() < 0.5 ? -1 : 1) * rnd(2.5, 11), y: rnd(0.2, 7), z: rnd(-90, 10), l: rnd(2, 5) }));
   const lines = new THREE.InstancedMesh(new THREE.BoxGeometry(0.04, 0.04, 1), new THREE.MeshBasicMaterial({ color: 0x17ff93, transparent: true, opacity: 0, fog: true }), NL);
   lines.frustumCulled = false;

@@ -220,7 +220,7 @@ function mountMap(shell: HTMLElement) {
   w.mode("atlas");
   renderDock();
   if (mapWorld) enterWorld(mapWorld); else showCities();
-  (window as unknown as { __vr: unknown }).__vr = { project: (i: number, dy?: number) => atlas.project(i, dy), kind: () => atlas.kind, focus: () => atlas.focusIndex, stats: () => ui.getWorld().stats(), vis: () => atlas.visibleNodes, count: () => atlas.count, world: () => mapWorld, moving: () => atlas.moving || atlas.heroMoving() };
+  (window as unknown as { __vr: unknown }).__vr = { project: (i: number, dy?: number) => atlas.project(i, dy), kind: () => atlas.kind, focus: () => atlas.focusIndex, stats: () => ui.getWorld().stats(), play: () => ui.play(LEVELS[0]), vis: () => atlas.visibleNodes, count: () => atlas.count, world: () => mapWorld, moving: () => atlas.moving || atlas.heroMoving() };
 
   mapStop = () => {
     cancelAnimationFrame(raf); canvas.style.cursor = "";

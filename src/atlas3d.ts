@@ -12,8 +12,6 @@ export type AtlasKind = "cities" | "levels";
 
 const ROAD_Y = 0.1;
 const PAD_Y = 0.32;
-/** Cuántos niveles por delante del foco se dibujan. */
-const AHEAD = 16;
 
 /** Zigzag dinámico: cada tramo gira a un lado distinto y con distinta amplitud. */
 const lane = (i: number, amp: number) => Math.sin(i * 0.95 + Math.sin(i * 0.41) * 1.3) * amp;
@@ -84,7 +82,8 @@ function city(d: Diff, locked: boolean, accent: number): THREE.Group {
   return g;
 }
 
-export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
+/** `AHEAD`: cuántos niveles por delante del foco se dibujan (menos en calidad baja). */
+export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera, AHEAD = 16) {
   const root = new THREE.Group(); root.visible = false; scene.add(root);
   const world = new THREE.Group(); root.add(world);
   const ray = new THREE.Raycaster();

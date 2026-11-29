@@ -14,9 +14,10 @@ import { createWorld, type Theme } from "./world";
 
 export function createScene(canvas: HTMLCanvasElement) {
   // En teléfonos se cuida la batería: sin brillo de neón y con menos detalle.
-  const prof = profile(), low = !prof.neon;
+  const prof = profile(), low = !prof.neon, lite = prof.lite;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: prof.aa });
   renderer.setPixelRatio(Math.min(devicePixelRatio, prof.maxPR));
+  renderer.info.autoReset = false; // se reinicia a mano cada cuadro para contar todos los pasos de dibujo (también con brillo)
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x050429, 25, 95);
   const camera = new THREE.PerspectiveCamera(60, 1, 0.3, 220);
@@ -29,8 +30,8 @@ export function createScene(canvas: HTMLCanvasElement) {
   rim.position.set(-5, 4, -8);
   scene.add(rim);
 
-  const world = createWorld(scene, { low });
-  const atlas = createAtlas(scene, camera);
+  const world = createWorld(scene, { low, lite });
+  const atlas = createAtlas(scene, camera, lite ? 10 : 16);
   const envTex = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; // reflejos para el cromado
   const hero = createHero(scene, envTex);
 
@@ -46,7 +47,7 @@ export function createScene(canvas: HTMLCanvasElement) {
   }
 
   // Chispas y estelas (src/trails.ts)
-  const fx = createParticles(scene, renderer, low);
+  const fx = createParticles(scene, renderer, low, lite);
   let trailOn = false;
   const o = new THREE.Vector3();
   const burst = (hex: number, n: number, power: number) => { hero.headWorld(o); fx.burst(o.x, o.y, hex, n, power); };
@@ -84,11 +85,14 @@ export function createScene(canvas: HTMLCanvasElement) {
 
   // Resolución adaptable: si el equipo no da la talla, baja la nitidez poco a poco (y la sube si sobra).
   const maxPR = Math.min(devicePixelRatio, prof.maxPR);
-  let pr = maxPR, frames = 0, acc = 0;
+  let pr = maxPR, frames = 0, acc = 0, slow = 0;
   const adapt = (dt: number) => {
     acc += dt;
     if (++frames < 90) return;
     const avg = acc / frames; frames = 0; acc = 0;
+    // Calidad automática en un equipo lento: ya sin bajar más la resolución, se apaga el brillo de neón (lo más caro)
+    slow = prof.auto && composer && pr <= 1 && avg > 0.045 ? slow + 1 : 0;
+    if (slow >= 2 && composer) { composer = null; bloom = null; resize(); }
     const next = avg > 0.028 ? Math.max(1, pr - 0.25) : avg < 0.0185 ? Math.min(maxPR, pr + 0.25) : pr;
     if (next !== pr) { pr = next; renderer.setPixelRatio(pr); resize(); }
   };
@@ -175,6 +179,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       camera.position.x += (Math.random() - 0.5) * m; camera.position.y += (Math.random() - 0.5) * m;
       camera.rotation.z += (Math.random() - 0.5) * m * 0.06;
     }
+    renderer.info.reset();
     if (composer) composer.render(); else renderer.render(scene, camera);
     requestAnimationFrame(tick);
   };

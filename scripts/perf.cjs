@@ -26,18 +26,24 @@ const QUALITIES = (process.argv[2] || 'auto,low,high').split(',');
     await p.waitForFunction(() => window.__vr && window.__vr.kind() === 'cities', null, { timeout: 120000 });
     await p.waitForFunction(() => !window.__vr.moving(), null, { timeout: 120000 });
     await p.waitForTimeout(1500);
-    const s = await p.evaluate(async () => {
+    const measure = () => p.evaluate(async () => {
       const frames = []; let last = performance.now(); const t0 = last;
       await new Promise((ok) => { const f = (t) => { frames.push(t - last); last = t; t - t0 < 4000 ? requestAnimationFrame(f) : ok(); }; requestAnimationFrame(f); });
       frames.shift(); frames.sort((a, b) => a - b);
       const st = window.__vr.stats ? window.__vr.stats() : {};
       return { fps: +(1000 / (frames.reduce((a, b) => a + b, 0) / frames.length)).toFixed(1), p95: +frames[Math.floor(frames.length * 0.95)].toFixed(0), ...st };
     });
+    const s = await measure();
+    // y una partida en curso (nivel 1, después de la cuenta atrás)
+    await p.evaluate(() => window.__vr.play());
+    await p.waitForSelector('#text .ch', { timeout: 60000 }); await p.waitForTimeout(2500);
+    const g = await measure();
+    s.juego = g.fps; s.juegoP95 = g.p95; s.juegoCalls = g.calls; s.juegoTris = g.tris;
     rows.push({ equipo: name, calidad: q, ...s });
     console.log(JSON.stringify(rows[rows.length - 1]));
     await ctx.close();
   }
   await b.close();
-  console.log('\n' + ['equipo', 'calidad', 'fps', 'p95 ms', 'resolución', 'llamadas', 'triángulos', 'geometrías', 'texturas'].join(' | '));
-  for (const r of rows) console.log([r.equipo, r.calidad, r.fps, r.p95, r.pr, r.calls, r.tris, r.geos, r.tex].join(' | '));
+  console.log('\n' + ['equipo', 'calidad', 'mapa fps', 'mapa p95', 'resolución', 'mapa llamadas', 'mapa triángulos', 'juego fps', 'juego p95', 'juego llamadas', 'juego triángulos'].join(' | '));
+  for (const r of rows) console.log([r.equipo, r.calidad, r.fps, r.p95, r.pr, r.calls, r.tris, r.juego, r.juegoP95, r.juegoCalls, r.juegoTris].join(' | '));
 })();

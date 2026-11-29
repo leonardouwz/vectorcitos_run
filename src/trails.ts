@@ -139,8 +139,8 @@ void main(){ vC = aColor; vA = aAlpha; vR = aRot; vec4 mv = modelViewMatrix * ve
 const FRAG = `uniform sampler2D uMap; varying vec3 vC; varying float vA; varying float vR;
 void main(){ vec2 p = gl_PointCoord - 0.5; float c = cos(vR), s = sin(vR); p = vec2(c*p.x - s*p.y, s*p.x + c*p.y) + 0.5; vec4 t = texture2D(uMap, p); if (t.a * vA < 0.02) discard; gl_FragColor = vec4(t.rgb * vC, t.a * vA); }`;
 
-export function createParticles(scene: THREE.Scene, renderer: THREE.WebGLRenderer, low: boolean) {
-  const N = low ? 260 : 520;
+export function createParticles(scene: THREE.Scene, renderer: THREE.WebGLRenderer, low: boolean, lite = false) {
+  const N = lite ? 140 : low ? 260 : 520;
   const pos = new Float32Array(N * 3).fill(999), vel = new Float32Array(N * 3), col = new Float32Array(N * 3);
   const size = new Float32Array(N), alpha = new Float32Array(N), rot = new Float32Array(N);
   const bst = new Uint8Array(N), age = new Float32Array(N), max = new Float32Array(N).fill(0), seed = new Float32Array(N), base = new Float32Array(N), sp = new Float32Array(N);
