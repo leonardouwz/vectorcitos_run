@@ -365,3 +365,5 @@ html[data-kind="phone"] .deviceTip { font-size: .85rem; line-height: 1.35; }
 
 html[data-kind="phone"] .shopbox .card { font-size: .72rem; }
 .shopbox .card.sel, .shopbox .card:hover { transform: none; } .shopbox .card.sel { outline-offset: -3px; }
+
+.swatch.pearl { background: conic-gradient(from 30deg, #fff, #ffd6f5, #d6e8ff, #d9ffe9, #fff6cc, #fff); border-color: #fff; }

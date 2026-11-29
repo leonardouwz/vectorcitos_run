@@ -226,6 +226,25 @@ export function createHero(scene: THREE.Scene, envTex: THREE.Texture | null = nu
     accessories.cowboy.children[0].scale.set(1, 1, 0.85);
     for (const id of ["propeller", "chef", "cowboy"]) { accessories[id].scale.multiplyScalar(1.45); accessories[id].position.y -= 0.04; }
 
+    // Gorro de lana: cúpula roja con aro acanalado y pompón
+    set("beanie", head(at(mesh(new THREE.SphereGeometry(0.46 * sc, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2), mat(0xe53935, 0x6a1010)), 0, 0, 0), at(mesh(new THREE.TorusGeometry(0.46 * sc, 0.07 * sc, 8, 28).rotateX(Math.PI / 2), mat(0xc62828, 0x500c0c)), 0, 0.03, 0), at(ball(0.13 * sc, WHITE), 0, 0.49 * sc, 0)));
+    accessories.beanie.scale.multiplyScalar(1.45); accessories.beanie.position.y -= 0.04;
+    // Sombrero pirata: copa negra, ala ancha con dos picos hacia arriba, ribete dorado y calavera
+    const pBlack = mat(0x16162e, 0x0a0a1c);
+    const brimP = mesh(new THREE.CylinderGeometry(0.82 * sc, 0.82 * sc, 0.06 * sc, 32), pBlack);
+    brimP.scale.set(1, 1, 0.78);
+    const wingP = (sd: number) => { const w = box(0.42 * sc, 0.06 * sc, 0.5 * sc, pBlack); w.position.set(sd * 0.7 * sc, 0.1 * sc, 0); w.rotation.z = sd * 0.5; return w; };
+    const trimP = mesh(new THREE.TorusGeometry(0.82 * sc, 0.025 * sc, 6, 40).rotateX(Math.PI / 2), GOLD);
+    trimP.scale.set(1, 1, 0.78); trimP.position.y = 0.03 * sc;
+    const bone = (r: number) => { const b = box(0.24 * sc, 0.04 * sc, 0.03, WHITE); b.rotation.z = r; b.position.set(0, 0.19 * sc, -0.5 * sc); return b; };
+    set("pirate", head(brimP, trimP, wingP(-1), wingP(1), at(cyl(0.38 * sc, 0.46 * sc, 0.34 * sc, pBlack), 0, 0.2 * sc, 0), at(ball(0.09 * sc, WHITE), 0, 0.24 * sc, -0.49 * sc), bone(0.6), bone(-0.6), at(cyl(0.465 * sc, 0.465 * sc, 0.07 * sc, RED), 0, 0.07 * sc, 0)));
+    accessories.pirate.scale.multiplyScalar(1.3); accessories.pirate.position.y -= 0.02;
+    // Corona de flores: aro de hojas con flores de colores
+    const leafRing = mesh(new THREE.TorusGeometry(1, 0.05 * sc, 8, 40).rotateX(Math.PI / 2), mat(0x2e9b4a, 0x0f4a1c));
+    leafRing.scale.set(A.bodyW * 1.06 * sc, 1, A.bodyD * 1.06 * sc);
+    const bloom = (a: number, col: number) => { const f = new THREE.Group(); f.add(ball(0.17 * sc, mat(col, col)), at(ball(0.07 * sc, GOLD), 0, 0.1 * sc, 0)); f.position.set(Math.sin(a) * A.bodyW * 1.06 * sc, 0.03, Math.cos(a) * A.bodyD * 1.06 * sc); return f; };
+    set("flowers", grp([0, A.headTop - 0.1, 0], leafRing, ...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => bloom((k * Math.PI) / 4 + 0.2, [0xff5fa8, 0xffd54a, 0xffffff, 0xff8a5f][k % 4]))));
+
     // Cara (origen: centro de los ojos, sobre el frente de la pantalla)
     const lens = (m: THREE.Material, w: number, h: number) => [-1, 1].map((s) => at(mesh(new RoundedBoxGeometry(w, h, 0.04, 3, 0.04), m), s * A.eyeDX * sc, 0, -0.045));
     set("glasses", face(...[-1, 1].map((s) => at(mesh(new THREE.TorusGeometry(0.13, 0.025, 8, 24), BLACK), s * A.eyeDX * sc, 0, -0.03)), at(box(0.1, 0.03, 0.03, BLACK), 0, 0.02, -0.03)));
@@ -238,6 +257,21 @@ export function createHero(scene: THREE.Scene, envTex: THREE.Texture | null = nu
     const hg = new THREE.ExtrudeGeometry(heart, { depth: 0.04, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.01, bevelSegments: 2 });
     const pinkM = mat(0xff4fa3, 0xff2d85), lensM = new THREE.MeshStandardMaterial({ color: 0x8a1c6a, transparent: true, opacity: 0.55, roughness: 0.1 });
     set("heartglasses", face(...[-1, 1].flatMap((s) => [at(mesh(hg.clone().scale(1.35 * sc, 1.35 * sc, 1), pinkM), s * A.eyeDX * sc, -0.01, -0.06), at(mesh(new THREE.ShapeGeometry(heart).scale(1.2 * sc, 1.2 * sc, 1), lensM), s * A.eyeDX * sc, -0.01, -0.075)]), at(box(0.12, 0.03, 0.03, pinkM), 0, 0.03, -0.05)));
+    // Gafas de estrella
+    const star = new THREE.Shape();
+    for (let k = 0; k < 10; k++) { const r = k % 2 ? 0.07 : 0.17, a = (k * Math.PI) / 5 + Math.PI / 2; star[k ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r); }
+    const starGeo = new THREE.ExtrudeGeometry(star, { depth: 0.04, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.01, bevelSegments: 2 });
+    const yellowM = mat(0xffd54a, 0xcc9a00), darkLens = new THREE.MeshStandardMaterial({ color: 0x14143a, roughness: 0.15, metalness: 0.4 });
+    set("starshades", face(...[-1, 1].flatMap((sd) => [at(mesh(starGeo.clone().scale(1.35 * sc, 1.35 * sc, 1), yellowM), sd * A.eyeDX * sc, 0, -0.07), at(mesh(new THREE.ShapeGeometry(star).scale(1.15 * sc, 1.15 * sc, 1), darkLens), sd * A.eyeDX * sc, 0, -0.09)]), at(box(0.12, 0.03, 0.03, yellowM), 0, 0.05, -0.06)));
+    // Gafas 3D: marco blanco y cristales rojo y cian
+    const cardM = mat(0xf4f4ff, 0x9999bb), redL = new THREE.MeshStandardMaterial({ color: 0xff3b3b, transparent: true, opacity: 0.6, roughness: 0.2 }), cyanL = new THREE.MeshStandardMaterial({ color: 0x35e0ff, transparent: true, opacity: 0.6, roughness: 0.2 });
+    set("glasses3d", face(at(mesh(new RoundedBoxGeometry(A.eyeDX * 2 * sc + 0.5, 0.3, 0.04, 2, 0.03), cardM), 0, 0, -0.045), at(mesh(new RoundedBoxGeometry(0.3 * sc + 0.08, 0.2, 0.03, 2, 0.03), redL), -A.eyeDX * sc, 0, -0.075), at(mesh(new RoundedBoxGeometry(0.3 * sc + 0.08, 0.2, 0.03, 2, 0.03), cyanL), A.eyeDX * sc, 0, -0.075)));
+    // Antifaz: franja morada con dos agujeros para los ojos
+    const maskShape = new THREE.Shape();
+    const mw = A.eyeDX * sc + 0.28, mh = 0.17;
+    maskShape.moveTo(-mw, 0.05); maskShape.quadraticCurveTo(-mw, mh, -mw * 0.55, mh); maskShape.lineTo(mw * 0.55, mh); maskShape.quadraticCurveTo(mw, mh, mw, 0.05); maskShape.quadraticCurveTo(mw, -mh, mw * 0.5, -mh); maskShape.lineTo(-mw * 0.5, -mh); maskShape.quadraticCurveTo(-mw, -mh, -mw, 0.05);
+    for (const sd of [-1, 1]) { const hole = new THREE.Path(); hole.absellipse(sd * A.eyeDX * sc, 0, 0.1, 0.085, 0, Math.PI * 2, true, 0); maskShape.holes.push(hole); }
+    set("domino", face(at(mesh(new THREE.ExtrudeGeometry(maskShape, { depth: 0.04, bevelEnabled: false }), mat(0x6a2bd9, 0x3a1294)), 0, 0, -0.085)));
     // Bigote: dos rizos bajo la nariz
     const stache = (x: number) => { const m = mesh(new THREE.SphereGeometry(1, 16, 10).scale(0.26 * sc, 0.09 * sc, 0.07 * sc), mat(0xf2a65a, 0xb8641a)); m.position.set(x * 0.22 * sc, 0, 0); m.rotation.z = x * 0.3; return m; };
     const tip = (x: number) => at(ball(0.06 * sc, mat(0xf2a65a, 0xb8641a)), x * 0.46 * sc, 0.07 * sc, 0);
@@ -288,6 +322,20 @@ export function createHero(scene: THREE.Scene, envTex: THREE.Texture | null = nu
     const termM = new THREE.MeshBasicMaterial({ color: 0x00ff9c });
     set("devbadge", grp([0, A.chestY - 0.05, A.faceZ * 1.06], at(mesh(new RoundedBoxGeometry(0.46 * sc, 0.32 * sc, 0.04, 2, 0.03), mat(0x0b1a14, 0x04120c)), 0, 0, 0), at(box(0.28 * sc, 0.03, 0.02, termM), -0.03 * sc, 0.04 * sc, -0.03), at(box(0.18 * sc, 0.03, 0.02, termM), -0.08 * sc, -0.03 * sc, -0.03), at(box(0.04 * sc, 0.07 * sc, 0.02, termM), 0.12 * sc, -0.03 * sc, -0.03)));
     anim.devbadge = (t) => { termM.color.setHex(Math.sin(t * 8) > 0 ? 0x00ff9c : 0x00cc7a); };
+    // Collar de cascabel: aro rojo, lazo y cascabel dorado
+    const collar2 = mesh(new THREE.TorusGeometry(1, 0.09 * sc, 8, 36).rotateX(Math.PI / 2), mat(0xe53935, 0x6a1010));
+    collar2.scale.set((A.bodyW + 0.02) * sc, 1, (A.bodyD + 0.02) * sc);
+    const bell = ball(0.1 * sc, mat(0xffd54a, 0xcc9a00, { metalness: 0.7, roughness: 0.25 }));
+    const loop = (sd: number) => { const b = box(0.2 * sc, 0.1 * sc, 0.04, RED); b.position.x = sd * 0.12 * sc; b.rotation.z = sd * 0.3; return b; };
+    set("bellcollar", grp([0, A.chestY - 0.2, 0], collar2, at(loop(-1), 0, 0, -(A.bodyD + 0.04) * sc), at(loop(1), 0, 0, -(A.bodyD + 0.04) * sc), at(bell, 0, -0.12 * sc, -(A.bodyD + 0.05) * sc)));
+    anim.bellcollar = (t, sp) => { bell.position.x = Math.sin(t * (8 + sp)) * 0.025; };
+    // Mochila escolar: cuerpo azul, bolsillo amarillo y asa
+    set("backpack", grp([0, A.chestY + 0.3, (A.bodyD + 0.22) * sc], at(mesh(new RoundedBoxGeometry(0.62 * sc, 0.8 * sc, 0.3 * sc, 3, 0.07), mat(0x2f6bff, 0x102a80)), 0, 0, 0), at(mesh(new RoundedBoxGeometry(0.46 * sc, 0.3 * sc, 0.1 * sc, 2, 0.04), mat(0xffd54a, 0xaa7a00)), 0, -0.14 * sc, 0.2 * sc), at(mesh(new THREE.TorusGeometry(0.1 * sc, 0.025 * sc, 6, 16, Math.PI), mat(0xffd54a, 0xaa7a00)), 0, 0.41 * sc, 0)));
+    // Alas de murciélago: membrana morada con tres picos
+    const batShape = (sd: number) => { const sh = new THREE.Shape(); const pts: [number, number][] = [[0, 0.12], [0.35, 0.34], [0.8, 0.3], [0.95, 0.0], [0.7, 0.04], [0.55, -0.22], [0.38, 0.02], [0.2, -0.2], [0.08, -0.05]]; pts.forEach(([x, y], k) => sh[k ? "lineTo" : "moveTo"](x * sd, y)); sh.closePath(); return sh; };
+    const batWing = (sd: number) => { const g = new THREE.Group(); const m = mesh(new THREE.ExtrudeGeometry(batShape(sd), { depth: 0.03, bevelEnabled: false }).scale(sc * 1.3, sc * 1.3, 1), mat(0x7a2bd9, 0x3a1294, { side: THREE.DoubleSide })); g.add(m); g.position.set(sd * 0.1 * sc, 0, 0); return g; };
+    set("batwings", grp([0, A.chestY + 0.45, (A.bodyD + 0.1) * sc], batWing(-1), batWing(1)));
+    anim.batwings = (t) => { const f = Math.sin(t * 7) * 0.3; accessories.batwings.children[0].rotation.set(0, f, -0.1 + f * 0.2); accessories.batwings.children[1].rotation.set(0, -f, 0.1 - f * 0.2); };
     // Mochila cohete: dos tanques con boquillas y llamas que crecen con la velocidad
     const tank = (x: number) => { const t = new THREE.Group(); t.add(cyl(0.12 * sc, 0.12 * sc, 0.6 * sc, mat(0xe6ecff, 0x6677aa, { metalness: 0.3, roughness: 0.35 })), at(cyl(0.125 * sc, 0.125 * sc, 0.07 * sc, RED), 0, 0.15 * sc, 0), at(mesh(new THREE.ConeGeometry(0.12 * sc, 0.16 * sc, 16), RED), 0, 0.37 * sc, 0), at(cyl(0.09 * sc, 0.12 * sc, 0.1 * sc, BLACK), 0, -0.34 * sc, 0)); t.position.x = x; return t; };
     const flameMat = new THREE.MeshBasicMaterial({ color: 0xff9a2a, transparent: true, opacity: 0.9 });
@@ -328,8 +376,8 @@ export function createHero(scene: THREE.Scene, envTex: THREE.Texture | null = nu
       skinHue = ((skin?.hue ?? 0) * Math.PI) / 180;
       cycle = skin?.finish === "cycle";
       finish = skin?.finish ?? "";
-      SAT.value = finish === "metal" ? 0.12 : finish === "dark" ? 0.25 : finish === "dev" ? 0.8 : 1;
-      BRIGHT.value = finish === "dark" ? 0.2 : finish === "dev" ? 0.26 : 1;
+      SAT.value = finish === "metal" ? 0.12 : finish === "dark" ? 0.25 : finish === "dev" ? 0.8 : finish === "pearl" ? 0.2 : 1;
+      BRIGHT.value = finish === "dark" ? 0.2 : finish === "dev" ? 0.26 : finish === "pearl" ? 1.4 : 1;
       glowOn = finish === "dark" || finish === "dev";
       metal = skin?.finish === "metal"; bodyMat?.setMetal(metal || finish === "dark");
     },
@@ -366,7 +414,7 @@ export function createHero(scene: THREE.Scene, envTex: THREE.Texture | null = nu
         sMouth.scale.set(s.sad > 0 ? 0.6 : 1 + s.boost * 0.8, s.sad > 0 ? 1 : 1 + s.boost * 3, 1);
       }
       // destello rojo al fallar (el color verde gira hasta el rojo)
-      HUE.value = (cycle ? s.time * 1.4 : skinHue) + s.flash * -2.6;
+      HUE.value = (finish === "pearl" ? s.time * 0.45 : cycle ? s.time * 1.4 : skinHue) + s.flash * -2.6;
       if (bodyMaterial) { // obsidiana y desarrollador: brillo propio que late
         const m = bodyMaterial;
         if (glowOn) { if (m.emissiveMap) m.needsUpdate = true; m.emissive.set(finish === "dev" ? 0x00ff9c : 0x17ff93); m.emissiveMap = null; m.emissiveIntensity = (finish === "dev" ? 0.4 : 0.1) + Math.sin(s.time * 3) * 0.06; }
