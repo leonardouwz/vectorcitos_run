@@ -220,6 +220,12 @@ ${colorspace}
     setTheme(t: Theme) { look = LOOKS[t]; applyLook(); },
     /** Color de las líneas de velocidad según la estela que lleve el jugador (null = el de la dificultad). */
     setTrail(hex: number | null) { trailTint = hex === null ? null : new THREE.Color(hex); (lines.material as THREE.MeshBasicMaterial).color.set(trailTint ?? new THREE.Color(look.accent)); },
+    /** En el mapa la cámara recorre cientos de metros: el escenario (cielo, mar, rejilla) la acompaña en z y el suelo queda quieto. */
+    follow(z: number) {
+      root.position.z = z;
+      grid.position.z = ((-z % 2) + 2) % 2;
+      sea.position.z = ((-z % 6) + 6) % 6;
+    },
     /** `run`: distancia que avanza el mundo en este cuadro. */
     update(dt: number, run: number, time: number, speed: number, playing: boolean) {
       grid.position.z = (grid.position.z + run) % 2;

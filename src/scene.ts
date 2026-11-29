@@ -63,7 +63,7 @@ export function createScene(canvas: HTMLCanvasElement) {
 
   // Estado
   type Mode = "menu" | "play" | "shop" | "hub" | "atlas";
-  let atlasLift = 0, prevMode: Mode = "menu"; // atlasLift: cuánto se sube la vista para dejar libre la parte de abajo
+  let followed = false, atlasLift = 0, prevMode: Mode = "menu"; // atlasLift: cuánto se sube la vista para dejar libre la parte de abajo
   let hubSpin = false; // en la tienda, Vectorcito gira para verse por todos lados
   let hubCx = 0.4, hubCy = 0.3; // centro del escenario libre, como fracción de la pantalla
   let mode: Mode = "menu";
@@ -137,6 +137,7 @@ export function createScene(canvas: HTMLCanvasElement) {
 
     fx.update(dt, time, speed, hero.group.position.x, hero.group.position.y, trailOn && !reduce && mode !== "atlas");
 
+    if (mode === "atlas") { world.follow(camera.position.z); followed = true; } else if (followed) { world.follow(0); followed = false; }
     if (mode === "atlas") {
       atlas.update(dt, time, camera.aspect > 1.05, atlasLift);
     } else if (mode === "hub") {
