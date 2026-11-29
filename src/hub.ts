@@ -15,6 +15,7 @@ import { setMusicOn, setMuted, sfx, unlockAudio, music } from "./audio";
 import type { Key } from "./i18n";
 import { store } from "./store";
 import { versionText } from "./version";
+import * as account from "./account";
 import { QUALITIES, getQuality, setQuality, type Quality } from "./quality";
 import * as ui from "./ui";
 
@@ -371,6 +372,27 @@ function progressView(): { html: string; mount: (r: HTMLElement) => void } {
   return { html, mount };
 }
 
+// ---------- Cuenta con Google (se muestra solo si el servidor ya tiene el id de Google configurado)
+async function mountAccount(box: HTMLElement) {
+  const draw = () => {
+    const i = account.info();
+    if (i) {
+      box.innerHTML = `<div class="h-row static"><span class="h-rowart">${gl("user")}</span><span class="h-rowtext"><b>${esc(i.name || tr("account"))}</b><small>${tr("accountLinked")}</small></span></div>
+        <button class="h-row" id="h-sync"><span class="h-rowart">${gl("swap")}</span><span class="h-rowtext"><b>${tr("accountSync")}</b></span><span class="h-rowgo">${gl("chevron")}</span></button>
+        <button class="h-row" id="h-out"><span class="h-rowart">${gl("back")}</span><span class="h-rowtext"><b>${tr("accountOut")}</b></span><span class="h-rowgo">${gl("chevron")}</span></button>
+        <button class="h-row danger" id="h-del"><span class="h-rowart">${gl("close")}</span><span class="h-rowtext"><b>${tr("accountDelete")}</b></span></button>`;
+      box.querySelector("#h-sync")!.addEventListener("click", async () => { sfx.click(); ui.toast((await account.sync()) ? tr("accountSynced") : tr("accountBack")); draw(); });
+      box.querySelector("#h-out")!.addEventListener("click", () => { sfx.click(); account.logout(); draw(); });
+      box.querySelector("#h-del")!.addEventListener("click", async () => { if (!confirm(tr("accountDeleteAsk"))) return; sfx.click(); await account.deleteAccount(); draw(); });
+      return;
+    }
+    box.innerHTML = `<div class="h-row static"><span class="h-rowart">${gl("user")}</span><span class="h-rowtext"><b>${tr("account")}</b><small>${tr("accountHint")}</small></span></div><div class="h-gbtn" id="h-gbtn"></div>`;
+    void account.mountButton(box.querySelector<HTMLElement>("#h-gbtn")!, (ok) => { if (ok) { ui.toast(tr("accountDone")); rebuild(); } else ui.toast(tr("accountFail")); });
+  };
+  if (!account.linked() && !(await account.googleId())) return; // sin Google configurado: no se ofrece
+  box.hidden = false; draw();
+}
+
 // ---------- Pestaña: Ajustes
 function moreView(): { html: string; mount: (r: HTMLElement) => void } {
   const sw = (id: string, glyph: Glyph, title: string, on: boolean, sub = "") => `<button class="h-row" id="${id}" role="switch" aria-checked="${on}"><span class="h-rowart">${gl(glyph)}</span><span class="h-rowtext"><b>${title}</b>${sub ? `<small>${sub}</small>` : ""}</span><span class="h-switch" aria-hidden="true"></span></button>`;
@@ -385,6 +407,7 @@ function moreView(): { html: string; mount: (r: HTMLElement) => void } {
       ${sw("h-sound", "volume", tr("sound"), !store.muted)}
       ${sw("h-help", "keyboard", tr("kbdHelp"), store.help)}
     </section>
+    <section class="h-group" id="h-acct" hidden></section>
     <section class="h-group">
       ${link("h-who2", "user", tr("player"), esc(store.current))}
       ${link("h-guide", "hands", tr("guide"))}
@@ -408,6 +431,7 @@ function moreView(): { html: string; mount: (r: HTMLElement) => void } {
     r.querySelector("#h-guide")!.addEventListener("click", () => { sfx.click(); ui.guide(() => openHub("more")); });
     r.querySelector("#h-box")!.addEventListener("click", () => { sfx.click(); ui.suggest(() => openHub("more")); });
     r.querySelector("#h-admin")?.addEventListener("click", () => { sfx.click(); ui.adminPanel(); });
+    mountAccount(r.querySelector<HTMLElement>("#h-acct")!);
     const slot = r.querySelector<HTMLElement>("#h-install")!;
     if (ui.canInstall()) {
       slot.innerHTML = `<button class="h-row" id="h-inst"><span class="h-rowart">${gl("download")}</span><span class="h-rowtext"><b>${tr("install")}</b><small id="h-insthint" hidden>${tr("installIos")}</small></span><span class="h-rowgo">${gl("chevron")}</span></button>`;

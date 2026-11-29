@@ -36,7 +36,15 @@ try {
   if (raw) data = { ...data, ...JSON.parse(raw) };
 } catch { /* sin almacenamiento: se juega igual, sin guardar */ }
 
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* nada */ } };
+/** Progreso de un jugador (lo que se guarda en la cuenta y se une entre dispositivos). Misma forma que api/_account.ts. */
+export interface Snapshot {
+  name: string; profile: Record<string, Best>; history: Run[]; time: number;
+  daily: Daily; coins: number; owned: string[]; worn: Record<string, string>; gift: string;
+}
+
+const listeners: (() => void)[] = [];
+const write = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* nada */ } };
+const save = () => { write(); listeners.forEach((f) => f()); };
 
 export const store = {
   get lang() { return data.lang; },
@@ -45,7 +53,24 @@ export const store = {
   set music(v: boolean) { data.music = v; save(); },
   get muted() { return data.muted; },
   set muted(v: boolean) { data.muted = v; save(); },
+  /** Avisa cuando cambia el progreso (para sincronizar la cuenta). */
+  onChange(fn: () => void) { listeners.push(fn); },
   get current() { return data.current; },
+  /** El progreso del jugador actual, listo para la cuenta. */
+  snapshot(): Snapshot {
+    const n = data.current;
+    return { name: n, profile: { ...(data.profiles[n] ?? {}) }, history: data.history[n] ?? [], time: data.time[n] ?? 0, daily: data.daily[n] ?? { streak: 0, last: "", days: {} },
+      coins: data.coins[n] ?? 0, owned: data.owned[n] ?? [], worn: { ...(data.worn[n] ?? {}) } as Record<string, string>, gift: data.gift[n] ?? "" };
+  },
+  /** Aplica el progreso unido que devolvió la cuenta (no vuelve a avisar, para no sincronizar en bucle). */
+  applySnapshot(s: Snapshot) {
+    const n = s.name || data.current || "Jugador";
+    data.current = n;
+    data.profiles[n] = s.profile; data.history[n] = s.history; data.time[n] = s.time; data.daily[n] = s.daily;
+    data.coins[n] = s.coins; data.owned[n] = s.owned; data.worn[n] = s.worn as Partial<Record<Slot, string>>; data.gift[n] = s.gift;
+    data.guideSeen[n] = true; // quien ya tiene cuenta no necesita la guía otra vez
+    write();
+  },
   get names() { return Object.keys(data.profiles); },
   login(name: string) {
     data.current = name;

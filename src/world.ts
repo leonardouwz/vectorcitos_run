@@ -214,17 +214,33 @@ ${colorspace}
   }
   applyLook();
 
+  // Fondo que acompaña a la cámara en el mapa y elementos que se quedan quietos y se reciclan hacia delante (ver `follow`)
+  const backdrop: THREE.Object3D[] = [sky, sun, stars, aurora, clouds, floor];
+  const backZ = backdrop.map((o) => o.position.z);
+  const streams = [
+    { data: towerData, z0: towerData.map((d) => d.z), P: NT * TSTEP, ahead: 14 },
+    { data: mountData, z0: mountData.map((d) => d.z), P: NM * MSTEP, ahead: 30 },
+    { data: islandData, z0: islandData.map((d) => d.z), P: NI * ISTEP, ahead: 14 },
+    { data: keyData, z0: keyData.map((d) => d.z), P: 120, ahead: 10 },
+  ];
+
   return {
     get accent() { return look.accent; },
     /** Cambia de dificultad: cielo, sol, suelo y decorado. */
     setTheme(t: Theme) { look = LOOKS[t]; applyLook(); },
     /** Color de las líneas de velocidad según la estela que lleve el jugador (null = el de la dificultad). */
     setTrail(hex: number | null) { trailTint = hex === null ? null : new THREE.Color(hex); (lines.material as THREE.MeshBasicMaterial).color.set(trailTint ?? new THREE.Color(look.accent)); },
-    /** En el mapa la cámara recorre cientos de metros: el escenario (cielo, mar, rejilla) la acompaña en z y el suelo queda quieto. */
-    follow(z: number) {
-      root.position.z = z;
-      grid.position.z = ((-z % 2) + 2) % 2;
-      sea.position.z = ((-z % 6) + 6) % 6;
+    /**
+     * Mapa largo: la cámara recorre cientos de metros. El fondo lejano (cielo, sol, estrellas, aurora, nubes, mar y rejilla) la acompaña;
+     * la ciudad, las montañas, las islas y las teclas se quedan quietas en su sitio y, al pasar de largo, reaparecen más adelante (siempre dentro de la niebla).
+     * Con `null` vuelve todo al modo normal.
+     */
+    follow(z: number | null) {
+      const cz = z ?? 0;
+      backdrop.forEach((o, i) => { o.position.z = backZ[i] + cz; });
+      grid.position.z = ((-cz % 2) + 2) % 2;
+      sea.position.z = ((-cz % 6) + 6) % 6;
+      for (const st of streams) st.data.forEach((d, i) => { d.z = z === null ? st.z0[i] : st.z0[i] + st.P * Math.floor((cz + st.ahead - st.z0[i]) / st.P); });
     },
     /** `run`: distancia que avanza el mundo en este cuadro. */
     update(dt: number, run: number, time: number, speed: number, playing: boolean) {

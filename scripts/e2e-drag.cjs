@@ -16,7 +16,7 @@ const ok = (c, m) => console.log(c ? 'ok  ' : 'FAIL', m);
   await p.screenshot({ path: `drag-${n}-cities.png`, timeout: 120000 });
   const d = await p.$('.h-dock'); const box = d && await d.boundingBox();
   console.log('dock', JSON.stringify(box));
-  await p.click('.h-label[data-i="0"]'); await settle();
+  await p.click('.h-label[data-i="0"]'); await p.waitForFunction(() => window.__vr.kind() === 'levels'); await p.waitForTimeout(300); await settle();
   await p.screenshot({ path: `drag-${n}-levels.png`, timeout: 120000 });
   const f0 = await p.evaluate(() => window.__vr.focus());
   const a = await p.evaluate((f) => window.__vr.project(f + 1, 0.5), f0), c = await p.evaluate((f) => window.__vr.project(f, 0.5), f0);
@@ -28,6 +28,11 @@ const ok = (c, m) => console.log(c ? 'ok  ' : 'FAIL', m);
   const f1 = await p.evaluate(() => window.__vr.focus());
   ok(f1 > f0, `arrastrar avanza el camino (${f0} → ${f1})`);
   await p.screenshot({ path: `drag-${n}-after.png`, timeout: 120000 });
+  // el escenario no se pega a la cámara: capturas en dos focos seguidos
+  for (let i = 0; i < 4; i++) await p.keyboard.press('ArrowRight');
+  await settle(); await p.waitForTimeout(500); await p.screenshot({ path: `drag-${n}-mid1.png`, timeout: 120000 });
+  for (let i = 0; i < 2; i++) await p.keyboard.press('ArrowRight');
+  await settle(); await p.waitForTimeout(500); await p.screenshot({ path: `drag-${n}-mid2.png`, timeout: 120000 });
   // dibujo dinámico: solo se dibuja una ventana de niveles alrededor del foco
   const n0 = await p.evaluate(() => [window.__vr.vis(), window.__vr.count()]);
   for (let i = 0; i < 22; i++) await p.keyboard.press('ArrowRight');

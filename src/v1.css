@@ -337,3 +337,4 @@ main.play.r-run { width: min(980px, 100%); gap: 14px; padding-top: max(4px, env(
   .r-stars .gl { width: clamp(46px, 14vw, 60px); height: clamp(46px, 14vw, 60px); } .r-practice { gap: 4px; }
 }
 .h-select { height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--stroke); background: var(--ink-1); color: var(--text-1, #fff); font: 700 .82rem var(--sans); }
+.h-gbtn { display: flex; justify-content: center; padding: 6px 12px 14px; min-height: 56px; } .h-row.danger b { color: var(--danger, #ff6b7a); }
