@@ -37,3 +37,9 @@
 - **Mapa 3D de niveles**: que se recorra agarrando un punto y deslizándolo (arrastre directo, con inercia), no con desplazamiento vertical; pensado para celular y tablet. Los botones como «Continuar» van arriba en el celular para no tapar al personaje.
 - **Rendimiento**: medirlo en distintos tipos de dispositivo (celular de gama baja, tablet, PC) y ajustar calidad automáticamente.
 - Más cosméticos y más niveles también para la versión actual.
+
+## Lanzamiento de la v1.0.0 (contexto, aún sin detalle)
+
+- **Gran lanzamiento** de Vectorcitos Run en ~1 semana, con publicidad: cuentas en redes sociales para anunciar, videos promocionales (con otro entorno virtual del dueño para crear videos), pósters, imágenes y carruseles.
+- **Sol**: plataforma/API de voz (parecida a ElevenLabs) que el dueño quiere usar para crear videos y voces. Solo guardado como contexto; se verá a detalle después.
+- **Mapas en lugar de solo dificultades** (estilo Geometry Dash): en la v1 los niveles se agrupan en *mapas* con escalas de dificultad más amplias (muy fácil, normal, intermedio, difícil… y **extremo** como tope inicial). Se irán añadiendo más mapas durante el lanzamiento. La distribución detallada de niveles por mapa se decide después.
