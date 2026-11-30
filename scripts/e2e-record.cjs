@@ -1,4 +1,4 @@
-// La ventana de un nivel muestra la mejor marca global. Uso: node scripts/e2e-record.cjs <nombre> <ancho> <alto> (vite en :5198)
+// La ventana de un nivel y la partida muestran la mejor marca global. Uso: node scripts/e2e-record.cjs <nombre> <ancho> <alto> (vite en :5198)
 const { chromium } = require('playwright');
 const [n, w, h] = [process.argv[2] || 'r', +process.argv[3] || 390, +process.argv[4] || 844];
 const fails = [];
@@ -30,6 +30,14 @@ const ok = (c, m) => { if (!c) fails.push(m); console.log(c ? 'ok  ' : 'FAIL', m
   await p.waitForFunction(() => { const e = document.querySelector('#h-rec'); return e && !e.hidden; }, null, { timeout: 8000 });
   const t = await p.textContent('#h-rec');
   ok(t.includes('@AnaRun') && t.includes('52'), 'la ventana del nivel muestra la mejor marca global: ' + t.trim());
+  const calls = [];
+  p.on('request', (q) => { if (q.url().includes('/api/players')) calls.push(q.url()); });
+  await p.click('#h-wingo', { force: true });
+  await p.waitForSelector('#rec:not([hidden])', { timeout: 15000 });
+  const t2 = await p.textContent('#rec');
+  ok(t2.includes('@AnaRun') && t2.includes('52'), 'dentro del nivel se ve la mejor marca global: ' + t2.trim());
+  ok(calls.length === 0, 'la partida reutiliza la marca ya pedida (sin otra llamada)');
+  await p.screenshot({ path: `rec-play-${n}.png`, timeout: 120000 });
   ok(errs.length === 0, 'sin errores de consola ' + JSON.stringify(errs));
   await p.screenshot({ path: `rec-${n}.png`, timeout: 120000 });
   await b.close();

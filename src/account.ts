@@ -109,4 +109,10 @@ const get = async <T>(qs: string, auth = false): Promise<T | null> => {
   } catch { return null; }
 };
 export const board = (b: "week" | "all" | "following") => get<{ rows: Player[] }>(`board=${b}`, b === "following").then((j) => j?.rows ?? null);
-export const levelMarks = (id: number) => get<{ marks: Mark[] }>(`level=${id}`).then((j) => j?.marks ?? null);
+/** Marcas globales de un nivel; se piden una vez por nivel y sesión (la ventana del nivel y la partida comparten la respuesta). */
+const marksOf = new Map<number, Promise<Mark[]>>();
+export const levelMarks = (id: number) => {
+  let m = marksOf.get(id);
+  if (!m) { m = get<{ marks: Mark[] }>(`level=${id}`).then((j) => { if (!j) marksOf.delete(id); return j?.marks ?? []; }); marksOf.set(id, m); } // sin conexión: no se guarda y se reintenta
+  return m;
+};

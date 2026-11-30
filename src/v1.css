@@ -353,3 +353,4 @@ main.play.r-run { width: min(980px, 100%); gap: 14px; padding-top: max(4px, env(
 .c-profile h2 { font: 800 1.3rem var(--sans); } .c-chips.big .c-chip { width: 44px; height: 44px; } .c-chips.big .c-chip img, .c-chips.big .c-chip svg { width: 34px; height: 34px; } .c-last { color: var(--text-2); }
 .c-leave { margin-top: 6px; opacity: .85; }
 .h-record { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; background: var(--ink-1); border: 1px solid var(--stroke); border-radius: var(--r-md); color: var(--text-2); font: 600 .82rem var(--sans); } .h-record .gl { width: 16px; height: 16px; color: var(--gold); } .h-record b { color: var(--text); }
+.r-rec { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; margin: 0; color: var(--text-3); font: 600 .8rem var(--sans); } .r-rec .gl { width: 14px; height: 14px; color: var(--gold); } .r-rec b { color: var(--text-2); }
