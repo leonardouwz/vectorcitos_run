@@ -1,0 +1,2 @@
+# Las pruebas no se despliegan: Vercel cuenta cada archivo de api/ como función y el plan Hobby permite 12.
+api/*.test.ts

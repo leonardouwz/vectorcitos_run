@@ -143,11 +143,9 @@ function mountMap(shell: HTMLElement) {
     win.querySelector<HTMLElement>("#h-wingo")!.focus({ preventScroll: true });
     hint.classList.add("gone");
   }
-  /** Mejor marca global del nivel (de quienes tienen nombre público); se pide una vez por nivel. */
-  const marks = new Map<number, account.Mark[]>();
+  /** Mejor marca global del nivel (de quienes tienen nombre público). */
   async function showRecord(l: Level) {
-    let m = marks.get(l.id);
-    if (!m) { m = (await account.levelMarks(l.id)) ?? []; marks.set(l.id, m); }
+    const m = await account.levelMarks(l.id);
     const el = win.querySelector<HTMLElement>("#h-rec");
     if (!el || selLevel !== l || !m.length) return;
     el.innerHTML = `${gl("trophy")}<span>${tr("globalBest")}</span><b>@${esc(m[0].h)} · ${m[0].w} ${tr("wpmShort")} · ${m[0].a}%</b>`;
