@@ -20,6 +20,8 @@ applyGlass();
 interface Probe { gpu: string; draw: () => { pr: number; calls: number; tris: number; geos: number; tex: number }; bloom: () => boolean }
 let probe: Probe | null = null;
 export const bind = (p: Probe) => { probe = p; };
+/** Experimentos para medir en el aparato: resolución fija (null = automática) y tope de FPS (0 = sin tope). */
+export const exp = { res: null as number | null, cap: 0 };
 
 const live: number[] = [];           // últimos 120 cuadros
 let rec: { all: number[]; drag: number[]; until: number; done: (r: string) => void } | null = null;
@@ -46,6 +48,7 @@ export function report(all: number[], drag: number[]) {
     `Navegador: ${navigator.userAgent}`,
     `GPU: ${probe?.gpu || "(no disponible)"} · núcleos ${navigator.hardwareConcurrency ?? "?"} · memoria ${n.deviceMemory ?? "?"} GB`,
     `Calidad elegida: ${getQuality()} → suavizado ${prof.aa ? "sí" : "no"} · resolución tope ${prof.maxPR} · menos objetos ${prof.lite ? "sí" : "no"} · brillo ${probe?.bloom() ? "ENCENDIDO" : "apagado"} · cristal ${glassIsOn() ? "sí" : "no"}`,
+    `Experimento: resolución ${exp.res ?? "automática"} · tope de FPS ${exp.cap || "sin tope"}`,
     d ? `Resolución actual ${d.pr} · llamadas de dibujo ${d.calls} · triángulos ${d.tris} · geometrías ${d.geos} · texturas ${d.tex}` : "",
     `Grabación completa: ${fmt(summarize(all))}`,
     `Mientras deslizabas el mapa: ${drag.length ? fmt(summarize(drag)) : "(no deslizaste el mapa durante la grabación)"}`,
@@ -63,12 +66,17 @@ export function showOverlay() {
   try { sessionStorage.setItem(KEY, "1"); } catch { /* sin almacenamiento */ }
   box = document.createElement("div");
   box.className = "perf-box";
-  box.innerHTML = `<div class="perf-line" id="perf-line">…</div><div class="perf-row"><button id="perf-rec" type="button">● Grabar 10 s</button><button id="perf-glass" type="button"></button><button id="perf-x" type="button" aria-label="Cerrar">✕</button></div><pre class="perf-out" id="perf-out" hidden></pre><button id="perf-copy" type="button" hidden>Copiar informe</button>`;
+  box.innerHTML = `<div class="perf-line" id="perf-line">…</div><div class="perf-row"><button id="perf-rec" type="button">● Grabar 10 s</button><button id="perf-glass" type="button"></button><button id="perf-res" type="button"></button><button id="perf-cap" type="button"></button><button id="perf-x" type="button" aria-label="Cerrar">✕</button></div><pre class="perf-out" id="perf-out" hidden></pre><button id="perf-copy" type="button" hidden>Copiar informe</button>`;
   document.body.appendChild(box);
   const $ = <T extends HTMLElement>(id: string) => box!.querySelector<T>(`#${id}`)!;
   const glassLabel = () => { $("perf-glass").textContent = `Cristal: ${glassIsOn() ? "sí" : "no"}`; };
   glassLabel();
   $("perf-glass").addEventListener("click", () => { setGlass(glassIsOn() ? "off" : "on"); glassLabel(); });
+  const RES = [null, 0.75, 1] as const;
+  const expLabels = () => { $("perf-res").textContent = `Res: ${exp.res ?? "auto"}`; $("perf-cap").textContent = `Tope 30: ${exp.cap ? "sí" : "no"}`; };
+  expLabels();
+  $("perf-res").addEventListener("click", () => { exp.res = RES[(RES.indexOf(exp.res as never) + 1) % RES.length]; expLabels(); });
+  $("perf-cap").addEventListener("click", () => { exp.cap = exp.cap ? 0 : 30; expLabels(); });
   $("perf-x").addEventListener("click", hideOverlay);
   $("perf-rec").addEventListener("click", () => {
     if (rec) return;
@@ -95,7 +103,7 @@ export function showOverlay() {
 let lastReport = "";
 export function hideOverlay() {
   try { sessionStorage.removeItem(KEY); } catch { /* sin almacenamiento */ }
-  clearInterval(timer); box?.remove(); box = null; rec = null;
+  clearInterval(timer); box?.remove(); box = null; rec = null; exp.res = null; exp.cap = 0;
 }
 // Se abre solo con #perf en la dirección o si ya estaba abierto en esta pestaña.
 try { if (location.hash.includes("perf") || sessionStorage.getItem(KEY)) addEventListener("DOMContentLoaded", showOverlay); } catch { /* sin almacenamiento */ }

@@ -91,11 +91,13 @@ export function createScene(canvas: HTMLCanvasElement) {
     acc += dt;
     if (++frames < 90 && acc < 2) return; // cada 90 cuadros o cada 2 segundos, lo que llegue primero (así un equipo muy lento también reacciona rápido)
     const avg = acc / frames; frames = 0; acc = 0;
+    if (perf.exp.res !== null) { if (pr !== perf.exp.res) { pr = perf.exp.res; renderer.setPixelRatio(pr); resize(); } return; } // experimento del diagnóstico: resolución fija
     // Calidad automática en un equipo lento: ya sin bajar más la resolución, se apaga el brillo de neón (lo más caro)
     slow = prof.auto && composer && pr <= 1 && avg > 0.045 ? slow + 1 : 0;
     if (slow >= 2 && composer) { composer = null; bloom = null; resize(); }
     // Como en el PerformanceMonitor de drei: si sube y baja la resolución una y otra vez (cada cambio redibuja el lienzo), tras 3 vaivenes solo se permite bajar
-    let next = avg > 0.028 ? Math.max(1, pr - 0.25) : avg < 0.0185 ? Math.min(maxPR, pr + 0.25) : pr;
+    // Objetivo ~40 FPS: por debajo baja la resolución (hasta el mínimo del perfil; en equipos modestos llega a 0,75), por encima la sube
+    let next = avg > 0.026 ? Math.max(prof.minPR, pr - 0.25) : avg < 0.0175 ? Math.min(maxPR, pr + 0.25) : pr;
     const dir = Math.sign(next - pr);
     if (dir > 0 && flips >= 3) next = pr;
     if (next !== pr) { if (lastDir && dir !== lastDir) flips++; lastDir = dir; pr = next; renderer.setPixelRatio(pr); resize(); }
@@ -108,7 +110,13 @@ export function createScene(canvas: HTMLCanvasElement) {
   const lookAhead = (c: THREE.Camera) => c.getWorldDirection(new THREE.Vector3()).multiplyScalar(12).add(c.position);
 
   const clock = new THREE.Clock();
+  let lastFrameT = 0;
   const tick = () => {
+    if (perf.exp.cap) { // experimento del diagnóstico: tope de FPS (se salta el cuadro y el tiempo se acumula en el siguiente)
+      const now = performance.now();
+      if (now - lastFrameT < 1000 / perf.exp.cap - 3) { requestAnimationFrame(tick); return; }
+      lastFrameT = now;
+    }
     const rawDt = clock.getDelta();
     perf.frame(rawDt * 1000);
     const dt = Math.min(rawDt, 0.05);

@@ -12,13 +12,13 @@ export function getQuality(): Quality {
 export function setQuality(q: Quality) { try { localStorage.setItem(KEY, q); } catch { /* sin almacenamiento */ } }
 
 /** aa: suavizado de bordes · maxPR: tope de resolución · neon: brillo (bloom) y detalle completo. */
-export interface Profile { aa: boolean; maxPR: number; neon: boolean; lite: boolean; auto: boolean }
+export interface Profile { aa: boolean; maxPR: number; minPR: number; neon: boolean; lite: boolean; auto: boolean }
 /** lite: menos objetos y partículas · auto: puede apagar el brillo solo si el equipo no da la talla. */
 const PROFILES: Record<Exclude<Quality, "auto">, Profile> = {
-  low: { aa: false, maxPR: 1, neon: false, lite: true, auto: false },
-  medium: { aa: false, maxPR: 1.5, neon: false, lite: false, auto: false },
-  high: { aa: true, maxPR: 2, neon: true, lite: false, auto: false },
-  ultra: { aa: true, maxPR: 3, neon: true, lite: false, auto: false },
+  low: { aa: false, maxPR: 1, minPR: 0.6, neon: false, lite: true, auto: false },
+  medium: { aa: false, maxPR: 1.5, minPR: 0.75, neon: false, lite: false, auto: false },
+  high: { aa: true, maxPR: 2, minPR: 1, neon: true, lite: false, auto: false },
+  ultra: { aa: true, maxPR: 3, minPR: 1, neon: true, lite: false, auto: false },
 };
 export function profile(q: Quality = getQuality()): Profile {
   if (q !== "auto") return PROFILES[q];
