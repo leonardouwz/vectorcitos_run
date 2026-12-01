@@ -353,3 +353,13 @@ main.play.r-run { width: min(980px, 100%); gap: 14px; padding-top: max(4px, env(
 .c-profile h2 { font: 800 1.3rem var(--sans); } .c-chips.big .c-chip { width: 44px; height: 44px; } .c-chips.big .c-chip img, .c-chips.big .c-chip svg { width: 34px; height: 34px; } .c-last { color: var(--text-2); }
 .c-leave { margin-top: 6px; opacity: .85; }
 .h-record { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; background: var(--ink-1); border: 1px solid var(--stroke); border-radius: var(--r-md); color: var(--text-2); font: 600 .82rem var(--sans); } .h-record .gl { width: 16px; height: 16px; color: var(--gold); } .h-record b { color: var(--text); }
+
+/* El lienzo del mapa recibe el gesto completo: sin desplazar ni ampliar la página mientras se desliza */
+#scene { touch-action: none; }
+/* Cristal desactivado (por defecto en táctiles): sin desenfoque sobre el 3D animado, fondos más opacos para conservar el contraste */
+html[data-glass="off"] * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html[data-glass="off"] { --glass: rgb(10 13 40 / .9); --glass-strong: rgb(8 11 34 / .96); }
+/* Panel de diagnóstico */
+.perf-box { position: fixed; z-index: 99999; right: max(8px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); width: min(340px, calc(100vw - 16px)); display: grid; gap: 6px; padding: 8px 10px; background: rgb(0 0 0 / .82); color: #cfe; border: 1px solid #17ff93; border-radius: 12px; font: 12px/1.35 ui-monospace, monospace; }
+.perf-row { display: flex; gap: 6px; flex-wrap: wrap; } .perf-box button { min-height: 34px; padding: 0 10px; background: #0d2a1c; color: #17ff93; border: 1px solid #17ff93; border-radius: 8px; font: inherit; cursor: pointer; }
+.perf-out { margin: 0; max-height: 40vh; overflow: auto; white-space: pre-wrap; word-break: break-word; user-select: text; font-size: 11px; }

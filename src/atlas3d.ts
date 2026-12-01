@@ -97,6 +97,13 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
   let active = false;
   let focusT = 0, focusN = 0, hover = -1, selected = -1;
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+  // Vectores de trabajo reutilizados: nada de `new` dentro del cuadro (el recolector de basura provoca tirones en tablets)
+  const tmpF = new THREE.Vector3(), tmpDesired = new THREE.Vector3(), tmpLook = new THREE.Vector3(), tmpP = new THREE.Vector3();
+  // Geometrías y materiales que comparten todos los niveles
+  const G = { pad: new THREE.CylinderGeometry(1.05, 1.2, 0.34, 32), ring: new THREE.TorusGeometry(1.1, 0.07, 8, 40).rotateX(Math.PI / 2), star: new THREE.OctahedronGeometry(0.2) };
+  Object.values(G).forEach((g) => { g.userData.shared = true; });
+  const matCache = new Map<string, THREE.Material>();
+  const cached = <M extends THREE.Material>(key: string, make: () => M) => { let m = matCache.get(key) as M | undefined; if (!m) { m = make(); matCache.set(key, m); } return m; };
   let snap = true, moving = true;
   const heroSpot = new THREE.Vector3(), heroNow = new THREE.Vector3();
   let heroMoved = 0;
@@ -105,7 +112,7 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
   const amp = () => (kind === "cities" ? 8 : 4.6);
 
   function clear() {
-    for (const o of [...world.children]) { world.remove(o); o.traverse((c) => { const m = c as THREE.Mesh; if (m.geometry) m.geometry.dispose(); }); }
+    for (const o of [...world.children]) { world.remove(o); o.traverse((c) => { const m = c as THREE.Mesh; if (m.geometry && !m.geometry.userData.shared) m.geometry.dispose(); }); }
     nodes = []; clickables = []; chunks = [];
   }
 
@@ -129,16 +136,17 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
     const g = new THREE.Group();
     const locked = a.state === "locked", done = a.state === "done", now = a.state === "now";
     const col = locked ? 0x2a2f66 : done ? 0x15c981 : now ? 0x17ff93 : 0x4a64ff;
-    const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.2, 0.34, 32), mat(col, locked ? 0 : col, now ? 0.9 : 0.35));
+    const pad = new THREE.Mesh(G.pad, cached(`pad${col}-${locked}-${now}`, () => mat(col, locked ? 0 : col, now ? 0.9 : 0.35)));
     pad.position.y = PAD_Y - 0.17 + 0.17; g.add(pad);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.07, 8, 40).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: locked ? 0x4a5088 : now ? 0xffffff : a.accent }));
+    const ringCol = locked ? 0x4a5088 : now ? 0xffffff : a.accent;
+    const ring = new THREE.Mesh(G.ring, cached(`ring${ringCol}`, () => new THREE.MeshBasicMaterial({ color: ringCol })));
     ring.position.y = PAD_Y + 0.18; ring.name = now ? "pulse" : ""; g.add(ring);
     const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: locked ? lockTex() : numberTex(a.n ?? i + 1, done ? "#eafff5" : now ? "#06210f" : "#ffffff"), depthWrite: false, transparent: true }));
     label.scale.set(1.5, 1.5, 1); label.position.y = 1.25; g.add(label);
     if (done) {
       for (let k = 0; k < 3; k++) {
         const on = k < (a.stars ?? 0);
-        const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.2), new THREE.MeshBasicMaterial({ color: on ? 0xffc857 : 0x3b4070 }));
+        const s = new THREE.Mesh(G.star, cached(`star${on}`, () => new THREE.MeshBasicMaterial({ color: on ? 0xffc857 : 0x3b4070 })));
         s.position.set((k - 1) * 0.55, 2.35 + (k === 1 ? 0.15 : 0), 0); s.name = on ? "star" : ""; g.add(s);
       }
     }
@@ -189,14 +197,16 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
       n.position.copy(pos[i]); world.add(n); nodes.push(n);
       if (k === "levels") n.scale.setScalar(0.001); // aparece con un pequeño rebote
       n.userData.born = i * 0.045;
+      n.userData.anim = []; n.traverse((c) => { if (c.name === "pulse" || c.name === "beam" || c.name === "star" || c.name === "spin") (n.userData.anim as THREE.Object3D[]).push(c); });
     });
   }
 
   const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+  /** Punto del camino (con decimales). Devuelve un vector compartido: úsalo enseguida y no lo guardes. */
   const frac = (f: number): THREE.Vector3 => {
-    if (!pos.length) return new THREE.Vector3();
+    if (!pos.length) return tmpF.set(0, 0, 0);
     const i0 = clamp(Math.floor(f), 0, pos.length - 1), i1 = clamp(i0 + 1, 0, pos.length - 1), t = clamp(f - i0, 0, 1);
-    return pos[i0].clone().lerp(pos[i1], t);
+    return tmpF.copy(pos[i0]).lerp(pos[i1], t);
   };
 
   let age = 0;
@@ -246,7 +256,7 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
     /** Posición en pantalla (px) de un punto sobre el ancla; `on` = está a la vista. */
     project(i: number, dy = 2.6) {
       const p = pos[i]; if (!p) return { x: 0, y: 0, on: false };
-      const v = new THREE.Vector3(p.x, dy, p.z).project(camera);
+      const v = tmpP.set(p.x, dy, p.z).project(camera);
       return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight, on: v.z < 1 && v.z > -1 && Math.abs(v.x) < 1.15 && Math.abs(v.y) < 1.15 };
     },
     /** Cámara y animaciones de cada cuadro. `inset`: cuánto sube la vista para dejar libre la parte de abajo (0 a 0.3). */
@@ -258,8 +268,8 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
       const f = frac(focusN);
       const cities = kind === "cities";
       // Vista desde arriba y un poco atrás (como un mapa de juego): lo cercano se ve grande y lo lejano sube hacia el horizonte
-      const desired = new THREE.Vector3(f.x * 0.6, (cities ? 15 : 9.2) + (wide ? 0 : 1.5), f.z + (cities ? 15 : 8.6) + (wide ? 0 : 2.4));
-      const look = new THREE.Vector3(f.x * 0.8, 0.2 - lift * (cities ? 10 : 7), f.z - (cities ? 13 : 8.5));
+      const desired = tmpDesired.set(f.x * 0.6, (cities ? 15 : 9.2) + (wide ? 0 : 1.5), f.z + (cities ? 15 : 8.6) + (wide ? 0 : 2.4));
+      const look = tmpLook.set(f.x * 0.8, 0.2 - lift * (cities ? 10 : 7), f.z - (cities ? 13 : 8.5));
       if (snap) { camPos.copy(desired); camLook.copy(look); snap = false; moving = false; }
       else { const k = 1 - Math.exp(-dt * 4.5); camPos.lerp(desired, k); camLook.lerp(look, k); if (camPos.distanceTo(desired) < 0.004) camPos.copy(desired); if (camLook.distanceTo(look) < 0.004) camLook.copy(look); moving = camPos.distanceTo(desired) > 0 || camLook.distanceTo(look) > 0 || focusN !== focusT; }
       camera.position.copy(camPos); camera.lookAt(camLook);
@@ -282,12 +292,12 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
         if (kind === "levels") { const t = clamp((age - born) / 0.4, 0, 1), s = t < 1 ? 1 - Math.pow(1 - t, 3) * Math.cos(t * 7) : 1; n.scale.setScalar(Math.max(0.001, s * (n.userData.ap as number))); }
         const lift2 = (i === hover ? 0.18 : 0) + (i === selected ? 0.3 : 0);
         n.position.y += (lift2 - n.position.y) * Math.min(1, dt * 10);
-        n.traverse((c) => {
+        for (const c of n.userData.anim as THREE.Object3D[]) {
           if (c.name === "pulse") c.scale.setScalar(1 + Math.sin(time * 3) * 0.06);
           else if (c.name === "beam") c.scale.set(1 + Math.sin(time * 2.4) * 0.08, 1, 1 + Math.sin(time * 2.4) * 0.08);
           else if (c.name === "star") { c.rotation.y = time * 2 + i; c.position.y = 2.35 + Math.sin(time * 2.2 + i) * 0.08; }
           else if (c.name === "spin") c.rotation.z = time * 0.8;
-        });
+        }
         if (kind === "cities") n.rotation.y = Math.sin(time * 0.3 + i) * 0.06;
       });
       void heroMoved;

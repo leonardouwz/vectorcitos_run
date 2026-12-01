@@ -16,6 +16,7 @@ import type { Key } from "./i18n";
 import { store } from "./store";
 import { versionText } from "./version";
 import * as account from "./account";
+import * as perf from "./perf";
 import { openCommunity } from "./community";
 import { QUALITIES, getQuality, setQuality, type Quality } from "./quality";
 import * as ui from "./ui";
@@ -158,6 +159,7 @@ function mountMap(shell: HTMLElement) {
   // ----- Interacción con el mapa 3D: tocar, arrastrar para recorrer el camino, rueda y teclado
   let down: { x: number; y: number; id: number; moved: boolean } | null = null, last = { x: 0, y: 0, t: 0 };
   let vel = 0, glide = 0; // vel: niveles por segundo (inercia al soltar)
+  const samples: { t: number; a: number }[] = []; let accDelta = 0; // últimas muestras de desplazamiento para calcular la velocidad
   /** Cuántos niveles equivale mover el dedo (mx, my) px: agarras el camino y lo deslizas. */
   const grabDelta = (mx: number, my: number) => {
     const i0 = Math.min(Math.max(0, atlas.focusIndex), Math.max(0, atlas.count - 2)), a = atlas.project(i0), b = atlas.project(i0 + 1);
@@ -175,25 +177,41 @@ function mountMap(shell: HTMLElement) {
     };
     glide = requestAnimationFrame(step);
   };
-  const onDown = (e: PointerEvent) => { stopGlide(); vel = 0; down = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false }; last = { x: e.clientX, y: e.clientY, t: performance.now() }; };
+  const onDown = (e: PointerEvent) => {
+    stopGlide(); vel = 0; samples.length = 0; accDelta = 0;
+    // El dedo sigue mandando aunque salga del lienzo o el navegador intente otro gesto (práctica estándar de arrastre con Pointer Events)
+    try { canvas.setPointerCapture(e.pointerId); } catch { /* algunos navegadores no lo permiten */ }
+    down = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false }; last = { x: e.clientX, y: e.clientY, t: performance.now() };
+  };
   const onMove = (e: PointerEvent) => {
     if (down && e.pointerId === down.id) {
-      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) down.moved = true;
+      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) { down.moved = true; perf.setDragging(true); }
       if (down.moved) {
-        const now = performance.now(), df = grabDelta(e.clientX - last.x, e.clientY - last.y), dt = Math.max(8, now - last.t) / 1000;
-        atlas.nudge(df); vel = vel * 0.6 + (df / dt) * 0.4; hint.classList.add("gone");
+        const now = performance.now(), df = grabDelta(e.clientX - last.x, e.clientY - last.y);
+        atlas.nudge(df); accDelta += df; hint.classList.add("gone");
+        samples.push({ t: now, a: accDelta }); while (samples.length > 5) samples.shift();
         last = { x: e.clientX, y: e.clientY, t: now };
       } else last = { x: e.clientX, y: e.clientY, t: performance.now() };
     } else if (e.pointerType === "mouse") { const i = atlas.pick(e.clientX, e.clientY); atlas.setHover(i); canvas.style.cursor = i >= 0 ? "pointer" : ""; }
   };
-  const onUp = (e: PointerEvent) => {
+  /** Fin del gesto (soltar o cancelación del sistema). */
+  const endDrag = (e: PointerEvent, cancelled: boolean) => {
     if (!down || e.pointerId !== down.id) return;
-    const was = down; down = null;
-    if (was.moved) { if (performance.now() - last.t > 90) vel = 0; if (Math.abs(vel) > 0.6) startGlide(); else atlas.focus(atlas.focusIndex); return; }
+    const was = down; down = null; perf.setDragging(false);
+    try { canvas.releasePointerCapture(e.pointerId); } catch { /* ya liberado */ }
+    if (was.moved || cancelled) {
+      // velocidad = desplazamiento de la ventana de las últimas 5 muestras (suaviza los saltos de un solo cuadro)
+      const n = samples.length, fresh = n >= 2 && performance.now() - samples[n - 1].t < 90;
+      vel = fresh && samples[n - 1].t > samples[0].t ? ((samples[n - 1].a - samples[0].a) / (samples[n - 1].t - samples[0].t)) * 1000 : 0;
+      if (Math.abs(vel) > 0.6) startGlide(); else atlas.focus(atlas.focusIndex);
+      return;
+    }
     const i = atlas.pick(e.clientX, e.clientY);
     if (i < 0) { if (selLevel) closeWin(); return; }
     if (atlas.kind === "cities") { atlas.focus(i); enterWorld(WORLD_ORDER[i]); } else selectLevel(i);
   };
+  const onUp = (e: PointerEvent) => endDrag(e, false);
+  const onCancel = (e: PointerEvent) => endDrag(e, true);
   const onWheel = (e: WheelEvent) => { atlas.nudge(Math.sign(e.deltaY) * 0.7); hint.classList.add("gone"); };
   const onKey = (e: KeyboardEvent) => {
     if ((e.target as HTMLElement)?.closest?.("input, textarea")) return;
@@ -206,7 +224,7 @@ function mountMap(shell: HTMLElement) {
       if (atlas.kind === "cities") enterWorld(WORLD_ORDER[atlas.focusIndex]); else if (selLevel) ui.play(selLevel); else selectLevel(atlas.focusIndex);
     } else if (e.key === "Escape") { if (selLevel) closeWin(); else if (mapWorld) showCities(WORLD_ORDER.indexOf(mapWorld)); }
   };
-  canvas.addEventListener("pointerdown", onDown); addEventListener("pointermove", onMove); addEventListener("pointerup", onUp);
+  canvas.addEventListener("pointerdown", onDown); addEventListener("pointermove", onMove); addEventListener("pointerup", onUp); addEventListener("pointercancel", onCancel);
   canvas.addEventListener("wheel", onWheel, { passive: true }); addEventListener("keydown", onKey);
   labels.addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>(".h-label"); if (b) { const i = +b.dataset.i!; atlas.focus(i); enterWorld(WORLD_ORDER[i]); } });
 
@@ -237,7 +255,7 @@ function mountMap(shell: HTMLElement) {
 
   mapStop = () => {
     cancelAnimationFrame(raf); canvas.style.cursor = "";
-    stopGlide(); canvas.removeEventListener("pointerdown", onDown); removeEventListener("pointermove", onMove); removeEventListener("pointerup", onUp);
+    stopGlide(); canvas.removeEventListener("pointerdown", onDown); removeEventListener("pointermove", onMove); removeEventListener("pointerup", onUp); removeEventListener("pointercancel", onCancel);
     canvas.removeEventListener("wheel", onWheel); removeEventListener("keydown", onKey);
     app.classList.remove("map"); atlas.hide(); stage.innerHTML = ""; mapStop = null;
     w.theme("menu"); w.mode("hub");
@@ -422,6 +440,7 @@ function moreView(): { html: string; mount: (r: HTMLElement) => void } {
         <span class="h-seggroup" role="radiogroup"><button role="radio" aria-checked="${store.lang === "es"}" data-l="es">ES</button><button role="radio" aria-checked="${store.lang === "en"}" data-l="en">EN</button></span></div>
       <div class="h-row static"><span class="h-rowart">${gl("bolt")}</span><span class="h-rowtext"><b>${tr("quality")}</b><small>${tr("qualityHint")}</small></span>
         <select id="h-quality" class="h-select" aria-label="${tr("quality")}">${QUALITIES.map((q) => `<option value="${q}"${q === getQuality() ? " selected" : ""}>${tr(("q_" + q) as Key)}</option>`).join("")}</select></div>
+      ${link("h-perf", "bolt", tr("perfTitle"), tr("perfHint"))}
       ${sw("h-music", "music", tr("music"), store.music)}
       ${sw("h-sound", "volume", tr("sound"), !store.muted)}
       ${sw("h-help", "keyboard", tr("kbdHelp"), store.help)}
@@ -440,6 +459,7 @@ function moreView(): { html: string; mount: (r: HTMLElement) => void } {
     toggle("h-music", () => { store.music = !store.music; setMusicOn(store.music); unlockAudio(); music.start(); return store.music; });
     toggle("h-sound", () => { store.muted = !store.muted; setMuted(store.muted); unlockAudio(); music.start(); return !store.muted; });
     r.querySelector<HTMLSelectElement>("#h-quality")!.addEventListener("change", (e) => { setQuality((e.target as HTMLSelectElement).value as Quality); location.reload(); });
+    r.querySelector("#h-perf")!.addEventListener("click", () => { sfx.click(); perf.showOverlay(); ui.toast(tr("perfOn")); });
     toggle("h-help", () => { store.help = !store.help; return store.help; });
     r.querySelector(".h-seggroup")!.addEventListener("click", (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>("[data-l]");

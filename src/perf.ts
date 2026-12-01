@@ -1,0 +1,96 @@
+// Diagnóstico de rendimiento en el propio dispositivo: FPS en vivo, grabación de 10 s (también «mientras deslizas el mapa»)
+// e informe para copiar y pegar. Se activa en Ajustes → «Diagnóstico de rendimiento» o abriendo la página con #perf.
+// También decide si se usa el cristal translúcido (backdrop-filter), que sobre un canvas animado es caro en móviles y tablets.
+import { device } from "./device";
+import { getQuality, profile } from "./quality";
+import { versionText } from "./version";
+
+import { summarize, type Summary } from "./stats";
+
+// ---- Cristal translúcido: automático = sí en PC, no en táctiles (hasta medirlo en el aparato)
+export type Glass = "auto" | "on" | "off";
+const GLASS = "vectorcitos-run:glass";
+export const getGlass = (): Glass => { try { const v = localStorage.getItem(GLASS); if (v === "on" || v === "off") return v; } catch { /* sin almacenamiento */ } return "auto"; };
+export const glassIsOn = () => { const g = getGlass(); return g === "auto" ? !device.touch : g === "on"; };
+export function applyGlass() { document.documentElement.dataset.glass = glassIsOn() ? "on" : "off"; }
+export function setGlass(g: Glass) { try { g === "auto" ? localStorage.removeItem(GLASS) : localStorage.setItem(GLASS, g); } catch { /* sin almacenamiento */ } applyGlass(); }
+applyGlass();
+
+// ---- Muestreo de cuadros (lo llama la escena en cada cuadro)
+interface Probe { gpu: string; draw: () => { pr: number; calls: number; tris: number; geos: number; tex: number }; bloom: () => boolean }
+let probe: Probe | null = null;
+export const bind = (p: Probe) => { probe = p; };
+
+const live: number[] = [];           // últimos 120 cuadros
+let rec: { all: number[]; drag: number[]; until: number; done: (r: string) => void } | null = null;
+let dragging = false, liveSum: Summary = summarize([]);
+export const setDragging = (v: boolean) => { dragging = v; };
+
+export function frame(ms: number) {
+  if (ms > 600) return; // pestaña en segundo plano
+  live.push(ms); if (live.length > 120) live.shift();
+  if (rec) { rec.all.push(ms); if (dragging) rec.drag.push(ms); if (performance.now() >= rec.until) { const r = rec; rec = null; r.done(report(r.all, r.drag)); } }
+}
+const fmt = (s: Summary) => `${s.n} cuadros · ${s.fps} FPS · mediana ${s.p50} ms · p95 ${s.p95} ms · p99 ${s.p99} ms · lentos (>33 ms) ${s.slow33} · muy lentos (>50 ms) ${s.slow50}`;
+
+export function report(all: number[], drag: number[]) {
+  const d = probe?.draw(), n = navigator as Navigator & { deviceMemory?: number };
+  const prof = profile();
+  return [
+    `Informe de rendimiento · Vectorcitos Run ${versionText}`,
+    `Equipo: ${device.kind}/${device.os}${device.standalone ? "/app" : ""} · pantalla ${screen.width}×${screen.height} · densidad ${devicePixelRatio} · ventana ${innerWidth}×${innerHeight}`,
+    `Navegador: ${navigator.userAgent}`,
+    `GPU: ${probe?.gpu || "(no disponible)"} · núcleos ${navigator.hardwareConcurrency ?? "?"} · memoria ${n.deviceMemory ?? "?"} GB`,
+    `Calidad elegida: ${getQuality()} → suavizado ${prof.aa ? "sí" : "no"} · resolución tope ${prof.maxPR} · menos objetos ${prof.lite ? "sí" : "no"} · brillo ${probe?.bloom() ? "ENCENDIDO" : "apagado"} · cristal ${glassIsOn() ? "sí" : "no"}`,
+    d ? `Resolución actual ${d.pr} · llamadas de dibujo ${d.calls} · triángulos ${d.tris} · geometrías ${d.geos} · texturas ${d.tex}` : "",
+    `Grabación completa: ${fmt(summarize(all))}`,
+    `Mientras deslizabas el mapa: ${drag.length ? fmt(summarize(drag)) : "(no deslizaste el mapa durante la grabación)"}`,
+  ].filter(Boolean).join("\n");
+}
+
+// ---- Panel flotante (se queda encima de todo para poder grabar mientras se desliza el mapa)
+let box: HTMLElement | null = null, timer = 0;
+const KEY = "vectorcitos-run:perf";
+const html = (s: string) => s.replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`);
+
+export const overlayOn = () => !!box;
+export function showOverlay() {
+  if (box) return;
+  try { sessionStorage.setItem(KEY, "1"); } catch { /* sin almacenamiento */ }
+  box = document.createElement("div");
+  box.className = "perf-box";
+  box.innerHTML = `<div class="perf-line" id="perf-line">…</div><div class="perf-row"><button id="perf-rec" type="button">● Grabar 10 s</button><button id="perf-glass" type="button"></button><button id="perf-x" type="button" aria-label="Cerrar">✕</button></div><pre class="perf-out" id="perf-out" hidden></pre><button id="perf-copy" type="button" hidden>Copiar informe</button>`;
+  document.body.appendChild(box);
+  const $ = <T extends HTMLElement>(id: string) => box!.querySelector<T>(`#${id}`)!;
+  const glassLabel = () => { $("perf-glass").textContent = `Cristal: ${glassIsOn() ? "sí" : "no"}`; };
+  glassLabel();
+  $("perf-glass").addEventListener("click", () => { setGlass(glassIsOn() ? "off" : "on"); glassLabel(); });
+  $("perf-x").addEventListener("click", hideOverlay);
+  $("perf-rec").addEventListener("click", () => {
+    if (rec) return;
+    $("perf-out").hidden = true; $<HTMLButtonElement>("perf-copy").hidden = true;
+    const btn = $("perf-rec");
+    rec = { all: [], drag: [], until: performance.now() + 10000, done: (r) => {
+      btn.textContent = "● Grabar 10 s"; $("perf-out").textContent = r; $("perf-out").hidden = false; $<HTMLButtonElement>("perf-copy").hidden = false; lastReport = r;
+    } };
+    const tick = () => { if (!rec) return; btn.textContent = `Grabando… ${Math.max(0, Math.ceil((rec.until - performance.now()) / 1000))} s (desliza el mapa)`; setTimeout(tick, 250); };
+    tick();
+  });
+  $("perf-copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(lastReport); $("perf-copy").textContent = "Copiado ✓"; }
+    catch { const out = $<HTMLElement>("perf-out"); const r = document.createRange(); r.selectNodeContents(out); getSelection()?.removeAllRanges(); getSelection()?.addRange(r); $("perf-copy").textContent = "Selecciónalo y cópialo"; }
+  });
+  timer = window.setInterval(() => {
+    liveSum = summarize(live);
+    const el = box?.querySelector("#perf-line"); if (!el) return;
+    const d = probe?.draw();
+    el.innerHTML = html(`${liveSum.fps} FPS · p95 ${liveSum.p95} ms${d ? ` · ${d.pr}× · ${d.calls} llam.` : ""}`);
+  }, 500);
+}
+let lastReport = "";
+export function hideOverlay() {
+  try { sessionStorage.removeItem(KEY); } catch { /* sin almacenamiento */ }
+  clearInterval(timer); box?.remove(); box = null; rec = null;
+}
+// Se abre solo con #perf en la dirección o si ya estaba abierto en esta pestaña.
+try { if (location.hash.includes("perf") || sessionStorage.getItem(KEY)) addEventListener("DOMContentLoaded", showOverlay); } catch { /* sin almacenamiento */ }

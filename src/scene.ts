@@ -7,6 +7,7 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import type { Diff } from "./content";
 import { ITEMS } from "./cosmetics";
 import { profile } from "./quality";
+import * as perf from "./perf";
 import { createAtlas } from "./atlas3d";
 import { createHero } from "./hero";
 import { createParticles } from "./trails";
@@ -15,7 +16,7 @@ import { createWorld, type Theme } from "./world";
 export function createScene(canvas: HTMLCanvasElement) {
   // En teléfonos se cuida la batería: sin brillo de neón y con menos detalle.
   const prof = profile(), low = !prof.neon, lite = prof.lite;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: prof.aa });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: prof.aa, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(devicePixelRatio, prof.maxPR));
   renderer.info.autoReset = false; // se reinicia a mano cada cuadro para contar todos los pasos de dibujo (también con brillo)
   const scene = new THREE.Scene();
@@ -85,7 +86,7 @@ export function createScene(canvas: HTMLCanvasElement) {
 
   // Resolución adaptable: si el equipo no da la talla, baja la nitidez poco a poco (y la sube si sobra).
   const maxPR = Math.min(devicePixelRatio, prof.maxPR);
-  let pr = maxPR, frames = 0, acc = 0, slow = 0;
+  let pr = maxPR, frames = 0, acc = 0, slow = 0, lastDir = 0, flips = 0; // flips: veces que cambió de sentido (subir/bajar)
   const adapt = (dt: number) => {
     acc += dt;
     if (++frames < 90 && acc < 2) return; // cada 90 cuadros o cada 2 segundos, lo que llegue primero (así un equipo muy lento también reacciona rápido)
@@ -93,9 +94,15 @@ export function createScene(canvas: HTMLCanvasElement) {
     // Calidad automática en un equipo lento: ya sin bajar más la resolución, se apaga el brillo de neón (lo más caro)
     slow = prof.auto && composer && pr <= 1 && avg > 0.045 ? slow + 1 : 0;
     if (slow >= 2 && composer) { composer = null; bloom = null; resize(); }
-    const next = avg > 0.028 ? Math.max(1, pr - 0.25) : avg < 0.0185 ? Math.min(maxPR, pr + 0.25) : pr;
-    if (next !== pr) { pr = next; renderer.setPixelRatio(pr); resize(); }
+    // Como en el PerformanceMonitor de drei: si sube y baja la resolución una y otra vez (cada cambio redibuja el lienzo), tras 3 vaivenes solo se permite bajar
+    let next = avg > 0.028 ? Math.max(1, pr - 0.25) : avg < 0.0185 ? Math.min(maxPR, pr + 0.25) : pr;
+    const dir = Math.sign(next - pr);
+    if (dir > 0 && flips >= 3) next = pr;
+    if (next !== pr) { if (lastDir && dir !== lastDir) flips++; lastDir = dir; pr = next; renderer.setPixelRatio(pr); resize(); }
   };
+
+  const gpuInfo = (() => { try { const gl = renderer.getContext(), x = gl.getExtension("WEBGL_debug_renderer_info"); return x ? String(gl.getParameter(x.UNMASKED_RENDERER_WEBGL)) : ""; } catch { return ""; } })();
+  perf.bind({ gpu: gpuInfo, bloom: () => !!composer, draw: () => { const i = renderer.info; return { pr: +renderer.getPixelRatio().toFixed(2), calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures }; } });
 
   const smoothPos = new THREE.Vector3(), smoothLook = new THREE.Vector3();
   const lookAhead = (c: THREE.Camera) => c.getWorldDirection(new THREE.Vector3()).multiplyScalar(12).add(c.position);
@@ -103,6 +110,7 @@ export function createScene(canvas: HTMLCanvasElement) {
   const clock = new THREE.Clock();
   const tick = () => {
     const rawDt = clock.getDelta();
+    perf.frame(rawDt * 1000);
     const dt = Math.min(rawDt, 0.05);
     if (rawDt < 0.6) adapt(rawDt); // los cuadros muy largos (pestaña en segundo plano) no cuentan
     const time = clock.elapsedTime;
