@@ -26,10 +26,14 @@ let rec: { all: number[]; drag: number[]; until: number; done: (r: string) => vo
 let dragging = false, liveSum: Summary = summarize([]);
 export const setDragging = (v: boolean) => { dragging = v; };
 
+/** Cierra la grabación si ya pasaron los 10 s (también la llama un reloj aparte: con cuadros de más de un segundo no habría quién la cerrara). */
+function finishIfDue() {
+  if (rec && performance.now() >= rec.until) { const r = rec; rec = null; r.done(report(r.all, r.drag)); }
+}
 export function frame(ms: number) {
-  if (ms > 600) return; // pestaña en segundo plano
+  if (ms > 3000) return; // pestaña en segundo plano (un equipo lento sigue contando: justo esos cuadros son lo que interesa medir)
   live.push(ms); if (live.length > 120) live.shift();
-  if (rec) { rec.all.push(ms); if (dragging) rec.drag.push(ms); if (performance.now() >= rec.until) { const r = rec; rec = null; r.done(report(r.all, r.drag)); } }
+  if (rec) { rec.all.push(ms); if (dragging) rec.drag.push(ms); finishIfDue(); }
 }
 const fmt = (s: Summary) => `${s.n} cuadros · ${s.fps} FPS · mediana ${s.p50} ms · p95 ${s.p95} ms · p99 ${s.p99} ms · lentos (>33 ms) ${s.slow33} · muy lentos (>50 ms) ${s.slow50}`;
 
@@ -81,6 +85,7 @@ export function showOverlay() {
     catch { const out = $<HTMLElement>("perf-out"); const r = document.createRange(); r.selectNodeContents(out); getSelection()?.removeAllRanges(); getSelection()?.addRange(r); $("perf-copy").textContent = "Selecciónalo y cópialo"; }
   });
   timer = window.setInterval(() => {
+    finishIfDue();
     liveSum = summarize(live);
     const el = box?.querySelector("#perf-line"); if (!el) return;
     const d = probe?.draw();
