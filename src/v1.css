@@ -379,3 +379,11 @@ html[data-px="anim"] *, html[data-px="anim"] *::before, html[data-px="anim"] *::
 /* Casos de la medición por eliminación (solo con el diagnóstico) */
 html[data-px="scroll"] #app { overflow: hidden !important; }
 html[data-px="bare"] .h-hud, html[data-px="bare"] .h-nav, html[data-px="bare"] .h-labels, html[data-px="bare"] .h-dock, html[data-px="bare"] .h-crumb, html[data-px="bare"] .h-maphint { visibility: hidden; }
+/* Medición «solo X»: todo oculto salvo una parte (para saber si el coste es por existir cualquier cosa encima del 3D o por una parte concreta) */
+html[data-px^="only-"] .h-hud, html[data-px^="only-"] .h-nav, html[data-px^="only-"] .h-labels, html[data-px^="only-"] .h-dock, html[data-px^="only-"] .h-crumb, html[data-px^="only-"] .h-maphint { visibility: hidden; }
+html[data-px="only-hud"] .h-hud, html[data-px="only-nav"] .h-nav, html[data-px="only-labels"] .h-labels, html[data-px="only-dock"] .h-dock, html[data-px="only-crumb"] .h-crumb, html[data-px="only-crumb"] .h-maphint { visibility: visible; }
+html[data-px="only-dot"]::after { content: ""; position: fixed; left: 8px; bottom: 8px; width: 24px; height: 24px; border-radius: 50%; background: #17ff93; z-index: 99998; pointer-events: none; }
+html[data-px="hudnav"] .h-labels, html[data-px="hudnav"] .h-dock, html[data-px="hudnav"] .h-crumb, html[data-px="hudnav"] .h-maphint { visibility: hidden; }
+/* Toda la interfaz como una única capa compuesta */
+html[data-px="onelayer"] #app { transform: translateZ(0); will-change: transform; }
+html[data-px="onelayer"] .h-label { will-change: auto; }
