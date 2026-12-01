@@ -25,7 +25,7 @@ const ok = (c, m) => { if (!c) fails.push(m); console.log(c ? 'ok  ' : 'FAIL', m
   // desliza el mapa varias veces durante la grabación (con gesto táctil real: pointerType touch)
   const cdp = await p.context().newCDPSession(p);
   for (let k = 0; k < 6; k++) {
-    const x = w / 2, y0 = h * 0.6, y1 = h * 0.3;
+    const x = w / 2, y0 = h * 0.3, y1 = h * 0.6; // hacia abajo: el camino agarrado se acerca (avanza)
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0 }] });
     for (let i = 1; i <= 10; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 + ((y1 - y0) * i) / 10 }] }); await p.waitForTimeout(20); }
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
