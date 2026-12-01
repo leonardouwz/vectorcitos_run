@@ -366,3 +366,9 @@ html[data-glass="off"] { --glass: rgb(10 13 40 / .9); --glass-strong: rgb(8 11 3
 .r-rec { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; margin: 0; color: var(--text-3); font: 600 .8rem var(--sans); } .r-rec .gl { width: 14px; height: 14px; color: var(--gold); } .r-rec b { color: var(--text-2); }
 /* Experimento del diagnóstico: oculta toda la interfaz HTML para medir cuánto cuesta frente al 3D */
 html[data-noui="1"] #app { visibility: hidden; }
+/* Medición por eliminación del diagnóstico: cada caso oculta una parte (visibility conserva el diseño, solo quita el dibujo) */
+html[data-px="noui"] #app { visibility: hidden; }
+html[data-px="hud"] .h-hud, html[data-px="nav"] .h-nav, html[data-px="labels"] .h-labels, html[data-px="dock"] .h-dock { visibility: hidden; }
+html[data-px="crumb"] .h-crumb, html[data-px="crumb"] .h-maphint { visibility: hidden; }
+html[data-px="shadow"] *, html[data-px="shadow"] *::before, html[data-px="shadow"] *::after { box-shadow: none !important; text-shadow: none !important; filter: none !important; }
+html[data-px="anim"] *, html[data-px="anim"] *::before, html[data-px="anim"] *::after { animation: none !important; transition: none !important; }

@@ -1,0 +1,30 @@
+// Medición por eliminación del diagnóstico: pulsa «Medir todo» en el mapa y revisa la tabla. Uso: node scripts/e2e-bisect.cjs <nombre> <ancho> <alto>
+const { chromium } = require('playwright');
+const [n, w, h] = [process.argv[2] || 'b', +process.argv[3] || 1262, +process.argv[4] || 753];
+const fails = [];
+const ok = (c, m) => { if (!c) fails.push(m); console.log(c ? 'ok  ' : 'FAIL', m); };
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
+  const p = await (await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, locale: 'es-ES' })).newPage();
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(e.message));
+  await p.route('**/api/**', (r) => r.fulfill({ json: {} }));
+  await p.goto('http://localhost:5198/#perf'); await p.waitForTimeout(800);
+  await p.click('#play'); await p.fill('#name', 'Ana'); await p.press('#name', 'Enter'); await p.waitForTimeout(300);
+  await p.click('#ok'); await p.waitForTimeout(400);
+  await p.reload(); await p.waitForTimeout(500);
+  await p.click('#play');
+  await p.waitForFunction(() => window.__vr && window.__vr.kind() === 'cities', null, { timeout: 120000 });
+  await p.waitForFunction(() => !window.__vr.moving(), null, { timeout: 120000 });
+  await p.click('#perf-auto');
+  await p.waitForFunction(() => !document.querySelector('#perf-auto').disabled && document.querySelector('#perf-out').textContent.includes('Medición por eliminación'), null, { timeout: 150000 });
+  const out = await p.textContent('#perf-out');
+  console.log('\n' + out + '\n');
+  ok((out.match(/FPS \(/g) || []).length === 12, 'la tabla trae los 12 casos');
+  ok(out.includes('HTML oculto') && out.includes('3D parado'), 'incluye HTML oculto y 3D parado');
+  ok((await p.evaluate(() => document.documentElement.dataset.px)) === '', 'al terminar todo vuelve a la normalidad');
+  ok(await p.evaluate(() => !!document.querySelector('.h-hud') && getComputedStyle(document.querySelector('.h-hud')).visibility === 'visible'), 'la interfaz vuelve a verse');
+  ok(errs.length === 0, 'sin errores de consola ' + JSON.stringify(errs));
+  await b.close();
+  console.log(fails.length ? 'FALLÓ' : 'TODO BIEN');
+})();
