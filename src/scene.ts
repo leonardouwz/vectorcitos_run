@@ -135,7 +135,7 @@ export function createScene(canvas: HTMLCanvasElement) {
 
     const run = reduce ? 0 : speed * dt;
     travelled += run;
-    if (mode === "atlas") { world.follow(camera.position.z); followed = true; } else if (followed) { world.follow(null); followed = false; }
+    if (mode === "atlas") { world.follow(camera.position.z, atlas.kind === "cities" ? 2.2 : 1.3); followed = true; } else if (followed) { world.follow(null); followed = false; }
     world.update(dt, mode === "atlas" ? 0 : run, time, speed, mode === "play");
     if (mode === "atlas" && atlas.heroMoving()) hop = Math.max(hop, 0.7); // camina a saltitos hacia el nivel elegido
     hero.update({ dt, time, T: travelled, speed, jump, hop, boost, sad, celebrate, shake, flash, reduce, x: mode === "atlas" ? atlas.heroPos.x : undefined });

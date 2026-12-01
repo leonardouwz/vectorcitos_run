@@ -146,7 +146,7 @@ ${colorspace}
   const towerGroup = new THREE.Group();
   towerGroup.add(towers, strips, caps);
   root.add(towerGroup);
-  let towerH = 1;
+  let towerH = 1, towerSpread = 1;
 
   // ---- Montañas nevadas (intermedio)
   const NM = Math.round((low ? 10 : 16) * k);
@@ -249,8 +249,9 @@ ${colorspace}
      * la ciudad, las montañas, las islas y las teclas se quedan quietas en su sitio y, al pasar de largo, reaparecen más adelante (siempre dentro de la niebla).
      * Con `null` vuelve todo al modo normal.
      */
-    follow(z: number | null) {
+    follow(z: number | null, spread = 1) {
       const cz = z ?? 0;
+      towerSpread = z === null ? 1 : spread; // en el mapa los edificios se separan del camino para no tapar las ciudades
       backdrop.forEach((o, i) => { o.position.z = backZ[i] + cz; });
       // el suelo acompaña a la cámara a saltos del tamaño de su celda: así sus líneas y olas quedan quietas en el mapa
       sea.position.z = Math.round(cz / (180 / SEG)) * (180 / SEG);
@@ -285,7 +286,7 @@ ${colorspace}
         towerData.forEach((d) => { d.z += run; if (d.z > 10) d.z -= NT * TSTEP; });
         towerData.forEach((d, i) => {
           const h = d.h * towerH;
-          const x = d.side * d.x;
+          const x = d.side * d.x * towerSpread;
           m4.compose(v3.set(x, h / 2, d.z), q.identity(), s3.set(d.w, h, d.w));
           towers.setMatrixAt(i, m4);
           // franja de neón en la esquina que mira a la pista y luz en la azotea
