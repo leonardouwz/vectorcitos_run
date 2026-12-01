@@ -137,7 +137,7 @@ function mountMap(shell: HTMLElement) {
       <div class="h-best"><span>${tr("best")}</span>${b ? `${stars3(b.stars)}<b>${b.wpm} ${tr("wpm")}</b>` : `<b>${tr("none")}</b>`}</div>
       <div class="h-record" id="h-rec" hidden></div>
       <button class="h-cta" id="h-wingo" data-autofocus>${gl("play")} ${tr("play")}</button></div>`;
-    void showRecord(l);
+    void showRecord(l); measure = true;
     win.hidden = false; win.classList.remove("in"); void win.offsetWidth; win.classList.add("in");
     win.querySelector("#h-winx")!.addEventListener("click", () => { sfx.click(); closeWin(); });
     win.querySelector("#h-wingo")!.addEventListener("click", () => { sfx.click(); ui.play(l); });
@@ -227,22 +227,35 @@ function mountMap(shell: HTMLElement) {
   labels.addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>(".h-label"); if (b) { const i = +b.dataset.i!; atlas.focus(i); enterWorld(WORLD_ORDER[i]); } });
 
   // ----- Etiquetas y ventana pegadas a su lugar en el mapa (se recolocan cada cuadro)
+  // Solo se escribe en el DOM lo que cambió (escribir lo mismo en cada cuadro obliga al navegador a recalcular estilos),
+  // y el tamaño de la tarjeta se mide una vez al abrirla, no en cada cuadro (leer medidas tras escribir estilos fuerza un recálculo de diseño).
+  const written = new WeakMap<HTMLElement, Record<string, string>>();
+  const put = (el: HTMLElement, prop: string, v: string, custom = false) => {
+    const m = written.get(el) ?? {}; if (m[prop] === v) return;
+    m[prop] = v; written.set(el, m);
+    if (custom) el.style.setProperty(prop, v); else (el.style as unknown as Record<string, string>)[prop] = v;
+  };
+  const r1 = (n: number) => Math.round(n * 2) / 2; // medio píxel basta
+  let cardW = 300, cardH = 220, measure = true;
   const place = () => {
     raf = requestAnimationFrame(place);
+    const t0 = performance.now();
     if (atlas.kind === "cities") cityEls.forEach((el, i) => { // las ciudades lejos del foco se ven más pequeñas y tenues
-      const p = atlas.project(i, 6.4), far = Math.abs(i - atlas.focusValue);
-      el.style.opacity = p.on && far < 1.7 ? String(Math.max(0.4, 1 - far * 0.4)) : "0"; el.style.pointerEvents = p.on && far < 1.7 ? "" : "none";
-      el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%) scale(${Math.max(0.7, 1 - far * 0.16)})`;
+      const p = atlas.project(i, 6.4), far = Math.abs(i - atlas.focusValue), vis = p.on && far < 1.7;
+      put(el, "opacity", vis ? String(Math.round(Math.max(0.4, 1 - far * 0.4) * 100) / 100) : "0"); put(el, "pointerEvents", vis ? "" : "none");
+      put(el, "transform", `translate(${r1(p.x)}px, ${r1(p.y)}px) translate(-50%, -100%) scale(${Math.round(Math.max(0.7, 1 - far * 0.16) * 100) / 100})`);
     });
     if (!win.hidden && selLevel) {
       const i = levelIndexOf(selLevel), p = atlas.project(i, 3.3), card = win.firstElementChild as HTMLElement;
-      const ww = card.offsetWidth || 300, hh = card.offsetHeight || 220, m = 12, topSafe = 64;
+      if (measure) { cardW = card.offsetWidth || 300; cardH = card.offsetHeight || 220; measure = false; }
+      const ww = cardW, hh = cardH, m = 12, topSafe = 64;
       const x = Math.max(ww / 2 + m, Math.min(innerWidth - ww / 2 - m, p.x)), y = Math.max(hh + topSafe, Math.min(innerHeight - 130, p.y));
       const tilt = Math.max(-1, Math.min(1, (p.x - innerWidth / 2) / (innerWidth / 2)));
-      win.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
-      card.style.transform = `translateX(-50%) perspective(900px) rotateY(${-tilt * 14}deg) rotateX(4deg)`;
-      win.style.setProperty("--tail", `${Math.max(-ww / 2 + 24, Math.min(ww / 2 - 24, p.x - x))}px`);
+      put(win, "transform", `translate(${r1(x)}px, ${r1(y)}px) translate(-50%, -100%)`);
+      put(card, "transform", `translateX(-50%) perspective(900px) rotateY(${Math.round(-tilt * 14 * 10) / 10}deg) rotateX(4deg)`);
+      put(win, "--tail", `${Math.round(Math.max(-ww / 2 + 24, Math.min(ww / 2 - 24, p.x - x)))}px`, true);
     }
+    perf.mark("html", performance.now() - t0);
   };
   raf = requestAnimationFrame(place);
 

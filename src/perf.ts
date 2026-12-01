@@ -21,7 +21,12 @@ interface Probe { gpu: string; draw: () => { pr: number; calls: number; tris: nu
 let probe: Probe | null = null;
 export const bind = (p: Probe) => { probe = p; };
 /** Experimentos para medir en el aparato: resolución fija (null = automática) y tope de FPS (0 = sin tope). */
-export const exp = { res: null as number | null, cap: 0 };
+export const exp = { res: null as number | null, cap: 0, noUi: false, noRender: false };
+/** Tiempo medio por cuadro de cada parte (ms) durante la grabación: actualizar, dibujar (enviar), etiquetas HTML y GPU. */
+const marks: Record<string, { sum: number; n: number }> = {};
+export const recording = () => !!rec;
+export function mark(name: string, ms: number) { if (!rec) return; const m = (marks[name] ??= { sum: 0, n: 0 }); m.sum += ms; m.n++; }
+const avg = (name: string) => (marks[name] && marks[name].n ? `${(marks[name].sum / marks[name].n).toFixed(1)} ms` : "n/d");
 
 const live: number[] = [];           // últimos 120 cuadros
 let rec: { all: number[]; drag: number[]; until: number; done: (r: string) => void } | null = null;
@@ -48,7 +53,8 @@ export function report(all: number[], drag: number[]) {
     `Navegador: ${navigator.userAgent}`,
     `GPU: ${probe?.gpu || "(no disponible)"} · núcleos ${navigator.hardwareConcurrency ?? "?"} · memoria ${n.deviceMemory ?? "?"} GB`,
     `Calidad elegida: ${getQuality()} → suavizado ${prof.aa ? "sí" : "no"} · resolución tope ${prof.maxPR} · menos objetos ${prof.lite ? "sí" : "no"} · brillo ${probe?.bloom() ? "ENCENDIDO" : "apagado"} · cristal ${glassIsOn() ? "sí" : "no"}`,
-    `Experimento: resolución ${exp.res ?? "automática"} · tope de FPS ${exp.cap || "sin tope"}`,
+    `Experimento: resolución ${exp.res ?? "automática"} · tope de FPS ${exp.cap || "sin tope"} · HTML ${exp.noUi ? "OCULTO" : "visible"} · dibujo 3D ${exp.noRender ? "DETENIDO" : "activo"}`,
+    `Tiempo medio por cuadro → actualizar escena ${avg("update")} · enviar dibujo (3D) ${avg("render")} · etiquetas HTML ${avg("html")} · GPU ${avg("gpu")}`,
     d ? `Resolución actual ${d.pr} · llamadas de dibujo ${d.calls} · triángulos ${d.tris} · geometrías ${d.geos} · texturas ${d.tex}` : "",
     `Grabación completa: ${fmt(summarize(all))}`,
     `Mientras deslizabas el mapa: ${drag.length ? fmt(summarize(drag)) : "(no deslizaste el mapa durante la grabación)"}`,
@@ -66,20 +72,27 @@ export function showOverlay() {
   try { sessionStorage.setItem(KEY, "1"); } catch { /* sin almacenamiento */ }
   box = document.createElement("div");
   box.className = "perf-box";
-  box.innerHTML = `<div class="perf-line" id="perf-line">…</div><div class="perf-row"><button id="perf-rec" type="button">● Grabar 10 s</button><button id="perf-glass" type="button"></button><button id="perf-res" type="button"></button><button id="perf-cap" type="button"></button><button id="perf-x" type="button" aria-label="Cerrar">✕</button></div><pre class="perf-out" id="perf-out" hidden></pre><button id="perf-copy" type="button" hidden>Copiar informe</button>`;
+  box.innerHTML = `<div class="perf-line" id="perf-line">…</div><div class="perf-row"><button id="perf-rec" type="button">● Grabar 10 s</button><button id="perf-glass" type="button"></button><button id="perf-res" type="button"></button><button id="perf-cap" type="button"></button><button id="perf-ui" type="button"></button><button id="perf-3d" type="button"></button><button id="perf-x" type="button" aria-label="Cerrar">✕</button></div><pre class="perf-out" id="perf-out" hidden></pre><button id="perf-copy" type="button" hidden>Copiar informe</button>`;
   document.body.appendChild(box);
   const $ = <T extends HTMLElement>(id: string) => box!.querySelector<T>(`#${id}`)!;
   const glassLabel = () => { $("perf-glass").textContent = `Cristal: ${glassIsOn() ? "sí" : "no"}`; };
   glassLabel();
   $("perf-glass").addEventListener("click", () => { setGlass(glassIsOn() ? "off" : "on"); glassLabel(); });
   const RES = [null, 0.75, 1] as const;
-  const expLabels = () => { $("perf-res").textContent = `Res: ${exp.res ?? "auto"}`; $("perf-cap").textContent = `Tope 30: ${exp.cap ? "sí" : "no"}`; };
+  const expLabels = () => {
+    $("perf-res").textContent = `Res: ${exp.res ?? "auto"}`; $("perf-cap").textContent = `Tope 30: ${exp.cap ? "sí" : "no"}`;
+    $("perf-ui").textContent = `HTML: ${exp.noUi ? "oculto" : "sí"}`; $("perf-3d").textContent = `3D: ${exp.noRender ? "parado" : "sí"}`;
+    document.documentElement.dataset.noui = exp.noUi ? "1" : "";
+  };
   expLabels();
   $("perf-res").addEventListener("click", () => { exp.res = RES[(RES.indexOf(exp.res as never) + 1) % RES.length]; expLabels(); });
   $("perf-cap").addEventListener("click", () => { exp.cap = exp.cap ? 0 : 30; expLabels(); });
+  $("perf-ui").addEventListener("click", () => { exp.noUi = !exp.noUi; expLabels(); });
+  $("perf-3d").addEventListener("click", () => { exp.noRender = !exp.noRender; expLabels(); });
   $("perf-x").addEventListener("click", hideOverlay);
   $("perf-rec").addEventListener("click", () => {
     if (rec) return;
+    for (const k of Object.keys(marks)) delete marks[k];
     $("perf-out").hidden = true; $<HTMLButtonElement>("perf-copy").hidden = true;
     const btn = $("perf-rec");
     rec = { all: [], drag: [], until: performance.now() + 10000, done: (r) => {
@@ -103,7 +116,7 @@ export function showOverlay() {
 let lastReport = "";
 export function hideOverlay() {
   try { sessionStorage.removeItem(KEY); } catch { /* sin almacenamiento */ }
-  clearInterval(timer); box?.remove(); box = null; rec = null; exp.res = null; exp.cap = 0;
+  clearInterval(timer); box?.remove(); box = null; rec = null; exp.res = null; exp.cap = 0; exp.noUi = false; exp.noRender = false; document.documentElement.dataset.noui = "";
 }
 // Se abre solo con #perf en la dirección o si ya estaba abierto en esta pestaña.
 try { if (location.hash.includes("perf") || sessionStorage.getItem(KEY)) addEventListener("DOMContentLoaded", showOverlay); } catch { /* sin almacenamiento */ }

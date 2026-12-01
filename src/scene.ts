@@ -110,8 +110,21 @@ export function createScene(canvas: HTMLCanvasElement) {
   const lookAhead = (c: THREE.Camera) => c.getWorldDirection(new THREE.Vector3()).multiplyScalar(12).add(c.position);
 
   const clock = new THREE.Clock();
+  // Tiempo de GPU por cuadro (extensión de consulta de tiempos; muchos móviles no la ofrecen y entonces el informe dice n/d)
+  const gl2 = renderer.getContext() as WebGL2RenderingContext;
+  const tq = typeof gl2.createQuery === "function" ? (gl2.getExtension("EXT_disjoint_timer_query_webgl2") as { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null) : null;
+  const gpuQs: WebGLQuery[] = [];
+  const gpuPoll = () => {
+    while (tq && gpuQs.length) {
+      const q = gpuQs[0];
+      if (!gl2.getQueryParameter(q, gl2.QUERY_RESULT_AVAILABLE)) break;
+      if (!gl2.getParameter(tq.GPU_DISJOINT_EXT)) perf.mark("gpu", Number(gl2.getQueryParameter(q, gl2.QUERY_RESULT)) / 1e6);
+      gl2.deleteQuery(q); gpuQs.shift();
+    }
+  };
   let lastFrameT = 0;
   const tick = () => {
+    const tA = performance.now();
     if (perf.exp.cap) { // experimento del diagnóstico: tope de FPS (se salta el cuadro y el tiempo se acumula en el siguiente)
       const now = performance.now();
       if (now - lastFrameT < 1000 / perf.exp.cap - 3) { requestAnimationFrame(tick); return; }
@@ -196,7 +209,16 @@ export function createScene(canvas: HTMLCanvasElement) {
       camera.rotation.z += (Math.random() - 0.5) * m * 0.06;
     }
     renderer.info.reset();
-    if (composer) composer.render(); else renderer.render(scene, camera);
+    const tR = performance.now();
+    perf.mark("update", tR - tA);
+    if (!perf.exp.noRender) {
+      const q = tq && perf.recording() && gpuQs.length < 8 ? gl2.createQuery() : null;
+      if (q && tq) gl2.beginQuery(tq.TIME_ELAPSED_EXT, q);
+      if (composer) composer.render(); else renderer.render(scene, camera);
+      if (q && tq) { gl2.endQuery(tq.TIME_ELAPSED_EXT); gpuQs.push(q); }
+    }
+    perf.mark("render", performance.now() - tR);
+    gpuPoll();
     requestAnimationFrame(tick);
   };
   tick();
