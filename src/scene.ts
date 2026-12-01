@@ -87,11 +87,18 @@ export function createScene(canvas: HTMLCanvasElement) {
   // Resolución adaptable: si el equipo no da la talla, baja la nitidez poco a poco (y la sube si sobra).
   const maxPR = Math.min(devicePixelRatio, prof.maxPR);
   let pr = maxPR, frames = 0, acc = 0, slow = 0, lastDir = 0, flips = 0; // flips: veces que cambió de sentido (subir/bajar)
+  let lastStep: { from: number; avgBefore: number } | null = null, drsLocked = false; // bucle de control: se verifica el efecto de cada bajada
   const adapt = (dt: number) => {
     acc += dt;
     if (++frames < 90 && acc < 2) return; // cada 90 cuadros o cada 2 segundos, lo que llegue primero (así un equipo muy lento también reacciona rápido)
     const avg = acc / frames; frames = 0; acc = 0;
     if (perf.exp.res !== null) { if (pr !== perf.exp.res) { pr = perf.exp.res; renderer.setPixelRatio(pr); resize(); } return; } // experimento del diagnóstico: resolución fija
+    // ¿Sirvió la última bajada? Si el tiempo por cuadro no mejoró al menos un 8 %, el cuello de botella no son los píxeles (p. ej. la composición
+    // de la interfaz sobre el lienzo): se deshace para no perder nitidez a cambio de nada y se deja de bajar.
+    if (lastStep) {
+      const step = lastStep; lastStep = null;
+      if (pr < step.from && avg > step.avgBefore * 0.92) { pr = step.from; renderer.setPixelRatio(pr); resize(); drsLocked = true; return; }
+    }
     // Calidad automática en un equipo lento: ya sin bajar más la resolución, se apaga el brillo de neón (lo más caro)
     slow = prof.auto && composer && pr <= 1 && avg > 0.045 ? slow + 1 : 0;
     if (slow >= 2 && composer) { composer = null; bloom = null; resize(); }
@@ -100,7 +107,8 @@ export function createScene(canvas: HTMLCanvasElement) {
     let next = avg > 0.026 ? Math.max(prof.minPR, pr - 0.25) : avg < 0.0175 ? Math.min(maxPR, pr + 0.25) : pr;
     const dir = Math.sign(next - pr);
     if (dir > 0 && flips >= 3) next = pr;
-    if (next !== pr) { if (lastDir && dir !== lastDir) flips++; lastDir = dir; pr = next; renderer.setPixelRatio(pr); resize(); }
+    if (dir < 0 && drsLocked) next = pr;
+    if (next !== pr) { if (lastDir && dir !== lastDir) flips++; lastDir = dir; if (dir < 0) lastStep = { from: pr, avgBefore: avg }; pr = next; renderer.setPixelRatio(pr); resize(); }
   };
 
   const gpuInfo = (() => { try { const gl = renderer.getContext(), x = gl.getExtension("WEBGL_debug_renderer_info"); return x ? String(gl.getParameter(x.UNMASKED_RENDERER_WEBGL)) : ""; } catch { return ""; } })();

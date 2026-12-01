@@ -20,7 +20,7 @@ const ok = (c, m) => { if (!c) fails.push(m); console.log(c ? 'ok  ' : 'FAIL', m
   await p.waitForFunction(() => !document.querySelector('#perf-auto').disabled && document.querySelector('#perf-out').textContent.includes('Medición por eliminación'), null, { timeout: 150000 });
   const out = await p.textContent('#perf-out');
   console.log('\n' + out + '\n');
-  ok((out.match(/FPS \(/g) || []).length === 12, 'la tabla trae los 12 casos');
+  ok((out.match(/FPS \(/g) || []).length === 14, 'la tabla trae los 14 casos');
   ok(out.includes('HTML oculto') && out.includes('3D parado'), 'incluye HTML oculto y 3D parado');
   ok((await p.evaluate(() => document.documentElement.dataset.px)) === '', 'al terminar todo vuelve a la normalidad');
   ok(await p.evaluate(() => !!document.querySelector('.h-hud') && getComputedStyle(document.querySelector('.h-hud')).visibility === 'visible'), 'la interfaz vuelve a verse');

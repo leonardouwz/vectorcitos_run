@@ -372,3 +372,10 @@ html[data-px="hud"] .h-hud, html[data-px="nav"] .h-nav, html[data-px="labels"] .
 html[data-px="crumb"] .h-crumb, html[data-px="crumb"] .h-maphint { visibility: hidden; }
 html[data-px="shadow"] *, html[data-px="shadow"] *::before, html[data-px="shadow"] *::after { box-shadow: none !important; text-shadow: none !important; filter: none !important; }
 html[data-px="anim"] *, html[data-px="anim"] *::before, html[data-px="anim"] *::after { animation: none !important; transition: none !important; }
+/* En el mapa no hay nada que desplazar: un contenedor a pantalla completa con overflow:auto sería una capa más que mezclar sobre el lienzo en cada cuadro */
+#app.map { overflow: hidden; }
+/* Las etiquetas se mueven cada cuadro: se aíslan para que su pintura no afecte a nada más */
+.h-label { contain: layout paint style; will-change: transform; }
+/* Casos de la medición por eliminación (solo con el diagnóstico) */
+html[data-px="scroll"] #app { overflow: hidden !important; }
+html[data-px="bare"] .h-hud, html[data-px="bare"] .h-nav, html[data-px="bare"] .h-labels, html[data-px="bare"] .h-dock, html[data-px="bare"] .h-crumb, html[data-px="bare"] .h-maphint { visibility: hidden; }

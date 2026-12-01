@@ -74,7 +74,7 @@ export function showOverlay() {
   try { sessionStorage.setItem(KEY, "1"); } catch { /* sin almacenamiento */ }
   box = document.createElement("div");
   box.className = "perf-box";
-  box.innerHTML = `<div class="perf-line" id="perf-line">…</div><div class="perf-row"><button id="perf-rec" type="button">● Grabar 10 s</button><button id="perf-glass" type="button"></button><button id="perf-res" type="button"></button><button id="perf-cap" type="button"></button><button id="perf-ui" type="button"></button><button id="perf-3d" type="button"></button><button id="perf-auto" type="button">⚙ Medir todo (45 s)</button><button id="perf-x" type="button" aria-label="Cerrar">✕</button></div><pre class="perf-out" id="perf-out" hidden></pre><button id="perf-copy" type="button" hidden>Copiar informe</button>`;
+  box.innerHTML = `<div class="perf-line" id="perf-line">…</div><div class="perf-row"><button id="perf-rec" type="button">● Grabar 10 s</button><button id="perf-glass" type="button"></button><button id="perf-res" type="button"></button><button id="perf-cap" type="button"></button><button id="perf-ui" type="button"></button><button id="perf-3d" type="button"></button><button id="perf-auto" type="button">⚙ Medir todo (55 s)</button><button id="perf-x" type="button" aria-label="Cerrar">✕</button></div><pre class="perf-out" id="perf-out" hidden></pre><button id="perf-copy" type="button" hidden>Copiar informe</button>`;
   document.body.appendChild(box);
   const $ = <T extends HTMLElement>(id: string) => box!.querySelector<T>(`#${id}`)!;
   const glassLabel = () => { $("perf-glass").textContent = `Cristal: ${glassIsOn() ? "sí" : "no"}`; };
@@ -96,7 +96,7 @@ export function showOverlay() {
     if (btn.disabled || rec) return;
     btn.disabled = true; $("perf-out").hidden = false; $<HTMLButtonElement>("perf-copy").hidden = true;
     try { lastReport = await autoBisect((txt) => { $("perf-out").textContent = txt; btn.textContent = "⚙ Midiendo… (no toques nada)"; }); }
-    finally { btn.disabled = false; btn.textContent = "⚙ Medir todo (45 s)"; expLabels(); glassLabel(); }
+    finally { btn.disabled = false; btn.textContent = "⚙ Medir todo (55 s)"; expLabels(); glassLabel(); }
     $("perf-out").textContent = lastReport; $<HTMLButtonElement>("perf-copy").hidden = false; $<HTMLButtonElement>("perf-copy").textContent = "Copiar informe";
   });
   $("perf-x").addEventListener("click", hideOverlay);
@@ -135,7 +135,7 @@ async function autoBisect(progress: (txt: string) => void): Promise<string> {
   const cases: { name: string; px: string; render?: boolean; glass?: Glass }[] = [
     { name: "base", px: "" }, { name: "HTML oculto", px: "noui" }, { name: "sin HUD (arriba)", px: "hud" }, { name: "sin barra de navegación", px: "nav" },
     { name: "sin etiquetas del mapa", px: "labels" }, { name: "sin recuadro Continuar", px: "dock" }, { name: "sin ruta ni ayuda", px: "crumb" },
-    { name: "sin sombras ni filtros", px: "shadow" }, { name: "sin animaciones", px: "anim" }, { name: glassIsOn() ? "sin cristal" : "con cristal", px: "", glass: glassIsOn() ? "off" : "on" },
+    { name: "sin sombras ni filtros", px: "shadow" }, { name: "sin animaciones", px: "anim" }, { name: "sin contenedor con scroll", px: "scroll" }, { name: "interfaz mínima (todo oculto salvo el contenedor)", px: "bare" }, { name: glassIsOn() ? "sin cristal" : "con cristal", px: "", glass: glassIsOn() ? "off" : "on" },
     { name: "3D parado (solo HTML)", px: "", render: false }, { name: "base (otra vez)", px: "" },
   ];
   const rows: { name: string; s: Summary }[] = [];
