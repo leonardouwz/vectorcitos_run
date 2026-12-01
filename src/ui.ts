@@ -15,6 +15,7 @@ import { fetchBoard, forget, idOf, submit, type Place } from "./online";
 import { t, type Key } from "./i18n";
 import { channel, versionText } from "./version";
 import { store } from "./store";
+import { levelMarks } from "./account";
 import { music, setMusicOn, setMuted, sfx, unlockAudio } from "./audio";
 import type { createScene } from "./scene";
 
@@ -239,6 +240,7 @@ interface RunCfg {
   next: () => string | undefined; // siguiente frase; undefined = no hay más
   total?: number; // cuántas frases tendrá (para la barra y el contador)
   limit?: number; // segundos de cuenta atrás (contrarreloj)
+  levelId?: number; // nivel normal: muestra su mejor marca global durante la partida
   finish: (rounds: Round[]) => void;
   back: () => void;
 }
@@ -259,6 +261,7 @@ function run(cfg: RunCfg) {
       <div class="phrase idle r-phrase" id="phrase"><div id="text"></div><span class="tap" id="tap">${tr(device.touch ? "tapHintTouch" : "tapHint")}</span><span class="cd" id="cd" aria-live="assertive"></span></div>
       <div class="meter r-meter" aria-hidden="true"><i id="meter"></i></div>
       <p class="hint r-count" id="count"></p>
+      <p class="r-rec" id="rec" hidden></p>
       <div id="kbdbox">${store.help && physicalKeys() ? keyboardHtml(store.lang) : ""}</div>
       <input id="in" class="ghost-input" aria-label="${tr("typeHint")}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="done" />
       <div class="rotate" aria-hidden="true">${ic("phone")} ${tr("rotate")}</div>
@@ -287,6 +290,12 @@ function run(cfg: RunCfg) {
       highlightKey(kbdbox, cur.current, store.lang);
     };
     load(cfg.next()!);
+    if (cfg.levelId !== undefined) void levelMarks(cfg.levelId).then((m) => {
+      const el = r.querySelector<HTMLElement>("#rec");
+      if (!el || !m.length) return;
+      el.innerHTML = `${gl("trophy")}<span>${tr("globalBest")}</span><b>@${esc(m[0].h)} · ${m[0].w} ${tr("wpmShort")} · ${m[0].a}%</b>`;
+      el.hidden = false;
+    });
 
     const label = () => cfg.total
       ? `${tr("phrases")}: ${Math.min(rounds.length, cfg.total)}/${cfg.total} · ${tr("written")}: ${cur.pos}/${cur.chars.length}`
@@ -416,7 +425,7 @@ export function play(l: Level, vs?: Challenge) {
   const texts = levelTexts(l, store.lang);
   let i = 0;
   run({
-    diff: l.diff, title: `${lvlName(l)} · ${tr(l.diff)}`, total: texts.length, next: () => texts[i++],
+    diff: l.diff, title: `${lvlName(l)} · ${tr(l.diff)}`, total: texts.length, next: () => texts[i++], levelId: l.id,
     finish: (rounds) => {
       const secs = rounds.reduce((n, x) => n + x.seconds, 0);
       results({ kind: "level", level: l, title: lvlName(l), sum: summarize(rounds, secs), secs, retry: () => play(l, vs), vs });
