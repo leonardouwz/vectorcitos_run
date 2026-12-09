@@ -13,13 +13,16 @@ import { isAdmin } from "./remote";
 import { disablePush, enablePush, pushState, type PushState } from "./push";
 import { setMusicOn, setMuted, sfx, unlockAudio, music } from "./audio";
 import type { Key } from "./i18n";
-import { store } from "./store";
+import { forSale, store } from "./store";
+import { activeSeason, seasonById, seasonEnd, seasonMonth } from "./seasons";
 import { entries, versionText } from "./version";
 import * as account from "./account";
 import * as perf from "./perf";
 import { openCommunity } from "./community";
 import { QUALITIES, getQuality, setQuality, type Quality } from "./quality";
 import * as ui from "./ui";
+import { awardTrophies, trophyCtx } from "./awards";
+import { visibleTrophies, type Trophy } from "./trophies";
 
 export type HubTab = "play" | "daily" | "shop" | "progress" | "more";
 // ui.ts y este archivo se importan entre sí: por eso se usan a través de funciones y no se desestructura al cargar
@@ -136,11 +139,13 @@ function mountMap(shell: HTMLElement) {
       <blockquote class="h-quote">${esc(l.text[store.lang])}</blockquote>
       <div class="h-best"><span>${tr("best")}</span>${b ? `${stars3(b.stars)}<b>${b.wpm} ${tr("wpm")}</b>` : `<b>${tr("none")}</b>`}</div>
       <div class="h-record" id="h-rec" hidden></div>
-      <button class="h-cta" id="h-wingo" data-autofocus>${gl("play")} ${tr("play")}</button></div>`;
+      <div class="h-winbtns"><button class="h-cta" id="h-wingo" data-autofocus>${gl("play")} ${tr("play")}</button>
+      <button class="h-btn h-surv${store.survived(l.id) ? " done" : ""}" id="h-winsurv" ${b ? "" : `aria-disabled="true"`} title="${b ? tr("survivalHint") : tr("survivalLocked")}">${ic(store.survived(l.id) ? "heart" : b ? "heart" : "heartbroken")}<span>${tr("survival")}</span>${store.survived(l.id) ? gl("check") : ""}</button></div></div>`;
     void showRecord(l); measure = true;
     win.hidden = false; win.classList.remove("in"); void win.offsetWidth; win.classList.add("in");
     win.querySelector("#h-winx")!.addEventListener("click", () => { sfx.click(); closeWin(); });
     win.querySelector("#h-wingo")!.addEventListener("click", () => { sfx.click(); ui.play(l); });
+    win.querySelector("#h-winsurv")!.addEventListener("click", () => { if (!b) { sfx.error(); ui.toast(tr("survivalLocked")); return; } sfx.click(); ui.play(l, undefined, true); });
     win.querySelector<HTMLElement>("#h-wingo")!.focus({ preventScroll: true });
     hint.classList.add("gone");
   }
@@ -262,7 +267,7 @@ function mountMap(shell: HTMLElement) {
   w.mode("atlas");
   renderDock();
   if (mapWorld) enterWorld(mapWorld); else showCities();
-  (window as unknown as { __vr: unknown }).__vr = { project: (i: number, dy?: number) => atlas.project(i, dy), kind: () => atlas.kind, focus: () => atlas.focusIndex, stats: () => ui.getWorld().stats(), now: () => ui.getWorld().now(), play: (i = 0) => ui.play(LEVELS[i]), vis: () => atlas.visibleNodes, count: () => atlas.count, world: () => mapWorld, moving: () => atlas.moving || atlas.heroMoving() };
+  (window as unknown as { __vr: unknown }).__vr = { project: (i: number, dy?: number) => atlas.project(i, dy), kind: () => atlas.kind, focus: () => atlas.focusIndex, stats: () => ui.getWorld().stats(), now: () => ui.getWorld().now(), play: (i = 0, surv = false) => ui.play(LEVELS[i], undefined, surv), vis: () => atlas.visibleNodes, count: () => atlas.count, world: () => mapWorld, moving: () => atlas.moving || atlas.heroMoving() };
 
   mapStop = () => {
     cancelAnimationFrame(raf); canvas.style.cursor = "";
@@ -330,15 +335,18 @@ export function swatch(i: (typeof ITEMS)[number]) {
   return f === "pearl" ? `<i class="swatch pearl"></i>` : f === "metal" ? `<i class="swatch chrome"></i>` : f === "dark" ? `<i class="swatch dark"></i>` : f === "dev" ? `<i class="swatch dev"></i>` : f === "cycle" ? `<i class="swatch cycle"></i>` : `<i class="swatch" style="background:hsl(${(SWATCH_BASE + (i.hue ?? 0) + 360) % 360} 90% 55%)"></i>`;
 }
 
+const fmtS = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
+const lockText = (i: (typeof ITEMS)[number]) => (i.reward ? tr("rewardOnly") : i.season ? fmtS(tr("seasonBack"), { m: seasonMonth(seasonById(i.season), store.lang) }) : "");
+
 function shopView(): { html: string; mount: (r: HTMLElement) => void } {
   const current = () => { const worn = store.worn; return { worn, sel: ITEMS.find((i) => i.id === preview && i.slot === shopTab) ?? ITEMS.find((i) => i.id === worn[shopTab]) ?? null }; };
   const cardsHtml = () => {
     const { worn, sel } = current();
     return ITEMS.filter((i) => i.slot === shopTab && (!i.admin || isAdmin())).sort((a, b) => a.price - b.price).map((i) => {
-      const has = store.owns(i.id), on = worn[i.slot] === i.id;
-      return `<button class="h-item ${rarityOfItem(i)} ${on ? "wearing" : ""} ${has ? "owned" : ""} ${sel?.id === i.id ? "sel" : ""}" data-id="${i.id}" aria-pressed="${sel?.id === i.id}">
+      const has = store.owns(i.id), on = worn[i.slot] === i.id, off = !has && !forSale(i);
+      return `<button class="h-item ${rarityOfItem(i)} ${on ? "wearing" : ""} ${has ? "owned" : ""} ${off ? "off" : ""} ${i.season ? "seasonal" : ""} ${sel?.id === i.id ? "sel" : ""}" data-id="${i.id}" aria-pressed="${sel?.id === i.id}">
         <span class="h-itemart">${i.hue !== undefined ? swatch(i) : ic(i.icon)}</span><b>${i.name[store.lang]}</b>
-        <small>${has ? (on ? `${gl("check")} ${tr("wearing")}` : gl("check")) : `${gl("coin")} ${i.price}`}</small></button>`;
+        <small>${has ? (on ? `${gl("check")} ${tr("wearing")}` : gl("check")) : off ? `${gl("lock")} ${lockText(i)}` : `${gl("coin")} ${i.price}`}</small></button>`;
     }).join("");
   };
   const detailHtml = () => {
@@ -346,12 +354,15 @@ function shopView(): { html: string; mount: (r: HTMLElement) => void } {
     if (!sel) return `<div class="h-detail empty"><p>${tr("nothingWorn")}</p></div>`;
     const has = store.owns(sel.id), on = worn[sel.slot] === sel.id, miss = sel.price - store.coins;
     const act = has ? `<button class="h-btn ${on ? "ghost" : "primary"}" id="h-act">${on ? tr("unequip") : tr("equip")}</button>`
+      : !forSale(sel) ? `<button class="h-btn ghost" id="h-act" disabled>${gl("lock")} ${lockText(sel)}</button>`
       : miss <= 0 ? `<button class="h-btn primary" id="h-act">${tr("buy")} · ${gl("coin")} ${sel.price}</button>`
       : `<button class="h-btn ghost" id="h-act" disabled>${gl("coin")} ${sel.price} · −${miss}</button>`;
     return `<div class="h-detail ${rarityOfItem(sel)}"><span class="h-itemart big">${sel.hue !== undefined ? swatch(sel) : ic(sel.icon)}</span>
       <div class="h-detailtext"><em>${RARITY_NAMES[rarityOfItem(sel)][store.lang]}</em><b>${sel.name[store.lang]}</b><small>${sel.blurb[store.lang]}</small></div>${act}</div>`;
   };
+  const season = activeSeason();
   const html = `
+    ${season ? `<p class="h-season">${ic("gift")} ${fmtS(tr("seasonNow"), { s: season.name[store.lang], d: seasonEnd(season, store.lang) })}</p>` : ""}
     <div class="h-tabs" role="tablist" aria-label="${tr("itemsLabel")}">${SLOTS.map((sl) => `<button role="tab" class="h-seg" data-s="${sl}" aria-selected="${sl === shopTab}">${gl(SLOT_GLYPH[sl])}<span>${SLOT_NAMES[sl][store.lang]}</span></button>`).join("")}</div>
     <div class="h-items" id="h-items"></div>
     <div id="h-sdetail"></div>`;
@@ -381,6 +392,8 @@ function shopView(): { html: string; mount: (r: HTMLElement) => void } {
           if (rar === "legendary") { sfx.fanfare(); w.win(); } else if (rar === "epic") { sfx.fanfare(); w.word(); } else { sfx.star(rar === "rare" ? 2 : 1); w.word(); }
           store.wear(sel.slot, sel.id);
           ui.toast(`${ic("coin")} ${tr("bought")} <b>${sel.name[store.lang]}</b>`);
+          const got = awardTrophies();
+          if (got.length) setTimeout(() => ui.toast(`${ic(`trophy-${got[0].tier}`)} ${tr("trophyGot")}: <b>${got.map((t) => t.name[store.lang]).join(", ")}</b>`), 1800);
         } else { sfx.error(); ui.toast(tr("notEnough")); return; }
         paint();
       }
@@ -404,7 +417,17 @@ function progressView(): { html: string; mount: (r: HTMLElement) => void } {
     const pts = vals.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
     return `<svg class="h-spark" viewBox="0 0 ${W} ${H}" role="img" aria-label="${tr("wpmChart")}: ${vals.join(", ")}"><polyline points="${pts} ${x(vals.length - 1)},${H - pad} ${x(0)},${H - pad}" class="area"/><polyline points="${pts}" class="line"/>${vals.length ? `<circle cx="${x(vals.length - 1)}" cy="${y(vals[vals.length - 1])}" r="4"/>` : ""}</svg>`;
   };
+  const fresh = awardTrophies(); // trofeos ya ganados con el progreso de antes (p. ej. al llegar a la v1)
+  const ctx = trophyCtx(), claimed = store.claimed, list = visibleTrophies();
+  const trophy = (t: Trophy) => {
+    const v = Math.min(t.goal, t.value(ctx)), done = claimed.includes(t.id), item = t.item ? ITEMS.find((i) => i.id === t.item) : undefined;
+    return `<li class="h-trophy ${t.tier}${done ? " done" : ""}">${ic(`trophy-${t.tier}`)}<span class="h-trtext"><b>${esc(t.name[store.lang])}</b><small>${esc(t.desc[store.lang])}</small>
+      ${done ? `<em>${gl("check")} ${tr("trophyDone")}</em>` : `<span class="h-trbar" role="progressbar" aria-valuemin="0" aria-valuemax="${t.goal}" aria-valuenow="${v}"><i style="width:${(100 * v) / t.goal}%"></i></span><em>${v}/${t.goal}</em>`}</span>
+      <span class="h-trprize">${t.coins ? `${ic("coin")}<b>${t.coins}</b>` : ""}${item ? ic(item.icon) : ""}</span></li>`;
+  };
+  const got = list.filter((t) => claimed.includes(t.id)).length;
   const html = `
+    <section class="h-card h-trophies"><h3>${tr("trophies")} <small>${got}/${list.length}</small></h3><ul>${list.map(trophy).join("")}</ul></section>
     ${runs.length === 0 ? `<p class="h-empty">${tr("noRuns")}</p>` : `
     <div class="h-tiles">${tile(tr("avgWpm"), String(avg(recent.map((r) => r.wpm))), "bolt")}${tile(tr("bestWpm"), String(Math.max(...runs.map((r) => r.wpm))), "trophy")}${tile(tr("avgAcc"), `${avg(recent.map((r) => r.acc))}%`, "check")}${tile(tr("totalStars"), `${totalStars}/${LEVELS.length * 3}`, "star")}</div>
     <section class="h-card"><h3>${tr("wpmChart")}</h3>${spark()}</section>
@@ -412,6 +435,7 @@ function progressView(): { html: string; mount: (r: HTMLElement) => void } {
     <button class="h-row" id="h-comm" hidden><span class="h-rowart">${gl("user")}</span><span class="h-rowtext"><b>${tr("community")}</b><small>${tr("communityHint")}</small></span><span class="h-rowgo">${gl("chevron")}</span></button>
     <button class="h-row" id="h-rank"><span class="h-rowart">${gl("trophy")}</span><span class="h-rowtext"><b>${tr("ranking")}</b><small>${store.online.on ? `${tr("scopeRoom")}: ${store.online.room || "–"}` : tr("scopeWorld")}</small></span><span class="h-rowgo">${gl("chevron")}</span></button>`;
   const mount = (r: HTMLElement) => {
+    if (fresh.length) { sfx.star(3); ui.toast(`${ic(`trophy-${fresh[0].tier}`)} ${tr("trophyGot")}: ${fresh.map((t) => t.name[store.lang]).join(", ")}`); }
     r.querySelector("#h-rank")!.addEventListener("click", () => { sfx.click(); ui.ranking("daily", "world"); });
     const comm = r.querySelector<HTMLElement>("#h-comm")!;
     comm.addEventListener("click", () => { sfx.click(); openCommunity(); });
@@ -577,7 +601,7 @@ export function openHub(tab?: HubTab, push = true) {
   if (tab) cur = tab;
   const w = ui.getWorld();
   w.theme("menu"); w.mode("hub"); ui.setMood("menu");
-  if (!document.querySelector(".shell")) {
+  if (!document.querySelector(".shell:not(.nonav)")) {
     ui.show(shellHtml(), (root) => {
       const nav = root.querySelector<HTMLElement>(".h-nav")!;
       nav.addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>(".h-tab"); if (b) go(b.dataset.t as HubTab); });

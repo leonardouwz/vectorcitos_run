@@ -400,3 +400,45 @@ html[data-px="onelayer"] .h-label { will-change: auto; }
 .h-news li { display: flex; gap: 10px; align-items: flex-start; color: var(--text-2); font: 500 .95rem/1.45 var(--sans); }
 .h-news li .gl { width: 18px; height: 18px; margin-top: 2px; stroke: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .h-news .h-wincard { animation: none; } }
+
+/* ---------- Trofeos (Progreso) y temporada (Tienda) */
+.h-card h3 small { color: var(--text-2); letter-spacing: 0; margin-left: 6px; }
+.h-trophies ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.h-trophy { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: var(--r-md); background: var(--ink-1); border: 1px solid var(--stroke); }
+.h-trophy > .ic { width: 44px; height: 44px; filter: grayscale(.85) brightness(.6); transition: filter .3s; }
+.h-trophy.done > .ic { filter: drop-shadow(0 0 10px rgb(255 200 87 / .35)); }
+.h-trophy.done { border-color: rgb(255 200 87 / .35); background: linear-gradient(100deg, rgb(255 200 87 / .08), var(--ink-1) 60%); }
+.h-trophy.season { border-color: rgb(255 77 94 / .45); background: linear-gradient(100deg, rgb(255 77 94 / .12), var(--ink-1) 60%); }
+.h-trtext { display: grid; gap: 3px; min-width: 0; }
+.h-trtext b { font: 700 .9rem var(--sans); color: var(--text); }
+.h-trtext small { font: 400 .78rem/1.3 var(--sans); color: var(--text-3); }
+.h-trtext em { font: 700 .72rem var(--sans); font-style: normal; color: var(--text-2); display: inline-flex; gap: 4px; align-items: center; }
+.h-trophy.done .h-trtext em { color: var(--gold); } .h-trtext em .gl { width: 13px; height: 13px; }
+.h-trbar { height: 5px; border-radius: 99px; background: var(--ink-3); overflow: hidden; }
+.h-trbar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent-2), var(--accent)); }
+.h-trprize { display: inline-flex; align-items: center; gap: 4px; font: 700 .8rem var(--sans); color: var(--gold); }
+.h-trprize .ic { width: 22px; height: 22px; }
+.h-trophy.done .h-trprize { opacity: .45; }
+.r-chips li.trophy { color: var(--gold); border-color: rgb(255 200 87 / .5); background: rgb(255 200 87 / .1); box-shadow: 0 0 22px rgb(255 200 87 / .25); }
+.r-chips li .ic { width: 22px; height: 22px; }
+.h-season { margin: 0 0 10px; padding: 10px 14px; border-radius: var(--r-md); display: flex; gap: 10px; align-items: center; font: 600 .85rem var(--sans); color: #ffd6da; background: linear-gradient(100deg, rgb(255 77 94 / .22), rgb(31 160 74 / .16)); border: 1px solid rgb(255 77 94 / .4); }
+.h-season .ic { width: 26px; height: 26px; }
+.h-item.seasonal:not(.off) { box-shadow: inset 0 0 0 1px rgb(255 77 94 / .35); }
+.h-item.off { opacity: .55; } .h-item.off small { color: var(--text-3); }
+#toast .ic { width: 22px; height: 22px; vertical-align: middle; }
+
+/* ---------- Supervivencia */
+.h-winbtns { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.h-surv { display: inline-flex; align-items: center; gap: 6px; min-height: 54px; padding: 0 14px; border-radius: var(--r-lg); border: 1px solid rgb(255 77 94 / .45); background: rgb(255 77 94 / .1); color: #ffd6da; font: 700 .9rem var(--sans); cursor: pointer; }
+.h-surv .ic { width: 22px; height: 22px; } .h-surv .gl { width: 14px; height: 14px; fill: var(--gold); }
+.h-surv[aria-disabled="true"] { opacity: .5; filter: grayscale(.6); }
+.r-lives { gap: 2px; padding: 4px 8px; } .r-lives .ic { width: 22px; height: 22px; transition: transform .2s; }
+.r-lives .ic.lost { animation: r-heartlost .6s var(--ease) both; }
+@keyframes r-heartlost { 0% { transform: scale(1.5) rotate(-12deg); } 60% { transform: scale(.9); } 100% { transform: scale(.85); opacity: .45; filter: grayscale(.7); } }
+.r-lost { text-align: center; display: grid; gap: 12px; justify-items: center; }
+.r-lostart .ic { width: 96px; height: 96px; animation: h-winin .5s var(--spring) both; }
+.r-lost h3 { font: 800 1.4rem var(--sans); color: var(--text); margin: 0; } .r-lost p { color: var(--text-2); margin: 0; max-width: 34ch; }
+.r-lost .r-actions { width: 100%; }
+@media (max-width: 380px) { .h-surv span { display: none; } }
+@media (prefers-reduced-motion: reduce) { .r-lives .ic.lost, .r-lostart .ic { animation: none; } }
+.h-trophy.season > .ic { filter: drop-shadow(0 0 10px rgb(255 77 94 / .4)); }

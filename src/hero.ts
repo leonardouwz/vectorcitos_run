@@ -278,6 +278,57 @@ export function createHero(scene: THREE.Scene, envTex: THREE.Texture | null = nu
     set("mustache", face(at(stache(-1), 0, 0, 0), at(stache(1), 0, 0, 0), tip(-1), tip(1)));
     accessories.mustache.position.y -= 0.1; accessories.mustache.position.z -= 0.04;
 
+    // ---- Temporada de Navidad
+    // Gorro de Papá Noel: cono rojo doblado hacia atrás, borde de peluche y pompón
+    const santaRed = mat(0xd81e2c, 0x5a0710, { roughness: 0.75 }), fur = mat(0xf4f6ff, 0x5a6080, { roughness: 1 });
+    const santaCone = new THREE.Group();
+    santaCone.add(at(mesh(new THREE.ConeGeometry(0.44 * sc, 0.62 * sc, 26), santaRed), 0, 0.31 * sc, 0), at(mesh(new THREE.ConeGeometry(0.2 * sc, 0.34 * sc, 18), santaRed), 0, 0.7 * sc, 0.1 * sc));
+    santaCone.children[1].rotation.x = 0.9;
+    const pom = at(ball(0.13 * sc, fur), 0, 0.82 * sc, 0.3 * sc);
+    santaCone.add(pom);
+    santaCone.rotation.x = 0.35; santaCone.position.y = 0.06 * sc;
+    set("santahat", head(santaCone, at(mesh(new THREE.TorusGeometry(0.44 * sc, 0.11 * sc, 12, 32).rotateX(Math.PI / 2), fur), 0, 0.04 * sc, 0)));
+    anim.santahat = (t, sp) => { santaCone.rotation.x = 0.35 + Math.sin(t * 5) * 0.04 + Math.min(sp / 40, 0.2); };
+    // Cuernos de reno: diadema y astas con ramas
+    const antlerM = mat(0x8a5530, 0x2a1408, { roughness: 0.8 });
+    const branch = (len: number, r: number) => mesh(new THREE.CylinderGeometry(r * 0.7, r, len, 10).translate(0, len / 2, 0), antlerM);
+    const antler = (s: number) => {
+      const g = new THREE.Group(), main = branch(0.62 * sc, 0.06 * sc);
+      main.rotation.z = -s * 0.35; g.add(main);
+      for (const [y, a, l] of [[0.22, 1.1, 0.26], [0.4, 0.9, 0.22], [0.55, -0.2, 0.2]] as const) { const b = branch(l * sc, 0.04 * sc); b.position.set(s * Math.sin(0.35) * y * sc, Math.cos(0.35) * y * sc, 0); b.rotation.z = -s * a; g.add(b); }
+      g.position.set(s * 0.3 * sc, 0, 0); g.visible = true; return g;
+    };
+    const hb = mesh(new THREE.TorusGeometry(0.4 * sc, 0.045 * sc, 8, 28, Math.PI), antlerM);
+    set("antlers", head(at(hb, 0, -0.32 * sc, 0), antler(-1), antler(1), at(ball(0.07 * sc, mat(0xff3030, 0xff2020)), 0, -0.05 * sc, -0.47 * sc)));
+    // Gorro de duende: cono verde largo con campana, borde rojo en picos y cascabeles
+    const elfG = mat(0x1fa04a, 0x0a3a18, { roughness: 0.7 }), elfR = mat(0xd81e2c, 0x5a0710);
+    const elfCone = new THREE.Group();
+    elfCone.add(at(mesh(new THREE.ConeGeometry(0.42 * sc, 1.0 * sc, 24), elfG), 0, 0.5 * sc, 0), at(ball(0.09 * sc, GOLD), 0, 1.02 * sc, 0));
+    elfCone.rotation.x = 0.5;
+    const points = Array.from({ length: 10 }, (_, k) => { const a = (k / 10) * Math.PI * 2, c = mesh(new THREE.ConeGeometry(0.09 * sc, 0.18 * sc, 4), elfR); c.rotation.x = Math.PI; c.position.set(Math.cos(a) * 0.45 * sc, -0.06 * sc, Math.sin(a) * 0.45 * sc); return c; });
+    set("elfhat", head(elfCone, at(cyl(0.46 * sc, 0.46 * sc, 0.12 * sc, elfR), 0, 0.02 * sc, 0), ...points, ...[0, 2, 4, 6, 8].map((k) => { const a = (k / 10) * Math.PI * 2; return at(ball(0.05 * sc, GOLD), Math.cos(a) * 0.47 * sc, -0.16 * sc, Math.sin(a) * 0.47 * sc); })));
+    anim.elfhat = (t, sp) => { elfCone.rotation.x = 0.5 + Math.sin(t * 4) * 0.06 + Math.min(sp / 40, 0.25); elfCone.rotation.z = Math.sin(t * 2.3) * 0.05; };
+    // Estrella de árbol: estrella dorada con volumen, brillo y base
+    const starShape = new THREE.Shape();
+    for (let k = 0; k < 10; k++) { const r = (k % 2 ? 0.17 : 0.4) * sc, a = Math.PI / 2 + (k * Math.PI) / 5; if (k) starShape.lineTo(Math.cos(a) * r, Math.sin(a) * r); else starShape.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+    const starM = mat(0xffd23a, 0xffb300, { metalness: 0.6, roughness: 0.25 });
+    const tStar = mesh(new THREE.ExtrudeGeometry(starShape, { depth: 0.08 * sc, bevelEnabled: true, bevelThickness: 0.04 * sc, bevelSize: 0.03 * sc, bevelSegments: 2 }).center(), starM);
+    const starG = new THREE.Group(); starG.add(tStar); starG.position.y = 0.62 * sc;
+    set("startopper", head(at(cyl(0.05 * sc, 0.16 * sc, 0.24 * sc, starM), 0, 0.12 * sc, 0), starG));
+    anim.startopper = (t) => { starG.rotation.y = Math.sin(t * 1.2) * 0.5; starM.emissiveIntensity = 0.7 + Math.sin(t * 3) * 0.3; };
+    for (const id of ["santahat", "antlers", "startopper"]) { accessories[id].scale.multiplyScalar(1.45); accessories[id].position.y -= 0.04; }
+    accessories.elfhat.scale.multiplyScalar(1.2); accessories.elfhat.position.y += 0.04;
+    // Luces de Navidad (cuerpo): cable verde alrededor del pecho con focos de colores que parpadean
+    const wire = mesh(new THREE.TorusGeometry(1, 0.025, 6, 48).rotateX(Math.PI / 2), mat(0x1a5a2a, 0x082010));
+    wire.scale.set((A.bodyW + 0.05) * sc, 1, (A.bodyD + 0.05) * sc);
+    const COLS = [0xff3040, 0x2cff6a, 0xffd23a, 0x3a8bff];
+    const bulbs = Array.from({ length: 12 }, (_, k) => {
+      const a = (k / 12) * Math.PI * 2, m = mat(COLS[k % 4], COLS[k % 4]), b = ball(0.055 * sc, m);
+      b.scale.set(1, 1.45, 1); b.position.set(Math.cos(a) * (A.bodyW + 0.05) * sc, -0.07 * sc, Math.sin(a) * (A.bodyD + 0.05) * sc); return b;
+    });
+    set("xmaslights", grp([0, A.chestY - 0.05, 0], wire, ...bulbs));
+    anim.xmaslights = (t) => bulbs.forEach((b, k) => { (b.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.35 + (Math.sin(t * 3 + k * 1.7) > 0.2 ? 1.1 : 0); });
+
     // Cuerpo
     const bowPart = (s: number) => at(box(0.2, 0.14, 0.05, RED), s * 0.12, 0, 0);
     set("bow", grp([0, A.chestY - 0.12, A.faceZ * 1.05], bowPart(-1), bowPart(1), ball(0.06, RED)));

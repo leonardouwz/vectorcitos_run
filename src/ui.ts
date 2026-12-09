@@ -6,7 +6,9 @@ import { device, deviceLabel, physicalKeys } from "./device";
 import { ic } from "./icons";
 import { gl } from "./glyphs";
 import { UNLOCK_STARS, WORLD_ORDER } from "./worlds";
-import { COMBO_CAP, comboCoins, comboTier, coinsFor, firstBonus } from "./cosmetics";
+import { awardTrophies } from "./awards";
+import { activeSeason, seasonKey } from "./seasons";
+import { COMBO_CAP, comboCoins, comboTier, coinsFor, firstBonus, survivalBonus } from "./cosmetics";
 import { compareScore, decode, encode, verdict, type Challenge } from "./challenge";
 import { highlightKey, keyboardHtml } from "./keys";
 import { adminLogin, adminLogout, custom, isAdmin, saveLevels } from "./remote";
@@ -244,6 +246,9 @@ interface RunCfg {
   levelId?: number; // nivel normal: muestra su mejor marca global durante la partida
   finish: (rounds: Round[]) => void;
   back: () => void;
+  /** Supervivencia: vidas; se pierde una en cada palabra con error. Al llegar a 0 se llama a `fail`. */
+  lives?: number;
+  fail?: () => void;
 }
 
 function run(cfg: RunCfg) {
@@ -256,6 +261,7 @@ function run(cfg: RunCfg) {
         <button class="h-iconbtn r-exit" id="exitbtn" aria-label="${tr("exitGame")}" title="${tr("exitGame")}">${gl("close")}</button>
         <div class="r-title"><b>${esc(cfg.title)}</b></div>
         <span class="streak h-pill r-combo" id="streak" hidden></span>
+        ${cfg.lives ? `<span class="h-pill r-lives" id="lives" role="img" aria-label="${tr("lives")}: ${cfg.lives}">${ic("heart").repeat(cfg.lives)}</span>` : ""}
         ${physicalKeys() ? `<button class="h-iconbtn" id="helpbtn" aria-pressed="${store.help}" aria-label="${tr("help")}" title="${tr("help")}">${gl("keyboard")}</button>` : ""}
         <span class="h-pill r-clockpill">${gl("daily")}<span class="clock" id="clock">${cfg.limit ?? 0}s</span></span>
       </header>
@@ -275,7 +281,7 @@ function run(cfg: RunCfg) {
     let cur!: Round;
     let chars: HTMLElement[] = [];
     let ready = false, over = false, leaving = false, streak = 0, t0 = 0;
-    let wordsInRow = 0, wordDirty = false, comboCoinsGot = 0, comboMax = 1, comboWords = 0;
+    let wordsInRow = 0, wordDirty = false, comboCoinsGot = 0, comboMax = 1, comboWords = 0, lives = cfg.lives ?? 0;
     runCombo = { coins: 0, max: 1, words: 0 };
     const timers: number[] = [];
 
@@ -366,6 +372,18 @@ function run(cfg: RunCfg) {
       const hit = cur.key(c, performance.now());
       if (hit === "none") return;
       if (hit === "error") {
+        if (cfg.lives && !wordDirty) { // supervivencia: la primera falla de cada palabra cuesta una vida
+          lives--;
+          const hearts = r.querySelectorAll<HTMLImageElement>("#lives .ic"), h = hearts[lives];
+          if (h) { h.src = "/icons/heartbroken.webp"; h.classList.add("lost"); }
+          r.querySelector("#lives")?.setAttribute("aria-label", `${tr("lives")}: ${lives}`);
+          if (lives <= 0) {
+            over = true; leaving = true; input.blur(); sfx.error(); world.error();
+            phrase.classList.remove("err"); void phrase.offsetWidth; phrase.classList.add("err");
+            timers.push(window.setTimeout(() => cfg.fail?.(), 900));
+            return;
+          }
+        }
         streak = 0; wordDirty = true;
         errorFx(wordsInRow);
         if (wordsInRow >= 3) { sfx.error(); streakEl.classList.remove("lost"); void streakEl.offsetWidth; streakEl.classList.add("lost"); }
@@ -422,17 +440,31 @@ function run(cfg: RunCfg) {
   });
 }
 
-export function play(l: Level, vs?: Challenge) {
+export const SURVIVAL_LIVES = 3;
+/** `survival`: modo aparte con vidas (se abre al superar el nivel en modo normal). */
+export function play(l: Level, vs?: Challenge, survival = false) {
   const texts = levelTexts(l, store.lang);
   let i = 0;
   run({
-    diff: l.diff, title: `${lvlName(l)} · ${tr(l.diff)}`, total: texts.length, next: () => texts[i++], levelId: l.id,
+    diff: l.diff, title: `${lvlName(l)} · ${survival ? tr("survival") : tr(l.diff)}`, total: texts.length, next: () => texts[i++], levelId: l.id,
     finish: (rounds) => {
       const secs = rounds.reduce((n, x) => n + x.seconds, 0);
-      results({ kind: "level", level: l, title: lvlName(l), sum: summarize(rounds, secs), secs, retry: () => play(l, vs), vs });
+      results({ kind: "level", level: l, title: lvlName(l), sum: summarize(rounds, secs), secs, retry: () => play(l, vs, survival), vs, survival });
     },
     back: levelMap,
+    ...(survival ? { lives: SURVIVAL_LIVES, fail: () => survivalLost(l) } : {}),
   });
+}
+
+/** Sin vidas: el nivel no cuenta y se repite. */
+function survivalLost(l: Level) {
+  world.dress(store.worn);
+  openPanelScreen({ title: lvlName(l), html: `<div class="r-res r-lost">
+      <div class="r-lostart">${ic("heartbroken")}</div>
+      <h3>${tr("survivalLost")}</h3><p>${tr("survivalLostHint")}</p>
+      <div class="r-actions"><button class="h-cta" id="retry" data-autofocus>${gl("swap")} ${tr("retry")}</button>
+      <div class="r-secondary"><button class="h-btn" id="map">${gl("back")} ${tr("map")}</button></div></div></div>`,
+    mount: (r) => { on(r, "#retry", () => play(l, undefined, true)); on(r, "#map", () => { setWorldTab(l.diff); openHub("play"); }); r.querySelector<HTMLElement>("#retry")?.focus(); } });
 }
 
 export function playDaily() {
@@ -473,7 +505,7 @@ function countUp(el: HTMLElement, to: number, suffix = "", ms = 900) {
   requestAnimationFrame(step);
 }
 
-interface Outcome { kind: "level" | "daily" | "time"; level?: Level; title: string; sum: Summary; secs: number; retry: () => void; vs?: Challenge }
+interface Outcome { kind: "level" | "daily" | "time"; level?: Level; title: string; sum: Summary; secs: number; retry: () => void; vs?: Challenge; survival?: boolean }
 
 function results(o: Outcome) {
   const { sum, level: l } = o;
@@ -487,7 +519,7 @@ function results(o: Outcome) {
   const coinsBefore = store.coins, starsBefore = store.totalStars;
   let isBest = false, opened = false, versus = "", streakMsg = "";
   let nextLevel: Level | undefined;
-  let newStars = 0;
+  let newStars = 0, survivedFirst = false;
   if (o.kind === "level" && l) {
     const next = LEVELS[LEVELS.findIndex((x) => x.id === l.id) + 1];
     nextLevel = next && next.diff === l.diff ? next : undefined; // el siguiente nivel de este mismo mundo
@@ -499,6 +531,7 @@ function results(o: Outcome) {
     const d = prev ? sum.wpm - prev.wpm : 0;
     versus = prev ? (d === 0 ? tr("sameBest") : `${d > 0 ? "+" : ""}${d} ${tr("wpmShort")} ${tr("vsBest")}`) : "";
     store.addRun({ id: l.id, ...run });
+    if (o.survival) survivedFirst = store.survive(l.id);
   } else if (o.kind === "daily") {
     store.recordDaily(dateKey(), { stars, wpm: sum.wpm, acc });
     streakMsg = `${ic("fire")} ${store.dailyStreak} ${tr("dayStreak")}`;
@@ -515,8 +548,16 @@ function results(o: Outcome) {
   const duel = o.vs ? fmt(tr(verdict(mine, o.vs.score) === "win" ? "youWin" : verdict(mine, o.vs.score) === "lose" ? "youLose" : "youTie"), { nick: o.vs.nick, a: mine, b: o.vs.score }) : "";
   const base = coinsFor({ kind: o.kind, stars, wpm: sum.wpm, score, isBest, newStars, diff: l?.diff });
   const bonus = runCombo.coins;
-  const coins = base + bonus;
+  const survBonus = survivedFirst ? survivalBonus(l?.diff) : 0;
+  const coins = base + bonus + survBonus;
   store.addCoins(coins);
+  // estadísticas para los trofeos y cobro de los que se acaban de conseguir
+  if (o.kind === "level" && sum.errors === 0) store.bump("perfect");
+  store.bump("comboMax", runCombo.max, true);
+  store.bump("streakMax", store.dailyStreak, true);
+  const season = activeSeason();
+  if (season && o.kind !== "time") store.bump(`season:${seasonKey(season)}`);
+  const trophies = awardTrophies();
   const tiles: [Key, number, string][] = o.kind === "time"
     ? [["score", score, ""], ["wpm", sum.wpm, ""], ["acc", acc, "%"], ["phrases", sum.phrases, ""]]
     : [["wpm", sum.wpm, ""], ["acc", acc, "%"], ["errors", sum.errors, ""], ["time", Math.round(o.secs), "s"]];
@@ -525,6 +566,8 @@ function results(o: Outcome) {
   const worldsOpened = WORLD_ORDER.filter((d) => UNLOCK_STARS[d] > starsBefore && UNLOCK_STARS[d] <= store.totalStars);
   const starHtml = [0, 1, 2].map((i) => `<i class="${i < stars ? "on" : "off"}" style="--d:${0.35 + i * 0.35}s">${gl("star")}</i>`).join("");
   const chips: string[] = [];
+  for (const t of trophies) chips.push(`<li class="good big trophy">${ic(`trophy-${t.tier}`)} ${tr("trophyGot")}: <b>${t.name[store.lang]}</b>${t.coins ? ` · +${t.coins}` : ""}${t.item ? ` · ${tr("trophyItem")}` : ""}</li>`);
+  if (o.survival) chips.push(`<li class="good${survivedFirst ? " big" : ""}">${ic("heart")} ${tr("survived")}${survBonus ? ` · +${survBonus}` : ""}</li>`);
   if (runCombo.words) chips.push(`<li>${gl("bolt")} ${tr("combo")} x${runCombo.max} · ${runCombo.words} ${tr("cleanWords")} · +${bonus}</li>`);
   if (newStars) chips.push(`<li>${gl("star")} +${firstBonus(newStars, l?.diff)} ${tr("newStarsBonus")}</li>`);
   if (isBest) chips.push(`<li class="good">${gl("trophy")} ${tr("newBest")}</li>`);
@@ -540,7 +583,7 @@ function results(o: Outcome) {
       <div class="r-stars" aria-label="${stars}/3">${starHtml}</div>
       <p class="r-verdict">${tr(msg)}</p>
       <dl class="r-tiles">${tiles.map(([k, n, suf]) => `<div><dt>${tr(k)}</dt><dd data-n="${n}" data-s="${suf}">0</dd></div>`).join("")}</dl>
-      <div class="r-reward"><span class="r-coinart">${ic("coin")}</span><div><b data-n="${coins}" data-s="" data-plus="1">+0</b><small>${tr("coinsEarned")}</small></div></div>
+      <div class="r-reward"><span class="r-coinart">${ic("coin")}</span><div><b data-n="${coins + trophies.reduce((n, t) => n + t.coins, 0)}" data-s="" data-plus="1">+0</b><small>${tr("coinsEarned")}</small></div></div>
       ${chips.length ? `<ul class="r-chips">${chips.join("")}</ul>` : ""}
       ${duel ? `<p class="r-duel">${verdict(mine, o.vs!.score) === "win" ? gl("trophy") + " " : ""}${esc(duel)}</p>` : ""}
       <p class="r-rank" id="rankline" aria-live="polite"></p>

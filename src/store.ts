@@ -1,3 +1,4 @@
+import { activeSeason } from "./seasons";
 import { LEVELS, type Diff, type Lang } from "./content";
 import { levelOpen, worldOpen } from "./worlds";
 import { detectLang } from "./i18n";
@@ -115,7 +116,7 @@ export const store = {
   /** Compra un accesorio y lo deja puesto. false si no alcanzan las monedas. */
   buy(id: string) {
     const it = ITEMS.find((i) => i.id === id);
-    if (!it || this.owns(id) || this.coins < it.price) return false;
+    if (!it || this.owns(id) || this.coins < it.price || !forSale(it)) return false;
     if (!isAdmin()) data.coins[data.current] = this.coins - it.price;
     (data.owned[data.current] ??= []).push(id);
     this.wear(it.slot, id);
@@ -195,3 +196,6 @@ export const store = {
     return better;
   },
 };
+
+/** Se puede comprar hoy: no es premio de trofeo y, si es de temporada, la temporada está en curso. */
+export const forSale = (it: { reward?: true; season?: string }) => !it.reward && (!it.season || activeSeason()?.id === it.season);

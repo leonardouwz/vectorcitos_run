@@ -1,3 +1,4 @@
+import type { SeasonId } from "./seasons";
 import type { Diff, Lang } from "./content";
 import type { IconName } from "./icons";
 
@@ -15,6 +16,10 @@ export interface Item {
   shape?: "dot" | "heart" | "star" | "flame" | "flake" | "note" | "bolt" | "bubble";
   /** Solo para la cuenta de desarrollador: no se vende, se ve y se pone gratis desde el modo admin. */
   admin?: true;
+  /** De temporada: solo se compra mientras dura (src/seasons.ts); quien ya lo tiene se lo queda. */
+  season?: SeasonId;
+  /** Premio de un trofeo: no se vende. */
+  reward?: true;
 }
 
 export const SLOTS: Slot[] = ["head", "face", "body", "skin", "trail"];
@@ -82,6 +87,13 @@ export const ITEMS: Item[] = [
   { id: "trail-bubbles", slot: "trail", price: 160, icon: "bubbles", trail: 0x9fe8ff, shape: "bubble", name: { es: "Burbujas", en: "Bubbles" }, blurb: { es: "Burbujas que suben y se pierden.", en: "Bubbles that rise and drift away." } },
   { id: "trail-notes", slot: "trail", price: 230, icon: "notes", trail: "rainbow", shape: "note", name: { es: "Notas musicales", en: "Music notes" }, blurb: { es: "Cada paso suena a canción.", en: "Every step sounds like a song." } },
   { id: "trail-bolts", slot: "trail", price: 380, icon: "bolts", trail: 0xffe14d, shape: "bolt", name: { es: "Rayos", en: "Lightning" }, blurb: { es: "Corres tan rápido que saltan chispas.", en: "You run so fast sparks fly." } },
+  // Temporada de Navidad (1 dic – 6 ene)
+  { id: "antlers", slot: "head", price: 150, icon: "antlers", season: "navidad", name: { es: "Cuernos de reno", en: "Reindeer antlers" }, blurb: { es: "Para tirar del trineo a toda velocidad.", en: "Built for pulling the sleigh at full speed." } },
+  { id: "elfhat", slot: "head", price: 170, icon: "elfhat", season: "navidad", name: { es: "Gorro de duende", en: "Elf hat" }, blurb: { es: "Con cascabeles que suenan a cada palabra.", en: "Bells that jingle with every word." } },
+  { id: "santahat", slot: "head", price: 200, icon: "santahat", season: "navidad", name: { es: "Gorro navideño", en: "Holiday hat" }, blurb: { es: "Rojo, blandito y con pompón.", en: "Red, fluffy and with a pompom." } },
+  { id: "xmaslights", slot: "body", price: 240, icon: "xmaslights", season: "navidad", name: { es: "Luces navideñas", en: "Holiday lights" }, blurb: { es: "Focos de colores que parpadean al correr.", en: "Colored bulbs that blink as you run." } },
+  { id: "startopper", slot: "head", price: 320, icon: "startopper", season: "navidad", name: { es: "Estrella del árbol", en: "Tree-top star" }, blurb: { es: "La punta del árbol, ahora en tu cabeza.", en: "The top of the tree, now on your head." } },
+  { id: "trail-snow", slot: "trail", price: 400, icon: "snow", trail: 0xffffff, shape: "flake", reward: true, season: "navidad", name: { es: "Nevada", en: "Snowfall" }, blurb: { es: "Premio del trofeo de Navidad.", en: "Christmas trophy reward." } },
 ];
 
 export const SLOT_NAMES: Record<Slot, Record<Lang, string>> = {
@@ -115,6 +127,8 @@ export const COMBO_CAP = 10;
 /** Monedas que da una palabra limpia: 1 desde el combo x3 (antes de eso, nada). */
 export const comboCoins = (wordsInRow: number) => (comboTier(wordsInRow) >= 3 ? 1 : 0);
 /** Premio por estrellas nuevas (cada estrella solo se cobra una vez por nivel). */
+/** Primera vez que se supera un nivel en supervivencia. */
+export const survivalBonus = (diff?: Diff) => Math.round(15 * (diff ? MAP_PAY[diff] : 1));
 export const firstBonus = (newStars: number, diff?: Diff) => Math.round(newStars * 10 * (diff ? MAP_PAY[diff] : 1));
 
 /** Monedas por partida: terminar, estrellas, velocidad, récord, estrellas nuevas y un extra por el modo. El combo se suma aparte. */

@@ -26,3 +26,6 @@ export const seasonKey = (s: Season, d = new Date()) => `${s.id}-${seasonYear(s,
 /** Mes en que vuelve, para «Vuelve en diciembre». */
 export const seasonMonth = (s: Season, lang: Lang) =>
   new Date(2026, +s.from.slice(0, 2) - 1, 1).toLocaleDateString(lang === "es" ? "es" : "en", { month: "long" });
+/** Último día, para «hasta el 6 de enero». */
+export const seasonEnd = (s: Season, lang: Lang) =>
+  new Date(2026, +s.to.slice(0, 2) - 1, +s.to.slice(3)).toLocaleDateString(lang === "es" ? "es" : "en", { day: "numeric", month: "long" });

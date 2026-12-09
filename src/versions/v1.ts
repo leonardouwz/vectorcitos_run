@@ -4,11 +4,14 @@ import type { Entry } from "../version";
 export const V1: Entry[] = [
   {
     version: "1.0.0", date: "2026-12-09",
-    es: "Lanzamiento oficial: mapas Muy fácil y Extremo (150 niveles), interfaz nueva con barra de estado y pestañas, mapa 3D de ciudades y caminos, cuentas con Google, comunidad con rankings y perfiles, marca global por nivel y calidad gráfica ajustable.",
-    en: "Official launch: Very easy and Extreme maps (150 levels), new interface with a status bar and tabs, 3D map of cities and paths, Google accounts, community with leaderboards and profiles, global record per level and adjustable graphics quality.",
+    es: "Lanzamiento oficial: mapas Muy fácil y Extremo (150 niveles), interfaz nueva con barra de estado y pestañas, mapa 3D de ciudades y caminos, cuentas con Google, comunidad con rankings y perfiles, marca global por nivel, trofeos coleccionables, modo supervivencia, temporada de Navidad y calidad gráfica ajustable.",
+    en: "Official launch: Very easy and Extreme maps (150 levels), new interface with a status bar and tabs, 3D map of cities and paths, Google accounts, community with leaderboards and profiles, global record per level, collectible trophies, survival mode, Christmas season and adjustable graphics quality.",
     news: {
       es: [
         "Dos mapas nuevos: Muy fácil para empezar y Extremo para los más rápidos. Ya son 150 niveles.",
+        "Trofeos coleccionables en Progreso: cumple metas y gana monedas y premios exclusivos.",
+        "Modo supervivencia: supera un nivel y juégalo con 3 vidas. Cada palabra con error cuesta una.",
+        "Temporada de Navidad: gorros, cuernos de reno, luces y estrella solo hasta el 6 de enero, y la estela Nevada como premio de su trofeo.",
         "Mapa 3D: recorre cada ciudad y su camino de niveles arrastrando con el dedo.",
         "Interfaz nueva: Jugar, Reto, Tienda, Progreso y Ajustes siempre a mano.",
         "Cuenta con Google (opcional): tu progreso se guarda y se sincroniza entre dispositivos.",
@@ -18,6 +21,9 @@ export const V1: Entry[] = [
       ],
       en: [
         "Two new maps: Very easy to get started and Extreme for the fastest. 150 levels in total.",
+        "Collectible trophies in Progress: reach goals and earn coins and exclusive rewards.",
+        "Survival mode: clear a level, then play it with 3 lives. Every word with a mistake costs one.",
+        "Christmas season: hats, reindeer antlers, lights and a tree-top star until January 6, plus the Snowfall trail as its trophy reward.",
         "3D map: travel through each city and its level path by dragging.",
         "New interface: Play, Challenge, Shop, Progress and Settings always at hand.",
         "Google account (optional): your progress is saved and synced across devices.",

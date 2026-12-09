@@ -49,6 +49,8 @@ Juego web de mecanografía para estudiantes universitarios: se escriben frases c
 - **Comunidad** (`src/community.ts`, `api/players.ts`, `api/_community.ts`): nombre público único y moderado (3–16 letras/números/_, palabras prohibidas es/en con trampas simples, reservados), rankings **Semana / Siempre / Siguiendo** con los accesorios de cada jugador, perfil público, seguir/dejar de seguir, y **mejor marca global por nivel** en la ventana del nivel. Datos en `public/index.json` y `public/level-<id>.json` del Blob.
 - **Medición de rendimiento**: `scripts/perf.cjs` (equipos simulados + calidades). Hallazgo: lo caro es el **brillo de neón y la resolución**, no la geometría (la «baja» con menos objetos casi no redujo triángulos porque ya van instanciados).
 
+- **Trofeos, supervivencia y temporadas** (rama v1): `src/trophies.ts` (lista y premios), `src/awards.ts` (cobro), `src/seasons.ts` (fechas: Navidad 1 dic–6 ene, San Valentín, Fiestas Patrias, Halloween, Aniversario en noviembre). Los cosméticos con `season` solo se compran en su temporada; `reward` no se venden (premio de trofeo). Supervivencia = 3 vidas, se abre al superar el nivel. Iconos de sheet6 se cortan con `rembg` (fondo degradado).
+
 **Límites conocidos (pendientes para el lanzamiento):**
 - Comunidad en un solo archivo de Blob: dos publicaciones a la vez pueden pisarse. **Migrar a base de datos** (Neon Postgres o Upstash Redis del Marketplace de Vercel, planes gratis) antes de tener muchos jugadores.
 - Las puntuaciones las manda el cliente (hay topes, no hay anti-trampa).
@@ -87,6 +89,7 @@ Juego web de mecanografía para estudiantes universitarios: se escriben frases c
   - `scripts/e2e-level.cjs` (juega el nivel 1 completo con sus 3 frases),
   - `scripts/e2e-news.cjs` (ventana de novedades; necesita vite con `VERCEL=1 VERCEL_GIT_COMMIT_REF=claude/v1-diseno` para el canal v1),
   - `scripts/e2e-community.cjs`, `scripts/e2e-record.cjs` (comunidad y marca global, con servidor simulado),
+  - `scripts/e2e-trophies.cjs [ancho] [alto]` (trofeos, supervivencia, temporada de Navidad en la tienda; necesita fecha en temporada),
   - `scripts/e2e-shop.cjs` (tienda heredada), `scripts/perf.cjs [calidades] [equipos]` (rendimiento).
   - Las capturas se miran con Read. Borra las capturas (`*.png` sueltas) antes de hacer commit.
 - Trucos: el canvas se oculta con `#scene{opacity:0}` (no `display:none`: se necesita para eventos de puntero); `aria-disabled` cuenta como deshabilitado en Playwright (`force: true`); los servidores en segundo plano mueren si la sesión se reinicia (relanzar vite).
