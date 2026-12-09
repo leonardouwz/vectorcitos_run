@@ -262,14 +262,14 @@ function mountMap(shell: HTMLElement) {
   w.mode("atlas");
   renderDock();
   if (mapWorld) enterWorld(mapWorld); else showCities();
-  (window as unknown as { __vr: unknown }).__vr = { project: (i: number, dy?: number) => atlas.project(i, dy), kind: () => atlas.kind, focus: () => atlas.focusIndex, stats: () => ui.getWorld().stats(), play: () => ui.play(LEVELS[0]), vis: () => atlas.visibleNodes, count: () => atlas.count, world: () => mapWorld, moving: () => atlas.moving || atlas.heroMoving() };
+  (window as unknown as { __vr: unknown }).__vr = { project: (i: number, dy?: number) => atlas.project(i, dy), kind: () => atlas.kind, focus: () => atlas.focusIndex, stats: () => ui.getWorld().stats(), now: () => ui.getWorld().now(), play: (i = 0) => ui.play(LEVELS[i]), vis: () => atlas.visibleNodes, count: () => atlas.count, world: () => mapWorld, moving: () => atlas.moving || atlas.heroMoving() };
 
   mapStop = () => {
     cancelAnimationFrame(raf); canvas.style.cursor = "";
     stopGlide(); canvas.removeEventListener("pointerdown", onDown); removeEventListener("pointermove", onMove); removeEventListener("pointerup", onUp); removeEventListener("pointercancel", onCancel);
     canvas.removeEventListener("wheel", onWheel); removeEventListener("keydown", onKey);
     app.classList.remove("map"); atlas.hide(); stage.innerHTML = ""; mapStop = null;
-    w.theme("menu"); w.mode("hub");
+    // ojo: no tocar aquí tema ni modo; al jugar un nivel esto corre DESPUÉS de que run() ponga el tema del mundo
   };
 }
 
@@ -538,7 +538,7 @@ function render(animate = false) {
   view.style.setProperty("--dir", now >= prev ? "1" : "-1");
   shell.dataset.tab = cur;
   shell.querySelectorAll<HTMLElement>(".h-tab").forEach((b) => { const on = b.dataset.t === cur; b.toggleAttribute("aria-current", on); if (on) b.setAttribute("aria-current", "page"); });
-  if (cur !== "play") mapStop?.();
+  if (cur !== "play" && mapStop) { mapStop(); ui.getWorld().theme("menu"); ui.getWorld().mode("hub"); }
   const title = document.getElementById("h-title");
   if (title) title.textContent = tr(TITLES[cur]);
   if (cur === "play") { view.innerHTML = ""; if (!mapStop) mountMap(shell); }

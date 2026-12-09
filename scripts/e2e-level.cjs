@@ -16,6 +16,8 @@ const fails = []; const ok = (c, m) => { if (!c) fails.push(m); console.log(c ? 
   await p.waitForFunction(() => window.__vr, null, { timeout: 60000 });
   await p.evaluate(() => window.__vr.play());
   await p.waitForSelector('#text .ch', { timeout: 15000 });
+  const now = await p.evaluate(() => window.__vr.now());
+  ok(now.theme === 'veryEasy' && now.mode === 'play', 'al jugar, el escenario es el del mundo: ' + JSON.stringify(now));
   const seen = [];
   for (let k = 0; k < 3; k++) {
     await p.waitForFunction(() => document.querySelector('#text .ch.now'), null, { timeout: 15000 });

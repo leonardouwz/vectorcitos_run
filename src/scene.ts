@@ -231,10 +231,13 @@ export function createScene(canvas: HTMLCanvasElement) {
   };
   tick();
 
+  let themeNow: Diff | "menu" = "menu";
   return {
     /** Costo de dibujar el último cuadro (para medir rendimiento). */
     stats() { const i = renderer.info; return { pr: +renderer.getPixelRatio().toFixed(2), calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures }; },
-    theme(d: Diff | "menu") { world.setTheme(d as Theme); },
+    theme(d: Diff | "menu") { themeNow = d; world.setTheme(d as Theme); },
+    /** Tema y modo actuales (para las pruebas). */
+    now: () => ({ theme: themeNow, mode }),
     mode(m: Mode) { mode = m; progress = 0; },
     /** Menú principal: gira o no, y dónde queda el centro del escenario libre (fracciones de la pantalla). */
     hub(spin: boolean, cx: number, cy: number) { hubSpin = spin; hubCx = cx; hubCy = cy; },

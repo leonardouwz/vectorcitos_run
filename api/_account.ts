@@ -14,6 +14,10 @@ export interface Snapshot {
   owned: string[];
   worn: Record<string, string>;
   gift: string;
+  /** v1.0.0: trofeos cobrados, niveles superados en supervivencia y contadores. */
+  trophies?: string[];
+  survival?: number[];
+  stats?: Record<string, number>;
 }
 export const emptySnapshot = (name = ""): Snapshot => ({ name, profile: {}, history: [], time: 0, daily: { streak: 0, last: "", days: {} }, coins: 0, owned: [], worn: {}, gift: "" });
 
@@ -37,6 +41,9 @@ export function mergeSnapshots(remote: Snapshot, local: Snapshot): Snapshot {
     name: remote.name || local.name, profile, history: history.slice(-200), time: Math.max(remote.time, local.time),
     daily: { streak: dailyWin.streak, last: dailyWin.last, days }, coins: Math.max(remote.coins, local.coins), owned, worn,
     gift: remote.gift > local.gift ? remote.gift : local.gift,
+    trophies: [...new Set([...(remote.trophies ?? []), ...(local.trophies ?? [])])],
+    survival: [...new Set([...(remote.survival ?? []), ...(local.survival ?? [])])],
+    stats: Object.fromEntries([...new Set([...Object.keys(remote.stats ?? {}), ...Object.keys(local.stats ?? {})])].map((k) => [k, Math.max(remote.stats?.[k] ?? 0, local.stats?.[k] ?? 0)])),
   };
 }
 
@@ -59,7 +66,11 @@ export function cleanSnapshot(x: unknown): Snapshot | null {
   const owned = (Array.isArray(o.owned) ? o.owned : []).filter((v): v is string => typeof v === "string" && /^[\w-]{1,40}$/.test(v)).slice(0, 400);
   const worn: Record<string, string> = {};
   for (const [k, v] of Object.entries((o.worn as object) ?? {}).slice(0, 10)) if (typeof v === "string" && /^[\w-]{1,40}$/.test(v)) worn[str(k, 10)] = v;
-  return { name: str(o.name, 20).trim(), profile, history, time: num(o.time), daily: { streak: num(d.streak, 1e5), last: str(d.last, 10), days }, coins: num(o.coins), owned, worn, gift: str(o.gift, 10) };
+  const trophies = (Array.isArray(o.trophies) ? o.trophies : []).filter((v): v is string => typeof v === "string" && /^[\w-]{1,40}$/.test(v)).slice(0, 300);
+  const survival = (Array.isArray(o.survival) ? o.survival : []).filter((v): v is number => Number.isInteger(v) && v > 0 && v < 1e5).slice(0, 2000);
+  const stats: Record<string, number> = {};
+  for (const [k, v] of Object.entries((o.stats as object) ?? {}).slice(0, 100)) if (/^[\w:-]{1,40}$/.test(k)) stats[k] = num(v, 1e7);
+  return { name: str(o.name, 20).trim(), profile, history, time: num(o.time), daily: { streak: num(d.streak, 1e5), last: str(d.last, 10), days }, coins: num(o.coins), owned, worn, gift: str(o.gift, 10), trophies, survival, stats };
 }
 
 // ---- Sesión: «<datos>.<firma>» con HMAC (clave SESSION_SECRET). Dura 30 días.

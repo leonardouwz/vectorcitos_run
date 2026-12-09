@@ -27,10 +27,14 @@ interface Data {
   owned: Record<string, string[]>;
   worn: Record<string, Partial<Record<Slot, string>>>;
   gift: Record<string, string>;
+  /** v1.0.0: trofeos ya cobrados, niveles superados en supervivencia y contadores (perfectas, combo máximo, racha máxima, temporadas). */
+  trophies: Record<string, string[]>;
+  survival: Record<string, number[]>;
+  stats: Record<string, Record<string, number>>;
 }
 
 const KEY = "vectorcitos-run:v2";
-let data: Data = { lang: detectLang(), muted: false, music: true, current: "", profiles: {}, history: {}, time: {}, daily: {}, online: {}, help: true, guideSeen: {}, coins: {}, owned: {}, worn: {}, gift: {} };
+let data: Data = { lang: detectLang(), muted: false, music: true, current: "", profiles: {}, history: {}, time: {}, daily: {}, online: {}, help: true, guideSeen: {}, coins: {}, owned: {}, worn: {}, gift: {}, trophies: {}, survival: {}, stats: {} };
 try {
   const raw = localStorage.getItem(KEY);
   if (raw) data = { ...data, ...JSON.parse(raw) };
@@ -40,6 +44,7 @@ try {
 export interface Snapshot {
   name: string; profile: Record<string, Best>; history: Run[]; time: number;
   daily: Daily; coins: number; owned: string[]; worn: Record<string, string>; gift: string;
+  trophies?: string[]; survival?: number[]; stats?: Record<string, number>;
 }
 
 const listeners: (() => void)[] = [];
@@ -60,7 +65,8 @@ export const store = {
   snapshot(): Snapshot {
     const n = data.current;
     return { name: n, profile: { ...(data.profiles[n] ?? {}) }, history: data.history[n] ?? [], time: data.time[n] ?? 0, daily: data.daily[n] ?? { streak: 0, last: "", days: {} },
-      coins: data.coins[n] ?? 0, owned: data.owned[n] ?? [], worn: { ...(data.worn[n] ?? {}) } as Record<string, string>, gift: data.gift[n] ?? "" };
+      coins: data.coins[n] ?? 0, owned: data.owned[n] ?? [], worn: { ...(data.worn[n] ?? {}) } as Record<string, string>, gift: data.gift[n] ?? "",
+      trophies: data.trophies[n] ?? [], survival: data.survival[n] ?? [], stats: { ...(data.stats[n] ?? {}) } };
   },
   /** Aplica el progreso unido que devolvió la cuenta (no vuelve a avisar, para no sincronizar en bucle). */
   applySnapshot(s: Snapshot) {
@@ -68,6 +74,7 @@ export const store = {
     data.current = n;
     data.profiles[n] = s.profile; data.history[n] = s.history; data.time[n] = s.time; data.daily[n] = s.daily;
     data.coins[n] = s.coins; data.owned[n] = s.owned; data.worn[n] = s.worn as Partial<Record<Slot, string>>; data.gift[n] = s.gift;
+    data.trophies[n] = s.trophies ?? []; data.survival[n] = s.survival ?? []; data.stats[n] = s.stats ?? {};
     data.guideSeen[n] = true; // quien ya tiene cuenta no necesita la guía otra vez
     write();
   },
@@ -168,6 +175,18 @@ export const store = {
     const seq = LEVELS.filter((l) => l.diff === lv.diff), i = seq.findIndex((l) => l.id === id);
     return levelOpen({ world: lv.diff, index: i, free: lv.free, prevCleared: i > 0 && !!this.best(seq[i - 1].id), totalStars: this.totalStars });
   },
+  // ---- v1.0.0: supervivencia, trofeos y contadores
+  survived(id: number) { return !!data.survival[data.current]?.includes(id); },
+  /** Marca el nivel como superado en supervivencia; true si es la primera vez. */
+  survive(id: number) { const s = (data.survival[data.current] ??= []); if (s.includes(id)) return false; s.push(id); save(); return true; },
+  get survivalCount() { return data.survival[data.current]?.length ?? 0; },
+  get claimed(): string[] { return data.trophies[data.current] ?? []; },
+  claim(id: string) { const t = (data.trophies[data.current] ??= []); if (t.includes(id)) return false; t.push(id); save(); return true; },
+  stat(k: string) { return data.stats[data.current]?.[k] ?? 0; },
+  /** Suma a un contador (n) o guarda el máximo (max). */
+  bump(k: string, n = 1, max = false) { const s = (data.stats[data.current] ??= {}); s[k] = max ? Math.max(s[k] ?? 0, n) : (s[k] ?? 0) + n; save(); },
+  /** Regala un cosmético (premio de un trofeo) sin cobrarlo. */
+  grant(id: string) { const o = (data.owned[data.current] ??= []); if (!o.includes(id)) { o.push(id); save(); } },
   record(id: number, r: Best) {
     const p = data.profiles[data.current];
     const old = p[id];

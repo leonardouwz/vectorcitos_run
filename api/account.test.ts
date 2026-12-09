@@ -27,6 +27,15 @@ test("fusionar no pierde nada: lo mejor de cada nivel, monedas máximas, cosmét
   expect(m.gift).toBe("2026-11-29");
 });
 
+test("fusionar también une trofeos, supervivencia y contadores (máximo de cada uno)", () => {
+  const m = mergeSnapshots(snap({ trophies: ["a"], survival: [1, 2], stats: { perfect: 3, comboMax: 5 } }), snap({ trophies: ["b", "a"], survival: [2, 9], stats: { perfect: 7 } }));
+  expect(m.trophies!.sort()).toEqual(["a", "b"]);
+  expect(m.survival!.sort()).toEqual([1, 2, 9]);
+  expect(m.stats).toEqual({ perfect: 7, comboMax: 5 });
+  const c = cleanSnapshot({ trophies: ["ok", "<mal>"], survival: [3, -1, "x"], stats: { perfect: 4, "a b": 1 } })!;
+  expect([c.trophies, c.survival, c.stats]).toEqual([["ok"], [3], { perfect: 4 }]);
+});
+
 test("la sesión se firma, caduca y rechaza manipulaciones", () => {
   const t = signSession("g1", "s3cret", 1000);
   expect(verifySession(t, "s3cret", 2000)).toBe("g1");
