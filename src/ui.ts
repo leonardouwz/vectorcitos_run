@@ -6,7 +6,7 @@ import { device, deviceLabel, physicalKeys } from "./device";
 import { ic } from "./icons";
 import { gl } from "./glyphs";
 import { UNLOCK_STARS, WORLD_ORDER } from "./worlds";
-import { comboCoins, comboTier, coinsFor } from "./cosmetics";
+import { COMBO_CAP, comboCoins, comboTier, coinsFor, firstBonus } from "./cosmetics";
 import { compareScore, decode, encode, verdict, type Challenge } from "./challenge";
 import { highlightKey, keyboardHtml } from "./keys";
 import { adminLogin, adminLogout, custom, isAdmin, saveLevels } from "./remote";
@@ -385,7 +385,7 @@ function run(cfg: RunCfg) {
           if (!wordDirty) { // palabra limpia: suma al combo y da monedas
             const before = comboTier(wordsInRow);
             wordsInRow++; comboWords++;
-            const n = comboCoins(wordsInRow);
+            const n = Math.min(comboCoins(wordsInRow), COMBO_CAP - comboCoinsGot);
             comboCoinsGot += n;
             const tier = comboTier(wordsInRow);
             comboMax = Math.max(comboMax, tier);
@@ -513,7 +513,7 @@ function results(o: Outcome) {
   // Comparación con el amigo que envió el reto (si lo hay)
   const mine = compareScore(o.kind === "time" ? "time" : "level", sum.wpm, acc, score);
   const duel = o.vs ? fmt(tr(verdict(mine, o.vs.score) === "win" ? "youWin" : verdict(mine, o.vs.score) === "lose" ? "youLose" : "youTie"), { nick: o.vs.nick, a: mine, b: o.vs.score }) : "";
-  const base = coinsFor({ kind: o.kind, stars, wpm: sum.wpm, score, isBest, newStars });
+  const base = coinsFor({ kind: o.kind, stars, wpm: sum.wpm, score, isBest, newStars, diff: l?.diff });
   const bonus = runCombo.coins;
   const coins = base + bonus;
   store.addCoins(coins);
@@ -526,7 +526,7 @@ function results(o: Outcome) {
   const starHtml = [0, 1, 2].map((i) => `<i class="${i < stars ? "on" : "off"}" style="--d:${0.35 + i * 0.35}s">${gl("star")}</i>`).join("");
   const chips: string[] = [];
   if (runCombo.words) chips.push(`<li>${gl("bolt")} ${tr("combo")} x${runCombo.max} · ${runCombo.words} ${tr("cleanWords")} · +${bonus}</li>`);
-  if (newStars) chips.push(`<li>${gl("star")} +${newStars * 10} ${tr("newStarsBonus")}</li>`);
+  if (newStars) chips.push(`<li>${gl("star")} +${firstBonus(newStars, l?.diff)} ${tr("newStarsBonus")}</li>`);
   if (isBest) chips.push(`<li class="good">${gl("trophy")} ${tr("newBest")}</li>`);
   if (versus) chips.push(`<li>${gl("swap")} ${versus}</li>`);
   if (streakMsg) chips.push(`<li class="warm">${gl("flame")} ${streakMsg.replace(/<[^>]+>/g, "").trim()}</li>`);

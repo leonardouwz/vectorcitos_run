@@ -1,4 +1,4 @@
-import type { Lang } from "./content";
+import type { Diff, Lang } from "./content";
 import type { IconName } from "./icons";
 
 export type Slot = "head" | "face" | "body" | "skin" | "trail";
@@ -105,12 +105,21 @@ export const rarityOf = (price: number): Rarity => (price >= 700 ? "legendary" :
 
 /** Combo: cada 3 palabras seguidas sin errores sube un nivel (x1 → x5). */
 export const comboTier = (words: number) => Math.min(5, 1 + Math.floor(words / 3));
-/** Monedas que da una palabra limpia: valen tanto como el nivel de combo en que se completa. */
-export const comboCoins = (wordsInRow: number) => comboTier(wordsInRow);
+// ---- Economía (v1.0.0). Objetivo: la tienda entera (~14.400) no se compra solo pasando niveles; hace falta
+// terminar casi todo, el reto diario y los trofeos durante semanas. Repetir un nivel ya superado da poco (sin farmeo),
+// y lo que más paga es lo nuevo: estrellas por primera vez, sobre todo en los mapas difíciles.
+/** Cuánto paga cada mapa por sus estrellas nuevas. */
+export const MAP_PAY: Record<Diff, number> = { veryEasy: 0.6, easy: 0.8, medium: 1, hard: 1.25, extreme: 1.6, practice: 0.5 };
+/** Tope de monedas por combo en una partida. */
+export const COMBO_CAP = 10;
+/** Monedas que da una palabra limpia: 1 desde el combo x3 (antes de eso, nada). */
+export const comboCoins = (wordsInRow: number) => (comboTier(wordsInRow) >= 3 ? 1 : 0);
+/** Premio por estrellas nuevas (cada estrella solo se cobra una vez por nivel). */
+export const firstBonus = (newStars: number, diff?: Diff) => Math.round(newStars * 10 * (diff ? MAP_PAY[diff] : 1));
 
-/** Monedas por partida: estrellas, velocidad, récord, estrellas nuevas y un extra por el modo. El combo se suma aparte. */
-export function coinsFor(o: { kind: "level" | "daily" | "time"; stars: number; wpm: number; score: number; isBest: boolean; newStars?: number }) {
-  return o.stars * 8 + Math.round(o.wpm / 8) + (o.kind === "daily" ? 25 : 0) + (o.kind === "time" ? Math.floor(o.score / 150) : 0) + (o.isBest ? 8 : 0) + (o.newStars ?? 0) * 10;
+/** Monedas por partida: terminar, estrellas, velocidad, récord, estrellas nuevas y un extra por el modo. El combo se suma aparte. */
+export function coinsFor(o: { kind: "level" | "daily" | "time"; stars: number; wpm: number; score: number; isBest: boolean; newStars?: number; diff?: Diff }) {
+  return 2 + o.stars + Math.round(o.wpm / 20) + (o.kind === "daily" ? 20 : 0) + (o.kind === "time" ? Math.floor(o.score / 250) : 0) + (o.isBest ? 3 : 0) + firstBonus(o.newStars ?? 0, o.diff);
 }
 
 /** Regalo del día: sube con la racha del reto diario (hasta 10 días). */
