@@ -477,7 +477,7 @@ function moreView(): { html: string; mount: (r: HTMLElement) => void } {
       if (!b || b.dataset.l === store.lang) return;
       sfx.click(); store.lang = b.dataset.l as typeof store.lang; document.documentElement.lang = store.lang; rebuild();
     });
-    r.querySelector("#h-who2")!.addEventListener("click", () => { sfx.click(); ui.profile(); });
+    r.querySelector("#h-who2")!.addEventListener("click", () => { sfx.click(); ui.profile(() => openHub("more")); });
     r.querySelector("#h-guide")!.addEventListener("click", () => { sfx.click(); ui.guide(() => openHub("more")); });
     r.querySelector("#h-box")!.addEventListener("click", () => { sfx.click(); ui.suggest(() => openHub("more")); });
     r.querySelector("#h-admin")?.addEventListener("click", () => { sfx.click(); ui.adminPanel(); });

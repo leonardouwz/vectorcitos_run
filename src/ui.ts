@@ -162,7 +162,7 @@ export function home() {
     </main>`, (r) => {
     wireToolbar(r, home);
     on(r, "#box", () => suggest(home));
-    on(r, "#switch", profile);
+    on(r, "#switch", () => profile());
     renderInstall();
     on(r, "#play", () => {
       unlockAudio(); music.start();
@@ -173,7 +173,8 @@ export function home() {
   });
 }
 
-export function profile() {
+/** Elegir jugador. `back`: a dónde vuelve «Volver» (desde Ajustes, a Ajustes). */
+export function profile(back: () => void = home) {
   world.theme("menu"); world.mode("menu");
   const names = store.names;
   show(`${toolbar()}
@@ -188,10 +189,10 @@ export function profile() {
       ${names.length ? `<div class="chips">${names.map((n) => `<button class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join("")}</div>` : ""}
       <button class="ghost" id="back">${tr("back")}</button>
     </main>`, (r) => {
-    wireToolbar(r, profile);
+    wireToolbar(r, () => profile(back));
     const go = (n: string) => { store.login(n); const after = pending ? startChallenge : levelMap; if (store.guideSeen) after(); else guide(after); };
     on(r, "#resume", () => go(store.current));
-    on(r, "#back", home);
+    on(r, "#back", back);
     r.querySelectorAll<HTMLElement>(".chip").forEach((c) => c.addEventListener("click", () => { sfx.click(); go(c.dataset.n!); }));
     r.querySelector("#f")!.addEventListener("submit", (e) => {
       e.preventDefault();
