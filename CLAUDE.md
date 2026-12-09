@@ -36,6 +36,8 @@ Juego web de mecanografía para estudiantes universitarios: se escriben frases c
 
 ## 4. Estado actual (2026-11-30)
 
+**Rama v1: 5 mapas** (Muy fácil, Fácil, Intermedio, Difícil, Extremo; `WORLD_ORDER`/`UNLOCK_STARS` en `src/worlds.ts`, Extremo se abre con 60 ★) con 150 niveles.
+
 **Producción v0.9.0**: 3 mundos (fácil, medio, difícil) con 30 niveles cada uno + práctica (14 ejercicios); **cada nivel son 3 frases seguidas** (la suya y dos de la misma dificultad, siempre las mismas por nivel: `levelTexts` en `src/modes.ts`); más de 50 cosméticos con modelos 3D e iconos; estelas con partículas propias; modo desarrollador (`#admin`, niveles remotos); reto diario; contrarreloj; retos por enlace; push + recordatorio diario (cron).
 
 **Rama v1 (`claude/v1-diseno`)**, lo hecho y probado en navegador simulado:
@@ -71,7 +73,7 @@ Juego web de mecanografía para estudiantes universitarios: se escriben frases c
 
 ## 6. Mapa del código
 
-- `src/scene.ts` (renderer, cámara, modos menu/play/shop/hub/atlas, calidad adaptable), `src/world.ts` (escenarios por tema, suelo en shader, `follow`), `src/hero.ts` (Vectorcito por partes, cosméticos 3D, shader de color), `src/trails.ts` (estelas), `src/atlas3d.ts` (mapa), `src/hub.ts` (carcasa y pestañas), `src/ui.ts` (partida, resultados, pantallas heredadas), `src/store.ts` (progreso local, `snapshot`/`applySnapshot`), `src/content.ts` (frases y niveles; **añade frases siempre AL FINAL de cada lista**: ids 1-30 los primeros 10 de cada mundo, luego 1001…/2001…/3001…), `src/modes.ts` (reto diario, contrarreloj, `levelTexts`), `src/cosmetics.ts` (catálogo `ITEMS`), `src/quality.ts`, `src/account.ts`, `src/community.ts`, `src/i18n.ts`, `src/versions/`.
+- `src/scene.ts` (renderer, cámara, modos menu/play/shop/hub/atlas, calidad adaptable), `src/world.ts` (escenarios por tema, suelo en shader, `follow`), `src/hero.ts` (Vectorcito por partes, cosméticos 3D, shader de color), `src/trails.ts` (estelas), `src/atlas3d.ts` (mapa), `src/hub.ts` (carcasa y pestañas), `src/ui.ts` (partida, resultados, pantallas heredadas), `src/store.ts` (progreso local, `snapshot`/`applySnapshot`), `src/content.ts` (frases y niveles; **añade frases siempre AL FINAL de cada lista**: ids 1-30 los primeros 10 de fácil/medio/difícil, luego 1001…/2001…/3001…; muy fácil 4001…, extremo 5001…; solo caracteres de teclado normal, nada de « » °), `src/modes.ts` (reto diario, contrarreloj, `levelTexts`), `src/cosmetics.ts` (catálogo `ITEMS`), `src/quality.ts`, `src/account.ts`, `src/community.ts`, `src/i18n.ts`, `src/versions/`.
 - `api/`: `account.ts` (login, sync, nombre público, seguir, borrar), `players.ts` (rankings, perfil, marcas), `rank.ts` (ranking antiguo por salas), `levels.ts`, `suggest.ts`/`inbox.ts` (buzón), `push.ts`/`remind.ts`, `admin.ts`. Los archivos con `_` son utilidades.
 - `public/`: `models/vectorcito.glb`, `icons/*.webp` (iconos de cosméticos), `audio/*.mp3` (música por mundo), `brand/`, `og-image.jpg`. `assets/icon-sheets/` (hojas de iconos) y `scripts/slice-icons.py` (las corta; ver abajo).
 - Los cosméticos se definen en `ITEMS` (slot head/face/body/skin/trail; rareza por precio; acabados metal/cycle/dark/dev/pearl); el color usa un shader de matiz/saturación/brillo inyectado (`uHue/uSat/uBright`).

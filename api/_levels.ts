@@ -1,5 +1,5 @@
 // Niveles personalizados: lo que el administrador añade, cambia u oculta sobre los niveles que trae el juego.
-export type DiffName = "easy" | "medium" | "hard" | "practice";
+export type DiffName = "veryEasy" | "easy" | "medium" | "hard" | "extreme" | "practice";
 export interface CustomLevel {
   id: number; diff: DiffName;
   es: string; en: string;
@@ -7,7 +7,7 @@ export interface CustomLevel {
   hidden?: boolean;
 }
 
-const DIFFS = ["easy", "medium", "hard", "practice"];
+const DIFFS = ["veryEasy", "easy", "medium", "hard", "extreme", "practice"];
 const clean = (s: unknown, max: number) => (typeof s === "string" ? s.replace(/\s+/g, " ").trim().slice(0, max) : "");
 
 /** Valida la lista completa que manda el administrador. null si algo no cuadra. */

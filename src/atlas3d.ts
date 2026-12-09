@@ -74,6 +74,22 @@ function city(d: Diff, locked: boolean, accent: number): THREE.Group {
     mast.position.set(0, 9.6, 0); g.add(mast);
     const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), new THREE.MeshBasicMaterial({ color: locked ? 0x4a5088 : 0xff5d8f }));
     beacon.position.set(0, 11.2, 0); beacon.name = "pulse"; g.add(beacon);
+  } else if (d === "veryEasy") { // aldea en la pradera: un gran árbol y casitas de tejado verde
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.55, 2.6, 12), mat(grey(0x8a5a35)));
+    trunk.position.set(0, 1.8, 0); g.add(trunk);
+    for (let k = 0; k < 3; k++) { const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5 - k * 0.3, 0), mat(grey(0x5fd36b), em(0x2f8a3a), 0.25)); crown.position.set((k - 1) * 0.5, 3.6 + k * 0.9, (k % 2) * 0.3); g.add(crown); }
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2 + 0.6, r = 2.6 + rnd(k) * 0.6, x = Math.cos(a) * r, z = Math.sin(a) * r;
+      box(0.9, 0.7, 0.9, x, z, 0xfff4dc, 0xffe7a8);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(0.78, 0.6, 4), mat(grey(0x2fbf5a)));
+      roof.position.set(x, 1.5, z); roof.rotation.y = Math.PI / 4; g.add(roof);
+    }
+  } else if (d === "extreme") { // volcán con cráter encendido
+    const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 3.4, 5.2, 9), mat(grey(0x3a1a18), em(0x5a0d05), 0.25, { flatShading: true }));
+    cone.position.y = 3.1; g.add(cone);
+    const lava = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.12, 16), new THREE.MeshBasicMaterial({ color: locked ? 0x4a5088 : 0xff5a1f }));
+    lava.position.y = 5.72; lava.name = "pulse"; g.add(lava);
+    for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2, r = 3.2 + rnd(k) * 0.5; const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.35 + rnd(k + 2) * 0.3, 0), mat(grey(0x2a1414), em(0xff3a1a), 0.3)); rock.position.set(Math.cos(a) * r, 0.75, Math.sin(a) * r); g.add(rock); }
   } else { // práctica: cúpula de entrenamiento y teclas gigantes
     const dome = new THREE.Mesh(new THREE.SphereGeometry(2.4, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2), mat(grey(0xffe27a), em(0xffc857), 0.35, { transparent: true, opacity: locked ? 0.85 : 0.65 }));
     dome.position.y = 0.5; g.add(dome);

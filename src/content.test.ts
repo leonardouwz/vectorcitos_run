@@ -17,7 +17,15 @@ test("contenido: ids únicos, dos idiomas y dificultad creciente", () => {
   expect(avg("easy")).toBeLessThan(avg("medium"));
   expect(avg("medium")).toBeLessThan(avg("hard"));
   // los niveles que ya existían conservan su número
-  expect(LEVELS.slice(0, 6).map((l) => l.id)).toEqual([1, 2, 3, 4, 5, 6]);
+  expect(LEVELS.filter((l) => l.diff === "easy").slice(0, 6).map((l) => l.id)).toEqual([1, 2, 3, 4, 5, 6]);
+  // mapas de la v1.0.0: muy fácil (4001…) antes de fácil y extremo (5001…) después de difícil, cada uno con 30 niveles
+  expect(LEVELS[0].id).toBe(4001);
+  expect(LEVELS.filter((l) => l.diff === "veryEasy").length).toBe(30);
+  expect(LEVELS.filter((l) => l.diff === "extreme").map((l) => l.id).slice(0, 2)).toEqual([5001, 5002]);
+  expect(avg("veryEasy")).toBeLessThan(avg("easy"));
+  expect(avg("hard")).toBeLessThan(avg("extreme"));
+  // solo caracteres que se pueden escribir con un teclado normal (nada de « » ° “ ”)
+  for (const l of LEVELS) expect(l.text.es + l.text.en).not.toMatch(/[«»°“”‘’…–—]/);
   expect(LEVELS.find((l) => l.diff === "medium")!.id).toBe(11);
   expect(LEVELS.find((l) => l.diff === "hard")!.id).toBe(21);
 });

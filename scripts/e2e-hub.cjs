@@ -48,7 +48,7 @@ const ok = (c, m) => { if (!c) fails.push(m); console.log(c ? 'ok  ' : 'FAIL', m
   await p.waitForFunction(() => window.__vr && window.__vr.kind() === 'cities');
   const settle = () => p.waitForFunction(() => !window.__vr.moving(), null, { timeout: 90000 });
   await settle();
-  ok((await p.$$('.h-label')).length === 4, 'mapa principal: una ciudad por mundo');
+  ok((await p.$$('.h-label')).length === 6, 'mapa principal: una ciudad por mundo');
   ok((await p.$eval('.h-panel', (e) => getComputedStyle(e).display)) === 'none', 'la pestaña Jugar usa todo el escenario (sin panel)');
   await p.keyboard.press('ArrowRight');
   await p.keyboard.press('ArrowRight');
@@ -61,8 +61,8 @@ const ok = (c, m) => { if (!c) fails.push(m); console.log(c ? 'ok  ' : 'FAIL', m
   await settle();
   await p.click('.h-label[data-i="0"]');
   await settle();
-  ok(await p.evaluate(() => window.__vr.kind() === 'levels' && window.__vr.world() === 'easy'), 'entrar al mundo Fácil muestra su camino de niveles');
-  ok((await p.textContent('#h-crumb')).includes('Fácil'), 'la ruta indica el mundo');
+  ok(await p.evaluate(() => window.__vr.kind() === 'levels' && window.__vr.world() === 'veryEasy'), 'entrar al primer mundo (Muy fácil) muestra su camino de niveles');
+  ok((await p.textContent('#h-crumb')).includes('Muy fácil'), 'la ruta indica el mundo');
   const near = await p.evaluate(() => window.__vr.project(0, 0.5));
   ok(near.on, 'el nivel 1 está a la vista');
   await p.mouse.click(near.x, near.y);
@@ -83,7 +83,7 @@ const ok = (c, m) => { if (!c) fails.push(m); console.log(c ? 'ok  ' : 'FAIL', m
   ok((await p.$('.play')) !== null, 'Jugar desde la ventana abre el nivel');
   await p.click('#exitbtn');
   await settle();
-  ok((await p.$('.shell')) !== null && (await p.evaluate(() => window.__vr.kind() === 'levels' && window.__vr.world() === 'easy')), 'salir del nivel vuelve al camino del mismo mundo');
+  ok((await p.$('.shell')) !== null && (await p.evaluate(() => window.__vr.kind() === 'levels' && window.__vr.world() === 'veryEasy')), 'salir del nivel vuelve al camino del mismo mundo');
   ok((await p.$('#h-cont')) !== null, 'el recuadro Continuar está en el mapa');
   await p.click('#h-leave');
   await settle();

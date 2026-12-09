@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { FINGER_COLORS } from "./keys";
 
-export type Theme = "menu" | "easy" | "medium" | "hard" | "practice";
+export type Theme = "menu" | "veryEasy" | "easy" | "medium" | "hard" | "extreme" | "practice";
 
 interface Look {
   top: number; horizon: number;       // degradado del cielo
@@ -20,12 +20,16 @@ interface Look {
 const LOOKS: Record<Theme, Look> = {
   // Menú: noche de neón
   menu: { top: 0x050429, horizon: 0x101a5c, accent: 0x17ff93, ground: 0x050429, sun: [0x17ff93, 0x0b6b48], sunSize: 40, sunY: 14, stripes: true, fog: [25, 95], stars: true, sea: false, mountains: false, towers: true, keycaps: false, clouds: false, aurora: false, towerColor: 0x1a1a40, towerH: 1 },
+  // Muy fácil: mañana clara en una pradera junto al mar
+  veryEasy: { top: 0x2a6fd6, horizon: 0xbfe8ff, accent: 0x7dff8a, ground: 0x1f6b3a, sun: [0xffffe0, 0xffe27a], sunSize: 44, sunY: 30, stripes: false, fog: [35, 130], stars: false, sea: false, mountains: true, towers: false, keycaps: false, clouds: true, aurora: false, towerColor: 0x1a1a40, towerH: 1 },
   // Fácil: atardecer en el mar
   easy: { top: 0x1c1468, horizon: 0xff8a5c, accent: 0xffd36b, ground: 0x0e2a6b, sun: [0xfff0a0, 0xff7a45], sunSize: 56, sunY: 14, stripes: false, fog: [30, 120], stars: false, sea: true, mountains: false, towers: false, keycaps: false, clouds: true, aurora: false, towerColor: 0x1a1a40, towerH: 1 },
   // Intermedio: montañas nevadas y aurora
   medium: { top: 0x02031c, horizon: 0x0e3a6e, accent: 0x6ab7ff, ground: 0x08163a, sun: [0xf2f6ff, 0xaec8ff], sunSize: 22, sunY: 26, stripes: false, fog: [25, 110], stars: true, sea: false, mountains: true, towers: false, keycaps: false, clouds: false, aurora: true, towerColor: 0x1a1a40, towerH: 1 },
   // Difícil: ciudad de neón con sol rayado
   hard: { top: 0x0a0426, horizon: 0x6a0f58, accent: 0xff5fa8, ground: 0x0a0426, sun: [0xffd06b, 0xff2f7a], sunSize: 62, sunY: 20, stripes: true, fog: [25, 100], stars: true, sea: false, mountains: false, towers: true, keycaps: false, clouds: false, aurora: false, towerColor: 0x2a1048, towerH: 1.8 },
+  // Extremo: tierra volcánica bajo un sol rojo
+  extreme: { top: 0x0d0204, horizon: 0x7a1408, accent: 0xff4a3a, ground: 0x140405, sun: [0xffb36b, 0xff2a1a], sunSize: 70, sunY: 12, stripes: true, fog: [20, 90], stars: true, sea: false, mountains: true, towers: false, keycaps: false, clouds: false, aurora: false, towerColor: 0x2a0a0a, towerH: 1 },
   // Práctica: espacio con teclas flotantes
   practice: { top: 0x040320, horizon: 0x0b3f55, accent: 0xa3ffa3, ground: 0x050429, sun: [0x9fd0ff, 0x3a6cc8], sunSize: 34, sunY: 22, stripes: false, fog: [30, 110], stars: true, sea: false, mountains: false, towers: false, keycaps: true, clouds: false, aurora: false, towerColor: 0x10264a, towerH: 1 },
 };

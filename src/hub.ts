@@ -40,7 +40,7 @@ let preview: string | null = null;
 export const setWorldTab = (d: Diff) => { mapWorld = d; };
 
 
-const WORLD_ACCENT: Record<Diff, number> = { easy: 0xff9f5a, medium: 0x35d3ff, hard: 0xc65bff, practice: 0xffc857 };
+const WORLD_ACCENT: Record<Diff, number> = { veryEasy: 0x7dff8a, extreme: 0xff4a3a, easy: 0xff9f5a, medium: 0x35d3ff, hard: 0xc65bff, practice: 0xffc857 };
 const worldLevels = (d: Diff) => LEVELS.filter((l) => l.diff === d);
 const worldStars = (d: Diff) => ({ got: worldLevels(d).reduce((n, l) => n + (store.best(l.id)?.stars ?? 0), 0), total: worldLevels(d).length * 3 });
 const firstOpen = (d: Diff) => worldLevels(d).find((l) => store.unlocked(l.id) && !store.best(l.id));
@@ -52,8 +52,8 @@ function continueTarget(): { level: Level; cleared: boolean } {
   for (let i = runs.length - 1; i >= 0 && !last; i--) last = LEVELS.find((l) => l.id === runs[i].id && !l.free);
   const same = last && firstOpen(last.diff);
   if (same) return { level: same, cleared: false };
-  for (const d of ["easy", "medium", "hard"] as Diff[]) { const f = store.worldOpen(d) ? firstOpen(d) : undefined; if (f) return { level: f, cleared: false }; }
-  return { level: last ?? worldLevels("easy")[0], cleared: true };
+  for (const d of WORLD_ORDER.filter((x) => x !== "practice")) { const f = store.worldOpen(d) ? firstOpen(d) : undefined; if (f) return { level: f, cleared: false }; }
+  return { level: last ?? worldLevels(WORLD_ORDER[0])[0], cleared: true };
 }
 
 // ---------- Pestaña: Jugar = el mapa 3D (mundos y niveles)
