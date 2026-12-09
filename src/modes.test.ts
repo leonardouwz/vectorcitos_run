@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { dailyLevels, dateKey, endlessTexts, nextStreak, prevKey } from "./modes";
+import { dailyLevels, dateKey, endlessTexts, levelTexts, LEVEL_ROUNDS, nextStreak, prevKey } from "./modes";
+import { LEVELS } from "./content";
 
 test("reto diario: igual para todos el mismo día, una frase por dificultad", () => {
   const a = dailyLevels("2026-11-24"), b = dailyLevels("2026-11-24");
@@ -23,4 +24,15 @@ test("contrarreloj: recorre todas las frases antes de repetir", () => {
   const first = Array.from({ length: 30 }, next);
   expect(new Set(first).size).toBe(30);
   expect(next()).not.toBe(first[29]);
+});
+
+test("cada nivel tiene varias frases, la suya primero, sin repetir y siempre las mismas", () => {
+  for (const l of LEVELS.filter((x) => !x.free)) {
+    const t = levelTexts(l, "es");
+    expect(t).toHaveLength(LEVEL_ROUNDS);
+    expect(t[0]).toBe(l.text.es);
+    expect(new Set(t).size).toBe(LEVEL_ROUNDS);
+    expect(levelTexts(l, "es")).toEqual(t);
+  }
+  expect(levelTexts(LEVELS.find((x) => x.free)!, "es")).toHaveLength(1);
 });
