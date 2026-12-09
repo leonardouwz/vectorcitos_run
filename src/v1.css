@@ -256,7 +256,7 @@ main.center, .panel { background: var(--glass-strong); border: 1px solid var(--s
 .h-dock .h-continue { background: linear-gradient(120deg, rgb(23 255 147 / .22), rgb(23 255 147 / .06) 60%), var(--glass-strong); backdrop-filter: blur(16px); box-shadow: var(--shadow); }
 .h-win { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 8; will-change: transform; } .h-win[hidden] { display: none; }
 .h-wincard { position: absolute; left: 0; bottom: 0; width: min(330px, 92vw); transform: translateX(-50%); display: grid; gap: 12px; padding: 14px 16px 16px; background: var(--glass-strong); backdrop-filter: blur(20px); border: 1px solid var(--stroke-2); border-radius: var(--r-xl); box-shadow: var(--shadow), 0 0 0 1px rgb(23 255 147 / .15); transform-origin: 50% 100%; }
-.h-win .h-wincard { transform-style: preserve-3d; }
+/* sin preserve-3d: con la tarjeta inclinada, el botón Jugar al pulsarse (scale) quedaba «detrás» de la tarjeta y el toque no llegaba */
 .h-wincard::after { content: ""; position: absolute; left: calc(50% + var(--tail, 0px)); bottom: -9px; width: 16px; height: 16px; background: var(--glass-strong); border-right: 1px solid var(--stroke-2); border-bottom: 1px solid var(--stroke-2); transform: translateX(-50%) rotate(45deg); }
 .h-win.in .h-wincard { animation: h-winin .38s var(--spring); } @keyframes h-winin { from { opacity: 0; scale: .6; } }
 .h-wincard header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; } .h-wincard em { font: 700 .7rem var(--sans); font-style: normal; text-transform: uppercase; letter-spacing: .1em; color: var(--accent); } .h-wincard h3 { font: 800 1.35rem var(--sans); color: var(--text); margin-top: 2px; }
@@ -352,7 +352,7 @@ main.play.r-run { width: min(980px, 100%); gap: 14px; padding-top: max(4px, env(
 .c-form { display: flex; gap: 8px; } .c-form input { flex: 1; min-width: 0; height: 42px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--stroke); background: var(--ink-1); color: var(--text); font: 600 1rem var(--sans); } .c-err { color: var(--danger, #ff6b7a); min-height: 1em; }
 .c-profile h2 { font: 800 1.3rem var(--sans); } .c-chips.big .c-chip { width: 44px; height: 44px; } .c-chips.big .c-chip img, .c-chips.big .c-chip svg { width: 34px; height: 34px; } .c-last { color: var(--text-2); }
 .c-leave { margin-top: 6px; opacity: .85; }
-.h-record { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; background: var(--ink-1); border: 1px solid var(--stroke); border-radius: var(--r-md); color: var(--text-2); font: 600 .82rem var(--sans); } .h-record .gl { width: 16px; height: 16px; color: var(--gold); } .h-record b { color: var(--text); }
+.h-record[hidden] { display: none; } .h-record { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; background: var(--ink-1); border: 1px solid var(--stroke); border-radius: var(--r-md); color: var(--text-2); font: 600 .82rem var(--sans); } .h-record .gl { width: 16px; height: 16px; color: var(--gold); } .h-record b { color: var(--text); }
 
 /* El lienzo del mapa recibe el gesto completo: sin desplazar ni ampliar la página mientras se desliza */
 #scene { touch-action: none; }

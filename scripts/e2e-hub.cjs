@@ -153,10 +153,14 @@ const ok = (c, m) => { if (!c) fails.push(m); console.log(c ? 'ok  ' : 'FAIL', m
   await p.click('#h-wingo');
   await p.waitForTimeout(500);
   ok((await p.$('#exitbtn')) !== null && (await p.$('#clock')) !== null && (await p.$('.r-top')) !== null, 'nivel jugando: barra superior con salir y reloj');
-  await p.waitForFunction(() => !document.getElementById('cd').textContent && document.getElementById('phrase').getAttribute('aria-label'), null, { timeout: 30000 });
-  await p.waitForTimeout(400);
-  const phrase = await p.getAttribute('#phrase', 'aria-label');
-  await p.keyboard.type(phrase, { delay: 25 });
+  // Cada nivel son 3 frases seguidas
+  let prev = '';
+  for (let k = 0; k < 3; k++) {
+    await p.waitForFunction((pv) => { const a = document.getElementById('phrase')?.getAttribute('aria-label'); return !document.getElementById('cd').textContent && a && a !== pv; }, prev, { timeout: 30000 });
+    await p.waitForTimeout(400);
+    prev = await p.getAttribute('#phrase', 'aria-label');
+    await p.keyboard.type(prev, { delay: 25 });
+  }
   await p.waitForSelector('.r-res', { timeout: 30000 });
   ok((await p.$('.shell')) !== null && (await p.$('#h-who')) !== null, 'resultados: dentro de la carcasa (barra de estado)');
   ok((await p.$$('.r-stars i.on')).length >= 1, 'resultados: estrellas ganadas');

@@ -6,14 +6,15 @@ const fails = []; const ok = (c, m) => { if (!c) fails.push(m); console.log(c ? 
   const p = await (await b.newContext({ viewport: { width: 1000, height: 700 }, locale: 'es-ES' })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
-  await p.addInitScript(() => { const st = document.createElement('style'); st.textContent = '#scene{display:none!important}'; document.addEventListener('DOMContentLoaded', () => document.head.appendChild(st)); });
+  await p.addInitScript(() => { const st = document.createElement('style'); st.textContent = '#scene{opacity:0!important}'; document.addEventListener('DOMContentLoaded', () => document.head.appendChild(st)); });
   await p.goto('http://localhost:5198/'); await p.waitForTimeout(600);
   await p.click('#play'); await p.fill('#name', 'Ana'); await p.press('#name', 'Enter'); await p.waitForTimeout(300);
   await p.click('#ok'); await p.waitForTimeout(400);
   await p.reload(); await p.waitForTimeout(500);
   await p.click('#play'); await p.waitForTimeout(400);
-  await p.click('.lvl[data-id="1"]'); await p.waitForTimeout(400);
-  const go = await p.$('#go'); if (go) await go.click();
+  // v1: el nivel se abre desde el mapa 3D; aquí se lanza directo (el mapa lo prueba e2e-hub)
+  await p.waitForFunction(() => window.__vr, null, { timeout: 60000 });
+  await p.evaluate(() => window.__vr.play());
   await p.waitForSelector('#text .ch', { timeout: 15000 });
   const seen = [];
   for (let k = 0; k < 3; k++) {
