@@ -12,6 +12,7 @@ import { fetchBoard, forget, idOf, submit, type Place } from "./online";
 import { t, type Key } from "./i18n";
 import { channel, versionText } from "./version";
 import { store } from "./store";
+import { drillText, weakest } from "./drill";
 import { music, setMusicOn, setMuted, sfx, unlockAudio } from "./audio";
 import type { createScene } from "./scene";
 
@@ -410,9 +411,12 @@ function info(l: Level) {
       <div class="row"><button class="btn ghost-b" id="back">${tr("back")}</button><button class="btn" id="go" data-focus>${tr("play")}</button></div>
       <button class="btn ghost-b concept" id="dodge">🧪 Esquiva (concepto)</button>
       <p class="hint">Concepto: las letras de la frase corren hacia Vectorcito. Escríbelas a tiempo para esquivarlas.</p>
+      <button class="btn ghost-b concept" id="survive">🧪 Supervivencia (concepto)</button>
+      <p class="hint">Concepto: ${LIVES} vidas. Cada fallo quita una; ${REGEN} palabras limpias seguidas te devuelven una. Si te quedas sin vidas, repites el nivel.</p>
     </main>`, (r) => {
     wireToolbar(r, () => info(l));
     on(r, "#dodge", () => play(l, undefined, true));
+    on(r, "#survive", () => play(l, undefined, false, LIVES));
     on(r, "#back", levelMap);
     on(r, "#go", () => play(l));
   });
@@ -425,6 +429,7 @@ interface RunCfg {
   next: () => string | undefined; // siguiente frase; undefined = no hay más
   total?: number; // cuántas frases tendrá (para la barra y el contador)
   limit?: number; // segundos de cuenta atrás (contrarreloj)
+  lives?: number; // CONCEPTO Supervivencia: vidas; al llegar a 0 termina sin completar
   dodge?: boolean; // CONCEPTO: las letras de la frase vienen hacia Vectorcito y hay que esquivarlas escribiéndolas a tiempo
   finish: (rounds: Round[]) => void;
   back: () => void;
@@ -436,7 +441,7 @@ function run(cfg: RunCfg) {
   world.layout(store.help && physicalKeys());
   music.mood(cfg.diff);
   show(`<main class="play">
-      <header class="bar"><h3>${esc(cfg.title)}</h3><span class="streak" id="streak" hidden></span>${physicalKeys() ? `<button class="ghost" id="helpbtn" aria-pressed="${store.help}" aria-label="${tr("help")}" title="${tr("help")}">${ic("kbd")}</button>` : ""}<span class="clock" id="clock">${cfg.limit ?? 0}s</span><button class="ghost exit" id="exitbtn" aria-label="${tr("exitGame")}" title="${tr("exitGame")}">✕</button></header>
+      <header class="bar"><h3>${esc(cfg.title)}</h3><span class="streak" id="streak" hidden></span>${cfg.lives ? `<span class="lives" id="lives" aria-live="polite"></span>` : ""}${physicalKeys() ? `<button class="ghost" id="helpbtn" aria-pressed="${store.help}" aria-label="${tr("help")}" title="${tr("help")}">${ic("kbd")}</button>` : ""}<span class="clock" id="clock">${cfg.limit ?? 0}s</span><button class="ghost exit" id="exitbtn" aria-label="${tr("exitGame")}" title="${tr("exitGame")}">✕</button></header>
       <div class="phrase idle" id="phrase"><div id="text"></div><span class="tap" id="tap">${tr(device.touch ? "tapHintTouch" : "tapHint")}</span><span class="cd" id="cd" aria-live="assertive"></span></div>
       <div class="meter" aria-hidden="true"><i id="meter"></i></div>
       <p class="hint" id="count"></p>
@@ -453,6 +458,15 @@ function run(cfg: RunCfg) {
     let chars: HTMLElement[] = [];
     let ready = false, over = false, leaving = false, streak = 0, t0 = 0;
     let wordsInRow = 0, wordDirty = false, comboCoinsGot = 0, comboMax = 1, comboWords = 0;
+    let lives = cfg.lives ?? 0;
+    const livesEl = r.querySelector<HTMLElement>("#lives");
+    const drawLives = (hit = false) => {
+      if (!livesEl) return;
+      livesEl.innerHTML = Array.from({ length: cfg.lives! }, (_, i) => `<i class="${i < lives ? "on" : ""}">♥</i>`).join("");
+      livesEl.setAttribute("aria-label", `${lives}/${cfg.lives}`);
+      if (hit) { livesEl.classList.remove("hit"); void livesEl.offsetWidth; livesEl.classList.add("hit"); }
+    };
+    drawLives();
     runCombo = { coins: 0, max: 1, words: 0 };
     const GAP = 2.6, CPS = { easy: 1.9, medium: 2.7, hard: 3.5, practice: 2 }[cfg.diff];
     // Tiempo (s) que das para escribir cada letra: al acertar, Vectorcito se lanza hacia la siguiente y queda siempre a esa distancia.
@@ -560,6 +574,7 @@ function run(cfg: RunCfg) {
       sfx.error(); world.error();
       if (device.touch && !store.muted) navigator.vibrate?.(25);
       phrase.classList.remove("err"); void phrase.offsetWidth; phrase.classList.add("err");
+      if (cfg.lives) { lives--; drawLives(true); if (lives <= 0) end(false); }
     };
 
     const press = (c: string) => {
@@ -586,6 +601,7 @@ function run(cfg: RunCfg) {
             comboCoinsGot += n;
             const tier = comboTier(wordsInRow);
             comboMax = Math.max(comboMax, tier);
+            if (cfg.lives && wordsInRow % REGEN === 0 && lives < cfg.lives) { lives++; drawLives(); toast("♥ +1"); }
             if (tier > before) { sfx.star(tier - 1); world.win(); toast(`${ic("combo")} ${tr("combo")} x${tier}!`); }
             streakEl.classList.remove("bump"); void streakEl.offsetWidth; streakEl.classList.add("bump");
           }
@@ -620,12 +636,16 @@ function run(cfg: RunCfg) {
 }
 
 
-function play(l: Level, vs?: Challenge, dodge = false) {
+// CONCEPTO Supervivencia
+const LIVES = 5, REGEN = 8;
+
+function play(l: Level, vs?: Challenge, dodge = false, lives = 0) {
   const texts = levelTexts(l, store.lang);
   let i = 0;
   run({
-    dodge, diff: l.diff, title: `${lvlName(l)} · ${tr(l.diff)}${dodge ? " · Esquiva" : ""}`, total: texts.length, next: () => texts[i++],
+    dodge, lives, diff: l.diff, title: `${lvlName(l)} · ${tr(l.diff)}${dodge ? " · Esquiva" : lives ? " · Supervivencia" : ""}`, total: texts.length, next: () => texts[i++],
     finish: (rounds) => {
+      if (lives && !(rounds.length === texts.length && rounds.at(-1)!.done)) return lost(l, rounds, texts);
       const secs = rounds.reduce((n, x) => n + x.seconds, 0);
       results({ kind: "level", level: l, title: lvlName(l), sum: summarize(rounds, secs), secs, retry: () => play(l, vs, dodge), vs });
     },
@@ -785,6 +805,7 @@ function results(o: Outcome) {
       <div class="practice pop" style="animation-delay:1.7s">${sum.missedWords.length
         ? `<span class="hint">${tr("toPractice")}</span><div class="chips">${sum.missedWords.slice(0, 12).map((w) => `<span class="chip">${esc(w)}</span>`).join("")}</div>`
         : `<span class="good">${tr("cleanRun")}</span>`}</div>
+      ${Object.keys(sum.missedChars).some((c) => c.trim()) ? `<button class="btn ghost-b concept" id="drill">🧪 Entrena tus fallos: ${weakest(sum.missedChars).map(esc).join(" ")}</button>` : ""}
       ${isBest ? `<p class="good pop" style="animation-delay:1.8s">${tr("newBest")}</p>` : ""}
       ${opened ? `<p class="good pop" style="animation-delay:1.9s">${tr("unlocked")}</p>` : ""}
       ${o.kind === "level" && !nextLevel && l && !l.free ? `<p class="good pop" style="animation-delay:1.9s">${tr("allDone")}</p>` : ""}
@@ -813,6 +834,7 @@ function results(o: Outcome) {
     }
     on(r, "#map", () => { if (l) tab = l.diff; world.mode("menu"); levelMap(); });
     on(r, "#retry", o.retry);
+    on(r, "#drill", () => drill(sum.missedChars, () => results(o)));
     on(r, "#share", async () => {
       const note = r.querySelector<HTMLElement>("#sharenote")!;
       const url = encode({ kind: o.kind === "time" ? "time" : "level", id: l?.id ?? 0, nick: store.current, wpm: sum.wpm, acc, score: mine }, location.origin);
@@ -1037,3 +1059,51 @@ export function start(w: World) {
   if (location.hash === "#admin") return goAdmin();
   home();
 }
+
+/** CONCEPTO Supervivencia: pantalla al quedarse sin vidas. No da monedas (así no se farmea perdiendo). */
+function lost(l: Level, rounds: Round[], texts: string[]) {
+  const total = texts.reduce((n, t) => n + [...t].length, 0);
+  const done = rounds.reduce((n, x) => n + x.pos, 0);
+  show(`${toolbar()}
+    <main class="center">
+      <h2>${lvlName(l)} · Supervivencia</h2>
+      <p class="big-lost pop">♥ 0</p>
+      <p class="tag pop">Te quedaste sin vidas al ${Math.round((done / total) * 100)} %</p>
+      <div class="meter lost-meter" aria-hidden="true"><i style="width:${(done / total) * 100}%"></i></div>
+      <div class="row"><button class="btn ghost-b" id="back">${tr("back")}</button><button class="btn" id="again" data-focus>${tr("retry")}</button></div>
+    </main>`, (r) => {
+    wireToolbar(r, () => lost(l, rounds, texts));
+    on(r, "#back", () => info(l));
+    on(r, "#again", () => play(l, undefined, false, LIVES));
+  });
+}
+
+/** CONCEPTO «Entrena tus fallos»: una frase hecha con palabras que tienen tus letras más falladas. */
+function drill(miss: Record<string, number>, back: () => void) {
+  const all: Record<string, number> = { ...miss };
+  for (const x of store.runs.slice(-20)) for (const [k, v] of Object.entries(x.miss ?? {})) all[k] = (all[k] ?? 0) + v;
+  const text = drillText(all, LEVELS.map((x) => x.text[store.lang]));
+  if (!text) return back();
+  const weak = weakest(all);
+  run({
+    diff: "practice", title: `Entrena: ${weak.join(" ")}`, total: 1, next: once(text),
+    finish: ([round]) => {
+      const s = summarize([round], round.seconds);
+      const left = weak.filter((c) => s.missedChars[c]);
+      show(`${toolbar()}
+        <main class="center">
+          <h2>Entrena tus fallos</h2>
+          <dl class="stats"><div><dt>${tr("wpm")}</dt><dd>${s.wpm}</dd></div><div><dt>${tr("acc")}</dt><dd>${Math.round(s.acc * 100)}%</dd></div></dl>
+          <p class="${left.length ? "hint" : "good"} pop">${left.length ? `Aún cuestan: ${left.map(esc).join(" ")}` : "¡Ya no fallaste esas letras!"}</p>
+          <div class="row"><button class="btn ghost-b" id="back">${tr("back")}</button><button class="btn" id="again" data-focus>${tr("retry")}</button></div>
+        </main>`, (r) => {
+        wireToolbar(r, () => drill(miss, back));
+        on(r, "#back", back);
+        on(r, "#again", () => drill(s.missedChars, back));
+      });
+    },
+    back,
+  });
+}
+
+const once = (text: string) => { let used = false; return () => (used ? undefined : ((used = true), text)); };
