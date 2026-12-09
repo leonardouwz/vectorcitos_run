@@ -367,3 +367,13 @@ html[data-kind="phone"] .shopbox .card { font-size: .72rem; }
 .shopbox .card.sel, .shopbox .card:hover { transform: none; } .shopbox .card.sel { outline-offset: -3px; }
 
 .swatch.pearl { background: conic-gradient(from 30deg, #fff, #ffd6f5, #d6e8ff, #d9ffe9, #fff6cc, #fff); border-color: #fff; }
+
+/* CONCEPTO Supervivencia */
+.lives { display: inline-flex; gap: .15rem; font-size: 1.05rem; }
+.lives i { font-style: normal; color: #ffffff22; transition: color .25s, transform .25s; }
+.lives i.on { color: #ff5d8f; text-shadow: 0 0 10px #ff5d8f88; }
+.lives.hit { animation: lives-hit .4s; }
+@keyframes lives-hit { 25% { transform: translateX(-4px) scale(1.1); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); } }
+.big-lost { font: 700 3rem var(--mono); color: #ff5d8f; margin: .2rem 0; }
+.lost-meter { width: min(320px, 80%); margin: .6rem auto 1rem; }
+.lost-meter i { background: #ff5d8f; }
