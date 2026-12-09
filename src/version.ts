@@ -5,7 +5,7 @@ import { V1 } from "./versions/v1";
 import { PRODUCTION } from "./versions/production";
 import { TEST } from "./versions/test";
 
-export interface Entry { version: string; date: string; es: string; en: string }
+export interface Entry { version: string; date: string; es: string; en: string; /** Puntos para la ventana de novedades (opcional). */ news?: { es: string[]; en: string[] } }
 export type Channel = "production" | "test" | "concept" | "v1" | "dev";
 
 declare const __CHANNEL__: string;

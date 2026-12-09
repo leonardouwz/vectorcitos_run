@@ -31,6 +31,7 @@ Juego web de mecanografía para estudiantes universitarios: se escriben frases c
 - 1.º = temporada o cambio realmente grande (la `v1.0.0` es el lanzamiento oficial; ahí se añade la ventana de «novedades de la versión»); 2.º = mecánicas y novedades; 3.º = arreglos y cambios pequeños. Solo cuentan cambios significativos, no cada commit.
 - Cada entorno cuenta aparte y su lista vive en `src/versions/`: `production.ts` (`main`), `test.ts`, `concept.ts` (0.10.x), `v1.ts`. **Cada vez que se haga un cambio que cuente, añade su entrada en el archivo de la rama (es + en).** En pruebas cada cambio sube su número.
 - **En producción solo cuenta el merge:** al hacer merge a `main`, las entradas de `test.ts` se resumen en UNA entrada de `production.ts` que sube un paso sobre la última (tercer número si todo es pequeño; segundo si hay mecánica o novedad) y `test.ts` se vacía. Las de producción ya publicadas no se cambian. Las versiones de conceptos deben ser mayores que la de producción (por eso 0.10.x).
+- **Novedades:** una entrada con `news` (puntos es/en) abre la ventana de «Novedades» una vez a quien ya jugaba (al jugador nuevo no). Al hacer merge de la v1 a `main`, la entrada de `production.ts` debe llevar ese `news`.
 - Se muestra abajo a la izquierda solo en el inicio (`v0.9.0` en producción; `vX · pruebas/conceptos/diseño v1` en las demás). El entorno se detecta al compilar (`vite.config.ts`).
 
 ## 4. Estado actual (2026-11-30)
@@ -82,6 +83,7 @@ Juego web de mecanografía para estudiantes universitarios: se escriben frases c
   - `scripts/e2e-hub.cjs <nombre> <ancho> <alto> <táctil 1/0> [3d]` (menú, mapa, resultados),
   - `scripts/e2e-drag.cjs <nombre> <ancho> <alto> [mundo 0|1|2]` (arrastre, ventana de niveles, suelo; deja capturas `drag-*.png`),
   - `scripts/e2e-level.cjs` (juega el nivel 1 completo con sus 3 frases),
+  - `scripts/e2e-news.cjs` (ventana de novedades; necesita vite con `VERCEL=1 VERCEL_GIT_COMMIT_REF=claude/v1-diseno` para el canal v1),
   - `scripts/e2e-community.cjs`, `scripts/e2e-record.cjs` (comunidad y marca global, con servidor simulado),
   - `scripts/e2e-shop.cjs` (tienda heredada), `scripts/perf.cjs [calidades] [equipos]` (rendimiento).
   - Las capturas se miran con Read. Borra las capturas (`*.png` sueltas) antes de hacer commit.

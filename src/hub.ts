@@ -14,7 +14,7 @@ import { disablePush, enablePush, pushState, type PushState } from "./push";
 import { setMusicOn, setMuted, sfx, unlockAudio, music } from "./audio";
 import type { Key } from "./i18n";
 import { store } from "./store";
-import { versionText } from "./version";
+import { entries, versionText } from "./version";
 import * as account from "./account";
 import * as perf from "./perf";
 import { openCommunity } from "./community";
@@ -594,6 +594,7 @@ export function openHub(tab?: HubTab, push = true) {
       const ro = new ResizeObserver(() => frame()); ro.observe(root.querySelector("#h-panel")!); ro.observe(root.querySelector(".h-stage")!);
       ui.onLeave(() => { ro.disconnect(); mapStop?.(); });
       render(false);
+      showNews();
     }, true);
   } else render(false);
   if (push && history.state?.hub !== cur) history.pushState({ hub: cur }, "");
@@ -601,6 +602,26 @@ export function openHub(tab?: HubTab, push = true) {
     wired = true;
     addEventListener("popstate", (e) => { const t = (e.state as { hub?: HubTab } | null)?.hub; if (t && document.querySelector(".shell")) { cur = t; render(true); } });
   }
+}
+
+// ---------- Novedades de la versión: una vez por versión con `news`, solo a quien ya jugaba (al nuevo no le es «nuevo»)
+const NEWS = "vectorcitos-run:news";
+function showNews() {
+  const last = entries.filter((e) => e.news).pop();
+  let seen: string | null = null;
+  try { seen = localStorage.getItem(NEWS); localStorage.setItem(NEWS, last?.version ?? ""); } catch { return; }
+  if (!last || seen === last.version || (seen === null && !store.runs.length)) return;
+  const d = document.createElement("dialog");
+  d.className = "h-news"; d.setAttribute("aria-labelledby", "h-newst");
+  d.innerHTML = `<div class="h-wincard"><header><div><em>v${esc(last.version)}</em><h3 id="h-newst">${tr("newsTitle")}</h3></div><button class="h-iconbtn" id="h-newsx" aria-label="${tr("closeBtn")}">${gl("close")}</button></header>
+    <ul>${last.news![store.lang].map((t) => `<li>${gl("star")}<span>${esc(t)}</span></li>`).join("")}</ul>
+    <button class="h-cta" id="h-newsok" autofocus>${gl("play")} ${tr("newsOk")}</button></div>`;
+  document.body.appendChild(d); // fuera de #app: en el mapa #app no recibe toques salvo sus controles
+  const close = () => { sfx.click(); d.close(); };
+  d.querySelector("#h-newsx")!.addEventListener("click", close); d.querySelector("#h-newsok")!.addEventListener("click", close);
+  d.addEventListener("click", (e) => { if (e.target === d) close(); }); // tocar fuera cierra
+  d.addEventListener("close", () => d.remove());
+  d.showModal();
 }
 
 function go(tab: HubTab) {

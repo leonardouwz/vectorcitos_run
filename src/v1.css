@@ -390,3 +390,13 @@ html[data-px="onelayer"] .h-label { will-change: auto; }
 
 /* Aviso corto: una sola línea a lo ancho que haga falta (antes se partía palabra a palabra en columnas estrechas) */
 #toast { width: max-content; max-width: calc(100vw - 32px); font-family: var(--sans, system-ui), system-ui, sans-serif; font-weight: 600; text-align: center; justify-content: center; border-radius: 22px; }
+
+/* ----- Novedades de la versión (diálogo nativo) */
+.h-news { margin: auto; padding: 0; border: 0; background: none; color: var(--text); max-width: min(420px, calc(100vw - 24px)); overflow: visible; }
+.h-news::backdrop { background: rgb(3 4 18 / .6); backdrop-filter: blur(4px); }
+.h-news .h-wincard { position: static; width: auto; transform: none; animation: h-winin .38s var(--spring); }
+.h-news .h-wincard::after { display: none; }
+.h-news ul { list-style: none; display: grid; gap: 10px; margin: 0; padding: 0; max-height: 55vh; overflow: auto; }
+.h-news li { display: flex; gap: 10px; align-items: flex-start; color: var(--text-2); font: 500 .95rem/1.45 var(--sans); }
+.h-news li .gl { width: 18px; height: 18px; margin-top: 2px; stroke: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .h-news .h-wincard { animation: none; } }
