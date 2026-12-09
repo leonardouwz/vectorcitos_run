@@ -387,3 +387,6 @@ html[data-px="hudnav"] .h-labels, html[data-px="hudnav"] .h-dock, html[data-px="
 /* Toda la interfaz como una única capa compuesta */
 html[data-px="onelayer"] #app { transform: translateZ(0); will-change: transform; }
 html[data-px="onelayer"] .h-label { will-change: auto; }
+
+/* Aviso corto: una sola línea a lo ancho que haga falta (antes se partía palabra a palabra en columnas estrechas) */
+#toast { width: max-content; max-width: calc(100vw - 32px); font-family: var(--sans, system-ui), system-ui, sans-serif; font-weight: 600; text-align: center; justify-content: center; border-radius: 22px; }
