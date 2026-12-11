@@ -53,4 +53,9 @@ export const V1: Entry[] = [
     es: "Cosméticos con más detalle (costuras, ribetes, cintas, brillos y piezas pequeñas en gorros, gafas, bufandas, mochilas y alas) y botones de Instagram, TikTok y YouTube en el inicio.",
     en: "Cosmetics with more detail (seams, trims, ribbons, glints and small parts on hats, glasses, scarves, backpacks and wings) and Instagram, TikTok and YouTube buttons on the home screen.",
   },
+  {
+    version: "1.0.5", date: "2026-12-11",
+    es: "Mapa: el mar ya se dibuja hasta el horizonte al avanzar por los niveles y en pantallas muy anchas.",
+    en: "Map: the sea now draws all the way to the horizon as you advance through the levels and on very wide screens.",
+  },
 ];

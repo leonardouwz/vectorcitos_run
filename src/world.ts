@@ -131,12 +131,15 @@ ${colorspace}
   floor.position.y = -0.12;
   root.add(floor);
 
-  const SEG = low ? 36 : 64;
-  const seaGeo = new THREE.PlaneGeometry(180, 180, SEG, SEG);
+  // El mar es un plano grande que va por DELANTE de la cámara: cubre más lejos que la niebla (120 m) y a los lados en pantallas muy anchas.
+  // Antes medía 180 m centrado en la cámara: en pantallas anchas se veía su borde recto y, en el mapa, el mar se quedaba atrás al avanzar (ver `follow`).
+  const SEA = 340, SEA_AHEAD = 110, SEG = low ? 52 : 80, SEA_CELL = SEA / SEG;
+  let seaZ = 0, following = false; // seaZ: desplazamiento del oleaje al correr; following: en el mapa el mar acompaña a la cámara
+  const seaGeo = new THREE.PlaneGeometry(SEA, SEA, SEG, SEG);
   seaGeo.rotateX(-Math.PI / 2);
   const seaBase = Float32Array.from(seaGeo.attributes.position.array as Float32Array);
   const sea = new THREE.Mesh(seaGeo, new THREE.MeshStandardMaterial({ color: 0x1c4fa8, emissive: 0x0a1d4a, flatShading: true, roughness: 0.3, metalness: 0.15 }));
-  sea.position.y = -0.35;
+  sea.position.set(0, -0.35, -SEA_AHEAD);
   root.add(sea);
 
   // ---- Torres de neón (menú y difícil)
@@ -258,7 +261,9 @@ ${colorspace}
       towerSpread = z === null ? 1 : spread; // en el mapa los edificios se separan del camino para no tapar las ciudades
       backdrop.forEach((o, i) => { o.position.z = backZ[i] + cz; });
       // el suelo acompaña a la cámara a saltos del tamaño de su celda: así sus líneas y olas quedan quietas en el mapa
-      sea.position.z = Math.round(cz / (180 / SEG)) * (180 / SEG);
+      following = z !== null;
+      seaZ = Math.round(cz / SEA_CELL) * SEA_CELL;
+      sea.position.z = seaZ - SEA_AHEAD;
       for (const st of streams) st.data.forEach((d, i) => { d.z = z === null ? st.z0[i] : st.z0[i] + st.P * Math.floor((cz + st.ahead - st.z0[i]) / st.P); });
     },
     /** `run`: distancia que avanza el mundo en este cuadro. */
@@ -275,7 +280,8 @@ ${colorspace}
           pos.setY(i, Math.sin(x * 0.32 + time * 1.1) * 0.28 + Math.sin(z * 0.22 - time * 1.3 + x * 0.12) * 0.22 + Math.sin((z - travelled) * 0.1) * 0.15);
         }
         pos.needsUpdate = true;
-        sea.position.z = (sea.position.z + run * 0.9) % 6;
+        // en el mapa (run = 0) NO se toca: la posición la fija `follow`. Antes el «% 6» la devolvía a ~0 en cada cuadro y el mar se quedaba atrás de la cámara
+        if (!following) { seaZ = (seaZ + run * 0.9) % 6; sea.position.z = seaZ - SEA_AHEAD; }
         islandData.forEach((d) => { d.z += run; if (d.z > 14) d.z -= NI * ISTEP; });
         islandData.forEach((d, i) => {
           m4.compose(v3.set(d.side * d.x, -0.2, d.z), q.identity(), s3.set(d.w, d.w * 0.28, d.w));
