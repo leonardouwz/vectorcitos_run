@@ -91,6 +91,7 @@ Juego web de mecanografía para estudiantes universitarios: se escriben frases c
   - `scripts/e2e-community.cjs`, `scripts/e2e-record.cjs` (comunidad y marca global, con servidor simulado),
   - `scripts/e2e-trophies.cjs [ancho] [alto]` (trofeos, supervivencia, temporada de Navidad en la tienda; necesita fecha en temporada),
   - `scripts/ui-audit.cjs` (**revisión de interfaz con nota 0-100** por pantalla y dispositivo, en 10 tamaños: desbordes, botones pequeños o tapados, contraste; `--shots=carpeta` guarda capturas, `--only=` elige tamaños). **Al añadir cualquier pantalla, ventana o interfaz nueva, o antes de una versión, sigue la skill `revision-interfaz` (`.claude/skills/`)**: registra la pantalla en `SCREENS`, corre la medición, mira las capturas con `design-critique` y `accessibility-review` y entrega un informe con notas, qué mejorar y qué falta,
+  - `scripts/e2e-cosmetics.cjs <carpeta> [ids]` (captura cada cosmético 3D en primer plano, de frente y de espaldas; úsalo al crear o cambiar un cosmético en `src/hero.ts`),
   - `scripts/e2e-shop.cjs` (tienda heredada), `scripts/perf.cjs [calidades] [equipos]` (rendimiento).
   - Las capturas se miran con Read. Borra las capturas (`*.png` sueltas) antes de hacer commit.
 - Trucos: el canvas se oculta con `#scene{opacity:0}` (no `display:none`: se necesita para eventos de puntero); `aria-disabled` cuenta como deshabilitado en Playwright (`force: true`); los servidores en segundo plano mueren si la sesión se reinicia (relanzar vite).

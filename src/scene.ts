@@ -198,9 +198,11 @@ export function createScene(canvas: HTMLCanvasElement) {
       smoothPos.lerp(want, f); smoothLook.lerp(target, f);
       camera.position.copy(smoothPos); camera.lookAt(smoothLook);
     } else if (mode === "shop") {
-      const a = time * 0.45; // da la vuelta completa para ver todos los accesorios, por delante y por detrás
-      camera.position.set(Math.sin(a) * 8.5, 1.6, Math.cos(a) * 8.5);
-      camera.lookAt(0, -0.1, 0);
+      // gancho de pruebas: window.__shopCam = { a, d, y, ly } fija la cámara para sacar primeros planos de cada accesorio (no se usa en el juego)
+      const dbg = (window as unknown as { __shopCam?: { a: number; d: number; y: number; ly: number } }).__shopCam;
+      const a = dbg ? dbg.a : time * 0.45; // da la vuelta completa para ver todos los accesorios, por delante y por detrás
+      camera.position.set(Math.sin(a) * (dbg?.d ?? 8.5), dbg?.y ?? 1.6, Math.cos(a) * (dbg?.d ?? 8.5));
+      camera.lookAt(0, dbg?.ly ?? -0.1, 0);
     } else if (mode === "menu") {
       const wide = camera.aspect > 1.2;
       camera.position.set(Math.sin(time * 0.25) * (wide ? 3 : 6), wide ? 2.6 : 3.2, 8);

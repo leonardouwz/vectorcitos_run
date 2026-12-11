@@ -48,4 +48,9 @@ export const V1: Entry[] = [
     es: "Cuenta de Google: el inicio ofrece guardar el progreso (si ya juegas) o iniciar sesión (si ya tienes cuenta), Ajustes muestra «Vinculado con Google» / «No vinculado» arriba y el botón de Google ya no se corta. Enlaces de privacidad y condiciones en el inicio.",
     en: "Google account: the home screen offers to save your progress (if you already play) or sign in (if you have an account), Settings shows Linked with Google / Not linked at the top and the Google button is no longer cut off. Privacy and terms links on the home screen.",
   },
+  {
+    version: "1.0.4", date: "2026-12-11",
+    es: "Cosméticos con más detalle (costuras, ribetes, cintas, brillos y piezas pequeñas en gorros, gafas, bufandas, mochilas y alas) y botones de Instagram, TikTok y YouTube en el inicio.",
+    en: "Cosmetics with more detail (seams, trims, ribbons, glints and small parts on hats, glasses, scarves, backpacks and wings) and Instagram, TikTok and YouTube buttons on the home screen.",
+  },
 ];

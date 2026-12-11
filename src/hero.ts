@@ -407,6 +407,74 @@ export function createHero(scene: THREE.Scene, envTex: THREE.Texture | null = nu
     };
     set("wings", grp([0, A.chestY + 0.4, (A.bodyD + 0.1) * sc], wing(-1), wing(1)));
     anim.wings = (t) => { const f = Math.sin(t * 9) * 0.3; accessories.wings.children[0].rotation.set(0, f, 0); accessories.wings.children[1].rotation.set(0, -f, 0); };
+
+    // ---- Detalles extra (v1.0.4): costuras, ribetes, brillos y piezas pequeñas que dan acabado a los accesorios.
+    // Se AÑADEN a los modelos de arriba (no los reemplazan), así que posiciones y animaciones no cambian.
+    const add = (id: string, ...c: THREE.Object3D[]) => { accessories[id]?.add(...c); };
+    const ringAt = (r: number, tube: number, y: number, m: THREE.Material) => at(mesh(new THREE.TorusGeometry(r, tube, 8, 36).rotateX(Math.PI / 2), m), 0, y, 0);
+    const seams = (r: number, y: number, n: number, m: THREE.Material, tube = 0.012) => Array.from({ length: n }, (_, k) => { const t = mesh(new THREE.TorusGeometry(r, tube, 6, 30, Math.PI), m); t.rotation.y = (k * Math.PI) / n; t.position.y = y; return t; });
+    const SHEEN = mat(0x4a4a8a, 0x22225a, { metalness: 0.55, roughness: 0.25 }), glint = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 });
+    const BLUE2 = mat(0x7b3bff, 0x3a1294), CREAM = mat(0xfff3c4, 0xb89a50), DKRED = mat(0xb71c1c, 0x4a0808);
+    // Cabeza
+    add("party", ringAt(0.2, 0.026, 0.15, GOLD), ringAt(0.135, 0.024, 0.3, BLUE), ringAt(0.07, 0.022, 0.45, GOLD),
+      ...[[0.8, 0.1, 0xffd54a], [2.4, 0.2, 0x3bd9ff], [4.0, 0.28, 0x7dff6b], [5.3, 0.36, 0xffffff], [1.6, 0.4, 0xffd54a]].map(([a, y, col]) => { const r = 0.28 * (1 - (y as number) / 0.6) + 0.012; return at(ball(0.022, mat(col as number, col as number)), Math.cos(a as number) * r, (y as number) + 0.08, Math.sin(a as number) * r); }),
+      ...[0, 1, 2].map((k) => { const r = box(0.014, 0.16, 0.014, mat([0xff4d6d, 0x3bd9ff, 0xffd54a][k], [0xff4d6d, 0x3bd9ff, 0xffd54a][k])); r.position.set(Math.cos(k * 2.1) * 0.05, 0.7, Math.sin(k * 2.1) * 0.05); r.rotation.set(0.5 * Math.cos(k * 2.1), 0, 0.5 * Math.sin(k * 2.1)); return r; }));
+    add("tophat", ringAt(0.52, 0.018, 0.03, SHEEN), ringAt(0.32, 0.016, 0.46, SHEEN), at(box(0.11, 0.1, 0.02, GOLD), 0, 0.1, -0.325), at(box(0.06, 0.05, 0.025, BLACK), 0, 0.1, -0.33),
+      at(mesh(new THREE.CylinderGeometry(0.325, 0.325, 0.02, 22), mat(0xfff3b0, 0xc8a840, { metalness: 0.5 })), 0, 0.15, 0));
+    add("wizard", ringAt(0.5, 0.02, 0.04, GOLD), ringAt(0.285, 0.03, 0.13, BLUE2), at(box(0.1, 0.09, 0.02, GOLD), 0, 0.13, -0.29),
+      at(mesh(new THREE.ConeGeometry(0.075, 0.28, 12), BLUE), 0.05, 0.92, 0).rotateZ(-0.7),
+      ...[[0, 0.32, -0.21], [0.16, 0.5, -0.1], [-0.14, 0.24, -0.2]].map(([x, y, z]) => at(mesh(new THREE.OctahedronGeometry(0.05), mat(0xfff3b0, 0xffd23a)), x, y, z)),
+      ...[1, 2, 3, 4].map((k) => at(ball(0.012, WHITE), Math.cos(k * 1.7) * 0.22, 0.15 + k * 0.1, Math.sin(k * 1.7) * 0.22 * 0.9)));
+    const cupX = (A.bodyW + 0.05) * sc, cupY = (A.faceY - A.headTop + 0.05) * sc;
+    add("headphones", ...[-1, 1].flatMap((sd) => [at(mesh(new THREE.TorusGeometry(0.15 * sc, 0.035 * sc, 8, 24).rotateY(Math.PI / 2), mat(0x1a1a3a, 0x0a0a22)), sd * (cupX - 0.07 * sc), cupY, 0),
+      at(mesh(new THREE.CylinderGeometry(0.1 * sc, 0.1 * sc, 0.03 * sc, 20).rotateZ(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x17ff93 })), sd * (cupX + 0.075 * sc), cupY, 0),
+      at(mesh(new THREE.TorusGeometry(0.145 * sc, 0.02 * sc, 8, 24).rotateY(Math.PI / 2), SHEEN), sd * (cupX + 0.07 * sc), cupY, 0)]),
+      at(box(0.26 * sc, 0.05 * sc, 0.1 * sc, mat(0x1a1a3a, 0x0a0a22)), 0, (A.headTop - A.faceY + 0.05) * sc * 1.0 + earY * sc - 0.01, 0));
+    const halo2 = mesh(new THREE.TorusGeometry(0.5, 0.022, 8, 48).rotateX(Math.PI / 2 - 0.25), new THREE.MeshBasicMaterial({ color: 0xfff1a0, transparent: true, opacity: 0.4 }));
+    const sparks = new THREE.Group(); sparks.position.y = 0.42;
+    [0, 1.6, 3.2, 4.7].forEach((a, k) => sparks.add(at(ball(0.028, new THREE.MeshBasicMaterial({ color: 0xffffff })), Math.cos(a) * 0.46, Math.sin(k * 2) * 0.03, Math.sin(a) * 0.46)));
+    add("halo", at(halo2, 0, 0.42, 0), sparks);
+    const haloAnim = anim.halo; anim.halo = (t, sp) => { haloAnim(t, sp); sparks.rotation.y = -t * 2.2; halo2.position.y = 0.42 + Math.sin(t * 2.5 + 0.6) * 0.04; };
+    add("spacehelmet", at(cyl(0.012, 0.012, 0.3 * sc, mat(0xe8eeff, 0x8899cc)), 0, domeR * 0.95, 0), at(ball(0.04 * sc, mat(0x35e0ff, 0x35e0ff)), 0, domeR * 0.95 + 0.17 * sc, 0),
+      ...[-1, 1].map((sd) => at(cyl(0.055 * sc, 0.055 * sc, 0.07 * sc, mat(0x8a96c8, 0x3a4470, { metalness: 0.6 })).rotateZ(Math.PI / 2), sd * domeR * 0.97, -domeR * 0.42, 0)),
+      at(mesh(new THREE.TorusGeometry(domeR * 0.82, 0.02 * sc, 6, 40).rotateX(Math.PI / 2), mat(0x35e0ff, 0x35e0ff)), 0, -domeR * 0.55 + 0.05 * sc, 0));
+    add("crown", at(mesh(new THREE.SphereGeometry(0.29, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(0xc2185b, 0x6a0a30, { roughness: 0.8 })), 0, 0.05, 0), ringAt(0.325, 0.025, 0.0, GOLD), ringAt(0.325, 0.02, 0.2, GOLD),
+      ...Array.from({ length: 10 }, (_, k) => at(ball(0.03, WHITE), Math.cos((k / 10) * Math.PI * 2) * 0.325, 0.1, Math.sin((k / 10) * Math.PI * 2) * 0.325)));
+    add("propeller", ...seams(0.465 * sc, 0, 3, DKRED, 0.01), at(mesh(new THREE.CylinderGeometry(0.1 * sc, 0.1 * sc, 0.025, 20).rotateX(Math.PI / 2 - 0.35), WHITE), 0, 0.2 * sc, -0.42 * sc), at(box(0.05 * sc, 0.05 * sc, 0.02, RED), 0, 0.2 * sc, -0.44 * sc));
+    add("beanie", ...seams(0.465 * sc, 0, 8, DKRED, 0.009), ringAt(0.462 * sc, 0.009, 0.09, DKRED), ringAt(0.4 * sc, 0.008, 0.27 * sc, DKRED));
+    add("chef", ringAt(0.402 * sc, 0.012, 0.08 * sc, mat(0xb8bfe0)), ringAt(0.402 * sc, 0.012, 0.13 * sc, mat(0xb8bfe0)), at(ball(0.035 * sc, GOLD), 0, 0.08 * sc, -0.41 * sc));
+    add("cowboy", ...Array.from({ length: 8 }, (_, k) => at(ball(0.03 * sc, GOLD), Math.cos((k / 8) * Math.PI * 2 + 0.4) * 0.41 * sc, 0.085 * sc, Math.sin((k / 8) * Math.PI * 2 + 0.4) * 0.41 * sc)),
+      ringAt(0.395 * sc, 0.018 * sc, 0.145 * sc, mat(0xd2a679)), at(box(0.1 * sc, 0.03 * sc, 0.36 * sc, mat(0x6a4220, 0x2a1408)), 0, 0.385 * sc, 0), ringAt(0.62 * sc, 0.014 * sc, 0.02 * sc, mat(0x5a3a1a, 0x2a1408)));
+    add("flowers", ...Array.from({ length: 8 }, (_, k) => { const a = (k * Math.PI) / 4 + 0.2 + Math.PI / 8, l = mesh(new THREE.ConeGeometry(0.06 * sc, 0.22 * sc, 6), mat(0x2e9b4a, 0x0f4a1c)); l.position.set(Math.sin(a) * A.bodyW * 1.06 * sc, 0.06, Math.cos(a) * A.bodyD * 1.06 * sc); l.rotation.set(0.9 * Math.cos(a), 0, -0.9 * Math.sin(a)); return l; }));
+    // Cara
+    add("glasses", ...[-1, 1].flatMap((sd) => [at(box(0.012, 0.08, 0.008, glint.clone() as unknown as THREE.Material), sd * A.eyeDX * sc - 0.05, 0.05, -0.062).rotateZ(0.5), at(box(0.03, 0.05, 0.03, BLACK), sd * (A.eyeDX * sc + 0.165), 0, -0.02)]));
+    add("shades", ...[-1, 1].flatMap((sd) => [at(box(0.012, 0.13, 0.006, glint), sd * A.eyeDX * sc - 0.07, 0.01, -0.072).rotateZ(0.55), at(box(0.012, 0.07, 0.006, glint), sd * A.eyeDX * sc - 0.02, -0.02, -0.072).rotateZ(0.55),
+      at(box(0.31, 0.022, 0.05, mat(0xffc107, 0xaa7a00)), sd * A.eyeDX * sc, 0.105, -0.045)]));
+    add("monocle", at(mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.012, 24).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.25, roughness: 0.05 })), A.eyeDX * sc, 0, -0.04),
+      at(box(0.01, 0.08, 0.006, glint), A.eyeDX * sc - 0.05, 0.04, -0.062).rotateZ(0.5),
+      ...Array.from({ length: 9 }, (_, k) => at(ball(0.018, GOLD), A.eyeDX * sc + 0.11 + Math.sin(k * 0.35) * 0.05, -0.2 - k * 0.075, -0.03)));
+    const scan = box(0.03, 0.17, 0.01, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 }));
+    add("visor", at(scan, 0, 0, -0.075), at(box(A.eyeDX * 2 * sc + 0.4, 0.014, 0.012, new THREE.MeshBasicMaterial({ color: 0xd6fff0 })), 0, 0.105, -0.07), at(box(A.eyeDX * 2 * sc + 0.4, 0.014, 0.012, new THREE.MeshBasicMaterial({ color: 0xd6fff0 })), 0, -0.105, -0.07),
+      ...[-1, 1].map((sd) => at(cyl(0.07, 0.07, 0.09, mat(0x8a96c8, 0x3a4470, { metalness: 0.6 })).rotateZ(Math.PI / 2), sd * (A.eyeDX * sc + 0.22), 0, -0.04)));
+    anim.visor = (t) => { scan.position.x = Math.sin(t * 2.2) * (A.eyeDX * sc + 0.12); };
+    add("domino", ...[[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([sx, sy]) => at(ball(0.022, GOLD), sx * (A.eyeDX * sc + 0.24), sy * 0.075, -0.1)), ...[-1, 1].map((sd) => { const r = at(mesh(new THREE.TorusGeometry(0.1, 0.01, 6, 20), GOLD), sd * A.eyeDX * sc, 0, -0.115); r.scale.y = 0.85; return r; }));
+    // Cuerpo
+    add("bow", at(ball(0.085, DKRED), 0, 0, -0.02), ...[-1, 1].map((sd) => { const t = box(0.06, 0.2, 0.03, DKRED); t.position.set(sd * 0.06, -0.17, 0); t.rotation.z = sd * 0.3; return t; }),
+      ...[[-0.15, 0.03], [0.14, -0.02], [-0.1, -0.04], [0.1, 0.04]].map(([x, y]) => at(ball(0.018, WHITE), x, y, -0.03)));
+    add("tie", at(box(0.1 * sc, 0.1 * sc, 0.06, DKRED), 0, 0.02 * sc, -0.02), ...[0.2, 0.32, 0.44].map((y, k) => at(box((0.17 - k * 0.04) * sc, 0.025 * sc, 0.012, CREAM), 0, (-0.05 - (y - 0.2)) * sc, -0.07 + k * 0.012)), at(box(0.24 * sc, 0.025 * sc, 0.02, GOLD), 0, -0.2 * sc, -0.07));
+    const sRing = (y: number, col: number) => { const r = mesh(new THREE.TorusGeometry(1, 0.03, 6, 40).rotateX(Math.PI / 2), mat(col, col)); r.scale.set((A.bodyW + 0.034) * sc, 1, (A.bodyD + 0.034) * sc); r.position.y = y; return r; };
+    add("scarf", sRing(0.08, 0xfff3c4), sRing(-0.08, 0xfff3c4), at(ball(0.1 * sc, mat(0xff8a1a, 0xff5a00)), -(A.bodyW - 0.12) * sc, 0, -(A.bodyD + 0.02) * sc));
+    const scarfTail = accessories.scarf?.children[1];
+    scarfTail?.add(...[-0.06, -0.02, 0.02, 0.06].map((x) => at(box(0.025, 0.1, 0.04, mat(0xfff3c4, 0xb89a50)), x, -0.5, 0)), at(box(0.16, 0.02, 0.055, mat(0xfff3c4, 0xb89a50)), 0, -0.3, 0));
+    add("medal", at(mesh(new THREE.TorusGeometry(0.17 * sc, 0.018, 8, 28), mat(0xb8860b, 0x805a00, { metalness: 0.7 })), 0, -0.12 * sc, -0.03), at(mesh(new THREE.TorusGeometry(0.11 * sc, 0.01, 6, 24), mat(0xb8860b, 0x805a00)), 0, -0.12 * sc, -0.03),
+      at(box(0.03 * sc, 0.5 * sc, 0.012, WHITE), -0.12 * sc, 0.2 * sc, -0.02).rotateZ(0.35), at(box(0.03 * sc, 0.5 * sc, 0.012, WHITE), 0.12 * sc, 0.2 * sc, -0.02).rotateZ(-0.35));
+    add("bellcollar", ...Array.from({ length: 7 }, (_, k) => { const a = (k / 7) * Math.PI * 2 + 0.5; return at(ball(0.028 * sc, GOLD), Math.cos(a) * (A.bodyW + 0.02) * sc, 0.08 * sc, Math.sin(a) * (A.bodyD + 0.02) * sc); }), at(box(0.03 * sc, 0.1 * sc, 0.02, BLACK), 0, -0.12 * sc, -(A.bodyD + 0.1) * sc));
+    add("backpack", at(box(0.34 * sc, 0.02, 0.014, mat(0x6a5000)), 0, -0.12 * sc, 0.16 * sc), at(ball(0.035 * sc, GOLD), 0.17 * sc, -0.12 * sc, 0.16 * sc), at(mesh(new THREE.TorusGeometry(0.07 * sc, 0.016, 6, 16, Math.PI), mat(0x102a80)), 0, 0.4 * sc, 0),
+      ...[-1, 1].map((sd) => at(box(0.07 * sc, 0.62 * sc, 0.02, mat(0x102a80)), sd * 0.24 * sc, 0.0, -0.16 * sc)), at(ball(0.05 * sc, mat(0xff4d6d, 0xff2d55)), -0.28 * sc, -0.32 * sc, 0.1 * sc));
+    add("jetpack", ...[-1, 1].flatMap((sd) => [ringAt(0.1 * sc, 0.02 * sc, -0.3 * sc, mat(0x8a96c8, 0x3a4470, { metalness: 0.7 })).translateX(sd * 0.2 * sc), at(ball(0.03 * sc, mat(0x35e0ff, 0x35e0ff)), sd * 0.2 * sc, 0.31 * sc, -0.1 * sc)]),
+      at(box(0.46 * sc, 0.03 * sc, 0.05 * sc, mat(0xff4d6d, 0xff2d55)), 0, 0.03 * sc, -0.1 * sc));
+    const wing2 = (sd: number) => { const w = new THREE.Group(); [[0.52, 42], [0.44, 20], [0.36, -2], [0.28, -22]].forEach(([len, deg]) => { const f = mesh(new THREE.SphereGeometry(1, 14, 6).scale(len * sc, 0.075 * sc, 0.025).translate(sd * len * sc, 0, 0), mat(0xdfe6ff, 0x8899cc)); f.rotation.z = sd * (deg * Math.PI) / 180; f.position.set(0, -0.1 * sc, 0.025); w.add(f); }); return w; };
+    accessories.wings?.children[0].add(wing2(-1)); accessories.wings?.children[1].add(wing2(1));
     applyWorn();
   }
   function applyWorn() { for (const [id, o] of Object.entries(accessories)) o.visible = worn.includes(id); }

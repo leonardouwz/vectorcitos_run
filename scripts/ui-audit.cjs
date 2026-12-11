@@ -5,6 +5,7 @@
 //   node scripts/ui-audit.cjs --only=phone,pc        solo esos tamaños
 //   node scripts/ui-audit.cjs --shots=carpeta        además guarda una captura por pantalla (para design-critique / accessibility-review)
 //   node scripts/ui-audit.cjs --quality=auto       calidad gráfica (por defecto «low»: el diseño no depende de ella y va mucho más rápido)
+//   node scripts/ui-audit.cjs --screens=inicio-nuevo,tienda   solo esas pantallas
 //   node scripts/ui-audit.cjs --min=90               nota mínima (por defecto 90); sale con código 1 si alguna pantalla baja de ella
 // Escribe también ui-audit.json (o --json=ruta) con todos los datos. Para varios procesos a la vez: ver CLAUDE.md.
 // Pantallas nuevas: añade su función a SCREENS (abre la pantalla y vuelve; la revisión la hace el resto).
@@ -16,7 +17,7 @@ const SIZES = {
   'tablet-small': [768, 1024, true], 'tablet': [820, 1180, true], 'tablet-land': [1180, 820, true],
   'laptop': [1280, 720, false], 'pc': [1440, 900, false], 'pc-large': [1920, 1080, false],
 };
-const only = arg('only', '').split(',').filter(Boolean), MIN = +arg('min', 90), SHOTS = arg('shots', ''), JSON_OUT = arg('json', 'ui-audit.json');
+const onlyScreens = arg('screens', '').split(',').filter(Boolean), only = arg('only', '').split(',').filter(Boolean), MIN = +arg('min', 90), SHOTS = arg('shots', ''), JSON_OUT = arg('json', 'ui-audit.json');
 const SEL = 'button:not([hidden]), a[href], select, [role=switch], [role=tab], [role=radio]';
 const settle = (p) => p.waitForFunction(() => !window.__vr.moving(), null, { timeout: 120000 });
 const tab = (t) => async (p) => { await p.click(`.h-tab[data-t=${t}]`); await p.waitForTimeout(700); };
@@ -86,6 +87,7 @@ const PENALTY = { desborde: 25, tapado: 15, fuera: 15, cortado: 15, pequeño: 8,
     await p.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: r.request().method() === 'GET' && r.request().url().includes('/api/account') ? '{"google":"audit-client"}' : '{}' }));
     await p.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: "window.google={accounts:{id:{initialize(){},renderButton(el,o){const d=document.createElement('div');d.style.cssText='width:'+o.width+'px;height:40px;border-radius:20px;background:#fff;color:#222;display:flex;align-items:center;justify-content:center;font:500 14px sans-serif';d.textContent='Continuar con Google';el.appendChild(d);}}}};" }));
     const check = async (name, open) => {
+      if (onlyScreens.length && !onlyScreens.includes(name)) { if (!['mapa-mundos', 'mapa-niveles', 'ventana-nivel'].includes(name) || !onlyScreens.some((n) => ['ventana-nivel'].includes(n))) return; }
       let found;
       try {
         await open(p);
