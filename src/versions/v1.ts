@@ -33,4 +33,9 @@ export const V1: Entry[] = [
       ],
     },
   },
+  {
+    version: "1.0.1", date: "2026-12-11",
+    es: "Revisión de interfaz: iconos visibles, «Continuar» compacto, tienda y ajustes más claros en el teléfono, tarjeta de nivel que no tapa el camino y objetivos táctiles más grandes.",
+    en: "Interface review: visible icons, compact Continue, clearer shop and settings on phones, level card that no longer covers the path and bigger touch targets.",
+  },
 ];

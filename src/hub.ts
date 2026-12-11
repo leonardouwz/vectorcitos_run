@@ -140,7 +140,7 @@ function mountMap(shell: HTMLElement) {
       <div class="h-best"><span>${tr("best")}</span>${b ? `${stars3(b.stars)}<b>${b.wpm} ${tr("wpm")}</b>` : `<b>${tr("none")}</b>`}</div>
       <div class="h-record" id="h-rec" hidden></div>
       <div class="h-winbtns"><button class="h-cta" id="h-wingo" data-autofocus>${gl("play")} ${tr("play")}</button>
-      <button class="h-btn h-surv${store.survived(l.id) ? " done" : ""}" id="h-winsurv" ${b ? "" : `aria-disabled="true"`} title="${b ? tr("survivalHint") : tr("survivalLocked")}">${ic(store.survived(l.id) ? "heart" : b ? "heart" : "heartbroken")}<span>${tr("survival")}</span>${store.survived(l.id) ? gl("check") : ""}</button></div></div>`;
+      <button class="h-btn h-surv${store.survived(l.id) ? " done" : ""}" id="h-winsurv" ${b ? "" : `aria-disabled="true"`} title="${b ? tr("survivalHint") : tr("survivalLocked")}">${ic(store.survived(l.id) ? "heart" : b ? "heart" : "heartbroken")}<span>${tr("survival")}</span>${store.survived(l.id) ? gl("check") : ""}</button></div>${b ? "" : `<p class="h-hint">${gl("lock")} ${tr("survivalLocked")}</p>`}</div>`;
     void showRecord(l); measure = true;
     win.hidden = false; win.classList.remove("in"); void win.offsetWidth; win.classList.add("in");
     win.querySelector("#h-winx")!.addEventListener("click", () => { sfx.click(); closeWin(); });
@@ -254,10 +254,14 @@ function mountMap(shell: HTMLElement) {
       const i = levelIndexOf(selLevel), p = atlas.project(i, 3.3), card = win.firstElementChild as HTMLElement;
       if (measure) { cardW = card.offsetWidth || 300; cardH = card.offsetHeight || 220; measure = false; }
       const ww = cardW, hh = cardH, m = 12, topSafe = 64;
-      const x = Math.max(ww / 2 + m, Math.min(innerWidth - ww / 2 - m, p.x)), y = Math.max(hh + topSafe, Math.min(innerHeight - 130, p.y));
-      const tilt = Math.max(-1, Math.min(1, (p.x - innerWidth / 2) / (innerWidth / 2)));
+      // en pantallas anchas la tarjeta va al lado del personaje (contrario al camino) para no tapar los niveles siguientes; en teléfono, encima
+      const side = innerWidth >= 700, nx = atlas.project(Math.min(i + 1, atlas.count - 1), 0).x, dir = nx >= p.x ? -1 : 1;
+      win.classList.toggle("side", side);
+      const cx = side ? p.x + dir * (ww / 2 + 70) : p.x, ox = side && innerWidth > innerHeight ? 120 : m; // 120 = hueco de la barra lateral (solo en horizontal)
+      const x = Math.max(ww / 2 + ox, Math.min(innerWidth - ww / 2 - m, cx)), y = Math.max(hh + topSafe, Math.min(innerHeight - 130, side ? p.y + hh / 2 + 40 : p.y));
+      const tilt = side ? 0 : Math.max(-1, Math.min(1, (p.x - innerWidth / 2) / (innerWidth / 2)));
       put(win, "transform", `translate(${r1(x)}px, ${r1(y)}px) translate(-50%, -100%)`);
-      put(card, "transform", `translateX(-50%) perspective(900px) rotateY(${Math.round(-tilt * 14 * 10) / 10}deg) rotateX(4deg)`);
+      put(card, "transform", `translateX(-50%) perspective(900px) rotateY(${Math.round(-tilt * 14 * 10) / 10}deg) rotateX(${side ? 0 : 4}deg)`);
       put(win, "--tail", `${Math.round(Math.max(-ww / 2 + 24, Math.min(ww / 2 - 24, p.x - x)))}px`, true);
     }
     perf.mark("html", performance.now() - t0);
@@ -427,13 +431,13 @@ function progressView(): { html: string; mount: (r: HTMLElement) => void } {
   };
   const got = list.filter((t) => claimed.includes(t.id)).length;
   const html = `
-    <section class="h-card h-trophies"><h3>${tr("trophies")} <small>${got}/${list.length}</small></h3><ul>${list.map(trophy).join("")}</ul></section>
     ${runs.length === 0 ? `<p class="h-empty">${tr("noRuns")}</p>` : `
     <div class="h-tiles">${tile(tr("avgWpm"), String(avg(recent.map((r) => r.wpm))), "bolt")}${tile(tr("bestWpm"), String(Math.max(...runs.map((r) => r.wpm))), "trophy")}${tile(tr("avgAcc"), `${avg(recent.map((r) => r.acc))}%`, "check")}${tile(tr("totalStars"), `${totalStars}/${LEVELS.length * 3}`, "star")}</div>
     <section class="h-card"><h3>${tr("wpmChart")}</h3>${spark()}</section>
     ${hardest.length ? `<section class="h-card"><h3>${tr("hardKeys")}</h3><div class="h-chips">${hardest.map(([k, n]) => `<span class="h-chip">${esc(k === " " ? "␣" : k)}<small>×${n}</small></span>`).join("")}</div></section>` : ""}`}
     <button class="h-row" id="h-comm" hidden><span class="h-rowart">${gl("user")}</span><span class="h-rowtext"><b>${tr("community")}</b><small>${tr("communityHint")}</small></span><span class="h-rowgo">${gl("chevron")}</span></button>
-    <button class="h-row" id="h-rank"><span class="h-rowart">${gl("trophy")}</span><span class="h-rowtext"><b>${tr("ranking")}</b><small>${store.online.on ? `${tr("scopeRoom")}: ${store.online.room || "–"}` : tr("scopeWorld")}</small></span><span class="h-rowgo">${gl("chevron")}</span></button>`;
+    <button class="h-row" id="h-rank"><span class="h-rowart">${gl("trophy")}</span><span class="h-rowtext"><b>${tr("ranking")}</b><small>${store.online.on ? `${tr("scopeRoom")}: ${store.online.room || "–"}` : tr("scopeWorld")}</small></span><span class="h-rowgo">${gl("chevron")}</span></button>
+    <section class="h-card h-trophies"><h3>${tr("trophies")} <small>${got}/${list.length}</small></h3><ul>${list.map(trophy).join("")}</ul></section>`;
   const mount = (r: HTMLElement) => {
     if (fresh.length) { sfx.star(3); ui.toast(`${ic(`trophy-${fresh[0].tier}`)} ${tr("trophyGot")}: ${fresh.map((t) => t.name[store.lang]).join(", ")}`); }
     r.querySelector("#h-rank")!.addEventListener("click", () => { sfx.click(); ui.ranking("daily", "world"); });
@@ -475,7 +479,6 @@ function moreView(): { html: string; mount: (r: HTMLElement) => void } {
         <span class="h-seggroup" role="radiogroup"><button role="radio" aria-checked="${store.lang === "es"}" data-l="es">ES</button><button role="radio" aria-checked="${store.lang === "en"}" data-l="en">EN</button></span></div>
       <div class="h-row static"><span class="h-rowart">${gl("bolt")}</span><span class="h-rowtext"><b>${tr("quality")}</b><small>${tr("qualityHint")}</small></span>
         <select id="h-quality" class="h-select" aria-label="${tr("quality")}">${QUALITIES.map((q) => `<option value="${q}"${q === getQuality() ? " selected" : ""}>${tr(("q_" + q) as Key)}</option>`).join("")}</select></div>
-      ${link("h-perf", "bolt", tr("perfTitle"), tr("perfHint"))}
       ${sw("h-music", "music", tr("music"), store.music)}
       ${sw("h-sound", "volume", tr("sound"), !store.muted)}
       ${sw("h-help", "keyboard", tr("kbdHelp"), store.help)}
@@ -487,6 +490,7 @@ function moreView(): { html: string; mount: (r: HTMLElement) => void } {
       ${link("h-box", "mail", tr("box"))}
       <div id="h-install"></div>
     </section>
+    <section class="h-group"><h3 class="h-grouptitle">${tr("advanced")}</h3>${link("h-perf", "bolt", tr("perfTitle"), tr("perfHint"))}</section>
     ${isAdmin() ? `<section class="h-group">${link("h-admin", "more", "Modo desarrollador")}</section>` : ""}
     <p class="h-version">${tr("gameVersion")} ${versionText}</p>`;
   const mount = (r: HTMLElement) => {
