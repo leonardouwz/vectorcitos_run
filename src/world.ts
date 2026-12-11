@@ -126,14 +126,17 @@ ${colorspace}
 ${colorspace}
       }`,
   });
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), floorMat);
+  // El suelo (y el mar) van por DELANTE de la cámara y miden más que la niebla: antes eran 180 m centrados en ella y, en pantallas muy anchas,
+  // la esquina del plano entraba en pantalla y se veía una cuña oscura donde acababa el suelo (en todos los mundos).
+  const GROUND = 340, GROUND_AHEAD = 110;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(GROUND, GROUND), floorMat);
   floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -0.12;
+  floor.position.set(0, -0.12, -GROUND_AHEAD);
   root.add(floor);
 
   // El mar es un plano grande que va por DELANTE de la cámara: cubre más lejos que la niebla (120 m) y a los lados en pantallas muy anchas.
   // Antes medía 180 m centrado en la cámara: en pantallas anchas se veía su borde recto y, en el mapa, el mar se quedaba atrás al avanzar (ver `follow`).
-  const SEA = 340, SEA_AHEAD = 110, SEG = low ? 52 : 80, SEA_CELL = SEA / SEG;
+  const SEA = GROUND, SEA_AHEAD = GROUND_AHEAD, SEG = low ? 52 : 80, SEA_CELL = SEA / SEG;
   let seaZ = 0, following = false; // seaZ: desplazamiento del oleaje al correr; following: en el mapa el mar acompaña a la cámara
   const seaGeo = new THREE.PlaneGeometry(SEA, SEA, SEG, SEG);
   seaGeo.rotateX(-Math.PI / 2);
