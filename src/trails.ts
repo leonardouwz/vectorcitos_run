@@ -1,7 +1,7 @@
 // Partículas: estelas del jugador (una distinta por cada una) y chispas al acertar o fallar.
 import * as THREE from "three";
 
-export type Shape = "dot" | "heart" | "star" | "flame" | "flake" | "note" | "bolt" | "bubble";
+export type Shape = "dot" | "heart" | "star" | "flame" | "flake" | "note" | "bolt" | "bubble" | "petal" | "leaf" | "gem" | "pixel" | "candy" | "coin" | "paper" | "sparkle";
 interface Style {
   shape: Shape;
   rate: number;                       // partículas por segundo
@@ -86,6 +86,84 @@ export const STYLES: Record<string, Style> = {
     grav: -0.15, spin: 0, sway: 0.7,
     color: (k, s, t, o) => hsl(0.5 + s * 0.35, 0.55, 0.78, o), alpha: (k) => Math.min(1, k * 6) * (k > 0.88 ? (1 - k) / 0.12 : 0.85), scale: (k) => mix(0.5, 1.1, Math.min(1, k * 3)),
   },
+  // ---- v1.0.7: doce estelas nuevas
+  // Pétalos de cerezo: caen despacio balanceándose
+  "trail-sakura": {
+    shape: "petal", rate: 38, life: [1.6, 2.5], size: [34, 62],
+    spawn: (p, v) => { const sd = Math.random() < 0.5 ? -1 : 1; p.set(sd * r(0.4, 1.8), r(1.2, 3.2), r(-0.6, 0.5)); v.set(r(-0.2, 0.2), r(-0.5, -0.1), r(0.06, 0.25)); },
+    grav: 0.15, spin: 2.2, sway: 1.1,
+    color: (k, s, t, o) => hsl(mix(0.92, 0.97, s), mix(0.65, 0.5, s), mix(0.82, 0.9, s), o), alpha: (k) => bell(k) * 0.95, scale: (k) => mix(0.7, 1.1, Math.min(1, k * 3)),
+  },
+  // Hojas de otoño: giran al caer, entre rojo, naranja y amarillo
+  "trail-leaves": {
+    shape: "leaf", rate: 34, life: [1.5, 2.3], size: [36, 66],
+    spawn: (p, v) => { const sd = Math.random() < 0.5 ? -1 : 1; p.set(sd * r(0.5, 1.9), r(1.4, 3.2), r(-0.5, 0.5)); v.set(r(-0.25, 0.25), r(-0.7, -0.2), r(0.06, 0.25)); },
+    grav: 0.35, spin: 3.2, sway: 0.9,
+    color: (k, s, t, o) => hsl(mix(0.0, 0.13, s), 0.85, mix(0.5, 0.58, s), o), alpha: (k) => bell(k), scale: (k) => mix(0.7, 1.05, Math.min(1, k * 3)),
+  },
+  // Gemas: diamantes que brillan al caer, de cian a rosa
+  "trail-gems": {
+    shape: "gem", rate: 30, life: [1.2, 1.9], size: [38, 66],
+    spawn: (p, v) => { p.set(r(-1.5, 1.5), r(1.6, 3.2), r(-0.4, 0.7)); v.set(r(-0.15, 0.15), r(-0.6, -0.1), r(0.08, 0.3)); },
+    grav: 0.8, spin: 2.4, color: (k, s, t, o) => hsl(mix(0.48, 0.9, s), 0.85, mix(0.7, 0.82, 0.5 + 0.5 * Math.sin(t * 9 + s * 30)), o),
+    alpha: (k, s, t) => bell(k) * (0.7 + 0.3 * Math.sin(t * 16 + s * 50)), scale: (k) => mix(1.1, 0.6, k),
+  },
+  // Píxeles verdes que caen como la lluvia de código
+  "trail-pixels": {
+    shape: "pixel", rate: 80, life: [0.9, 1.5], size: [16, 34],
+    spawn: (p, v) => { p.set(r(-1.6, 1.6), r(1.8, 3.6), r(-0.5, 0.8)); v.set(0, r(-1.4, -0.6), r(0.08, 0.3)); },
+    grav: 1.2, spin: 0, color: (k, s, t, o) => hsl(0.38, 1, mix(0.78, 0.4, k) * mix(0.8, 1, s), o), alpha: (k, s, t) => bell(k) * (0.6 + 0.4 * Math.sin(t * 20 + s * 60)), scale: () => 1,
+  },
+  // Humo suave que sube y se disuelve
+  "trail-smoke": {
+    shape: "dot", rate: 40, life: [1.4, 2.2], size: [60, 120],
+    spawn: (p, v) => { p.set(r(-0.5, 0.5), r(0.1, 0.5), r(0.3, 0.8)); v.set(r(-0.15, 0.15), r(0.5, 1.1), r(0.1, 0.3)); },
+    grav: -0.2, spin: 0, sway: 0.5, color: (k, s, t, o) => hsl(0.62, 0.08, mix(0.78, 0.45, k), o), alpha: (k) => Math.min(1, k * 5) * (1 - k) * 0.55, scale: (k) => mix(0.5, 1.5, k),
+  },
+  // Cometa: estela larga de brasas que se queda atrás
+  "trail-comet": {
+    shape: "dot", rate: 140, life: [0.5, 0.9], size: [30, 62],
+    spawn: (p, v) => { p.set(r(-0.15, 0.15), r(0.5, 0.9) + r(-0.1, 0.1), r(0.2, 0.5)); v.set(r(-0.15, 0.15), r(-0.1, 0.25), r(1.4, 2.6)); },
+    grav: 0, spin: 0, color: (k, s, t, o) => hsl(mix(0.12, 0.03, k), 1, mix(0.9, 0.55, k), o), alpha: (k) => Math.min(1, k * 10) * (1 - k) * 0.95, scale: (k) => mix(1.2, 0.2, k),
+  },
+  // Galaxia: estrellitas violetas, azules y rosas que centellean flotando
+  "trail-galaxy": {
+    shape: "star", rate: 64, life: [1.2, 2.0], size: [22, 54],
+    spawn: (p, v) => { const a = r(0, 6.28), d = r(0.4, 1.9); p.set(Math.cos(a) * d, r(0.2, 2.2), r(-0.4, 0.8) + Math.sin(a) * 0.4); v.set(-Math.sin(a) * 0.35, r(-0.1, 0.3), r(0.1, 0.3)); },
+    grav: -0.05, spin: 1.4, color: (k, s, t, o) => hsl(mix(0.68, 0.9, s) + Math.sin(t) * 0.02, 0.9, mix(0.62, 0.8, s), o),
+    alpha: (k, s, t) => bell(k) * (0.5 + 0.5 * Math.sin(t * 12 + s * 70)), scale: (k) => mix(0.5, 1.1, Math.min(1, k * 3)),
+  },
+  // Caramelos de colores pastel que rebotan hacia arriba
+  "trail-candy": {
+    shape: "candy", rate: 30, life: [1.2, 1.8], size: [40, 70],
+    spawn: (p, v) => { const sd = Math.random() < 0.5 ? -1 : 1; p.set(sd * r(0.4, 1.3), r(0.1, 0.8), r(0.1, 0.7)); v.set(sd * r(0.1, 0.5), r(1.2, 2.4), r(0.1, 0.3)); },
+    grav: 2.6, spin: 4, color: (k, s, t, o) => hsl(s, 0.8, 0.7, o), alpha: (k) => bell(k), scale: (k) => mix(0.6, 1, Math.min(1, k * 4)),
+  },
+  // Lluvia de monedas doradas
+  "trail-coins": {
+    shape: "coin", rate: 36, life: [1.0, 1.6], size: [38, 66],
+    spawn: (p, v) => { p.set(r(-1.5, 1.5), r(2.0, 3.6), r(-0.4, 0.8)); v.set(r(-0.2, 0.2), r(-0.8, -0.2), r(0.08, 0.3)); },
+    grav: 2.4, spin: 7, color: (k, s, t, o) => hsl(mix(0.11, 0.14, s), 1, mix(0.55, 0.7, 0.5 + 0.5 * Math.sin(t * 14 + s * 40)), o), alpha: (k) => bell(k), scale: (k) => mix(1.1, 0.8, k),
+  },
+  // Confeti de fiesta que sale disparado hacia arriba
+  "trail-confetti": {
+    shape: "paper", rate: 70, life: [0.9, 1.5], size: [18, 38],
+    spawn: (p, v) => { p.set(r(-0.7, 0.7), r(0.2, 0.9), r(0.2, 0.8)); v.set(r(-0.9, 0.9), r(1.6, 3.4), r(0.1, 0.4)); },
+    grav: 3.2, spin: 8, color: (k, s, t, o) => hsl(s, 0.95, 0.6, o), alpha: (k) => bell(k), scale: (k) => mix(1.1, 0.7, k),
+  },
+  // Destellos de diamante: cuatro puntas, blancos y rápidos
+  "trail-sparkle": {
+    shape: "sparkle", rate: 60, life: [0.6, 1.1], size: [22, 58],
+    spawn: (p, v) => { p.set(r(-1.2, 1.2), r(0.2, 2.0), r(0.1, 0.9)); v.set(r(-0.3, 0.3), r(0.2, 0.9), r(0.1, 0.4)); },
+    grav: 0, spin: 0.8, color: (k, s, t, o) => hsl(mix(0.12, 0.55, s > 0.6 ? 1 : 0), mix(0.5, 0.15, s), 0.9, o),
+    alpha: (k, s, t) => bell(k) * (0.3 + 0.7 * Math.abs(Math.sin(t * 18 + s * 90))), scale: (k) => mix(0.3, 1.2, Math.sin(Math.min(1, k * 1.4) * Math.PI * 0.5)) * mix(1, 0.5, k),
+  },
+  // Brasas: chispas naranjas pequeñas que suben rápido y parpadean
+  "trail-ember": {
+    shape: "dot", rate: 100, life: [0.7, 1.2], size: [12, 30],
+    spawn: (p, v) => { p.set(r(-0.8, 0.8), r(0.0, 0.5), r(0.2, 0.9)); v.set(r(-0.4, 0.4), r(1.0, 2.4), r(0.1, 0.4)); },
+    grav: -0.4, spin: 0, sway: 0.6, color: (k, s, t, o) => hsl(mix(0.1, 0.02, k), 1, mix(0.7, 0.5, k), o), alpha: (k, s, t) => bell(k) * (0.55 + 0.45 * Math.sin(t * 26 + s * 60)), scale: (k) => mix(1, 0.3, k),
+  },
   // Notas musicales de colores que flotan ondeando
   "trail-notes": {
     shape: "note", rate: 24, life: [1.4, 2.0], size: [44, 78],
@@ -103,7 +181,7 @@ export const STYLES: Record<string, Style> = {
 };
 
 /** Dibuja la forma una sola vez en un lienzo: blanca con borde gris, para que el color la tiña y se vea sobre cualquier fondo. */
-function shapeTexture(shape: Shape) {
+export function shapeTexture(shape: Shape) {
   const cv = document.createElement("canvas"); cv.width = cv.height = 96;
   const g = cv.getContext("2d")!; g.translate(48, 48); g.lineJoin = "round";
   const path = () => {
@@ -131,6 +209,36 @@ function shapeTexture(shape: Shape) {
     g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 40, 0, Math.PI * 2); g.fill();
     g.strokeStyle = "rgba(90,90,120,.75)"; g.lineWidth = 4; g.stroke();
     g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = 6; g.lineCap = "round"; g.beginPath(); g.arc(0, 0, 29, Math.PI * 1.1, Math.PI * 1.45); g.stroke();
+  } else if (shape === "petal") { // pétalo: gota con punta y una muesca
+    g.fillStyle = "#fff"; g.strokeStyle = "#555"; g.lineWidth = 7; g.lineJoin = "round";
+    g.beginPath(); g.moveTo(0, -42); g.bezierCurveTo(34, -30, 34, 22, 0, 42); g.bezierCurveTo(-34, 22, -34, -30, 0, -42); g.closePath(); g.stroke(); g.fill();
+    g.strokeStyle = "rgba(120,120,140,.6)"; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -30); g.quadraticCurveTo(4, 0, 0, 30); g.stroke();
+  } else if (shape === "leaf") { // hoja con nervadura
+    g.fillStyle = "#fff"; g.strokeStyle = "#555"; g.lineWidth = 7; g.lineJoin = "round";
+    g.beginPath(); g.moveTo(-34, 30); g.bezierCurveTo(-40, -20, 0, -46, 36, -36); g.bezierCurveTo(40, 4, 10, 40, -34, 30); g.closePath(); g.stroke(); g.fill();
+    g.strokeStyle = "rgba(110,110,130,.7)"; g.lineWidth = 3.5; g.beginPath(); g.moveTo(-34, 30); g.lineTo(22, -22); g.moveTo(-8, 8); g.lineTo(-8, -10); g.moveTo(6, -4); g.lineTo(8, 14); g.stroke();
+  } else if (shape === "gem") { // diamante tallado
+    g.fillStyle = "#fff"; g.strokeStyle = "#555"; g.lineWidth = 7; g.lineJoin = "round";
+    g.beginPath(); g.moveTo(-28, -10); g.lineTo(-14, -34); g.lineTo(14, -34); g.lineTo(28, -10); g.lineTo(0, 40); g.closePath(); g.stroke(); g.fill();
+    g.strokeStyle = "rgba(120,120,140,.65)"; g.lineWidth = 3; g.beginPath(); g.moveTo(-28, -10); g.lineTo(28, -10); g.moveTo(-14, -34); g.lineTo(-6, -10); g.lineTo(0, 40); g.moveTo(14, -34); g.lineTo(6, -10); g.lineTo(0, 40); g.stroke();
+  } else if (shape === "pixel") { // píxel cuadrado con borde
+    g.fillStyle = "#fff"; g.strokeStyle = "#555"; g.lineWidth = 8; g.lineJoin = "miter";
+    g.beginPath(); g.rect(-28, -28, 56, 56); g.stroke(); g.fill();
+  } else if (shape === "candy") { // caramelo redondo con espiral
+    g.fillStyle = "#fff"; g.strokeStyle = "#555"; g.lineWidth = 7;
+    g.beginPath(); g.arc(0, 0, 34, 0, Math.PI * 2); g.stroke(); g.fill();
+    g.strokeStyle = "rgba(110,110,130,.75)"; g.lineWidth = 6; g.lineCap = "round"; g.beginPath(); for (let t = 0; t < 14; t += 0.2) { const rad = 3 + t * 2.1; g.lineTo(Math.cos(t) * rad, Math.sin(t) * rad); } g.stroke();
+  } else if (shape === "coin") { // moneda con canto y relieve
+    g.fillStyle = "#fff"; g.strokeStyle = "#555"; g.lineWidth = 7;
+    g.beginPath(); g.arc(0, 0, 36, 0, Math.PI * 2); g.stroke(); g.fill();
+    g.strokeStyle = "rgba(120,120,140,.75)"; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, 24, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = "rgba(120,120,140,.75)"; g.beginPath(); g.moveTo(0, -14); g.lineTo(4, -4); g.lineTo(15, -3); g.lineTo(7, 5); g.lineTo(9, 16); g.lineTo(0, 10); g.lineTo(-9, 16); g.lineTo(-7, 5); g.lineTo(-15, -3); g.lineTo(-4, -4); g.closePath(); g.fill();
+  } else if (shape === "paper") { // confeti: tira rectangular
+    g.fillStyle = "#fff"; g.strokeStyle = "#555"; g.lineWidth = 6; g.lineJoin = "round";
+    g.beginPath(); g.rect(-14, -34, 28, 68); g.stroke(); g.fill();
+  } else if (shape === "sparkle") { // destello de cuatro puntas
+    g.fillStyle = "#fff"; g.strokeStyle = "#555"; g.lineWidth = 6; g.lineJoin = "round";
+    g.beginPath(); g.moveTo(0, -44); g.quadraticCurveTo(5, -5, 44, 0); g.quadraticCurveTo(5, 5, 0, 44); g.quadraticCurveTo(-5, 5, -44, 0); g.quadraticCurveTo(-5, -5, 0, -44); g.closePath(); g.stroke(); g.fill();
   } else if (shape === "flake") {
     g.strokeStyle = "#555"; g.lineWidth = 12; g.lineCap = "round";
     const arms = () => { for (let k = 0; k < 6; k++) { g.save(); g.rotate((k * Math.PI) / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -40); g.moveTo(0, -24); g.lineTo(-12, -34); g.moveTo(0, -24); g.lineTo(12, -34); g.stroke(); g.restore(); } };

@@ -63,4 +63,9 @@ export const V1: Entry[] = [
     es: "La estela Nevada ahora se ve: copos blancos y suaves que caen despacio alrededor del robot (antes no soltaba ninguna partícula), distinta de Cristales de hielo.",
     en: "The Snowfall trail now shows: soft white flakes drifting slowly around the robot (it used to emit no particles), clearly different from Ice crystals.",
   },
+  {
+    version: "1.0.7", date: "2026-12-11",
+    es: "60 cosméticos nuevos: 12 accesorios de cabeza, 12 de cara, 12 de cuerpo, 12 colores y 12 estelas (cascos, boinas, vikingo, gafas de aviador, armadura, paracaídas, guitarra, estelas de sakura, galaxia, cometa y más). La tienda ahora tiene 124 artículos.",
+    en: "60 new cosmetics: 12 head, 12 face, 12 body, 12 colors and 12 trails (hard hat, beret, viking, aviators, armor, parachute, guitar, sakura, galaxy and comet trails and more). The shop now has 124 items.",
+  },
 ];

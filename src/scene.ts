@@ -35,6 +35,9 @@ export function createScene(canvas: HTMLCanvasElement) {
   const atlas = createAtlas(scene, camera, lite ? 10 : 16);
   const envTex = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; // reflejos para el cromado
   const hero = createHero(scene, envTex);
+  const icon = { on: false, bg: 0x000000, cam: null as null | { a: number; d: number; y: number; ly: number; lx: number; lz: number } }; // herramienta de iconos (ver `__icon` más abajo); se declara aquí porque el cuadro de dibujo lo lee desde el primer cuadro
+  const hidden: THREE.Object3D[] = [];
+  const iconFill = new THREE.DirectionalLight(0xffffff, 2.2); iconFill.position.set(-3, 5, -9);
 
   // Brillo de neón (solo en pantallas grandes)
   let composer: EffectComposer | null = null;
@@ -199,10 +202,10 @@ export function createScene(canvas: HTMLCanvasElement) {
       camera.position.copy(smoothPos); camera.lookAt(smoothLook);
     } else if (mode === "shop") {
       // gancho de pruebas: window.__shopCam = { a, d, y, ly } fija la cámara para sacar primeros planos de cada accesorio (no se usa en el juego)
-      const dbg = (window as unknown as { __shopCam?: { a: number; d: number; y: number; ly: number } }).__shopCam;
+      const dbg = (window as unknown as { __shopCam?: { a: number; d: number; y: number; ly: number; lx?: number; lz?: number } }).__shopCam;
       const a = dbg ? dbg.a : time * 0.45; // da la vuelta completa para ver todos los accesorios, por delante y por detrás
-      camera.position.set(Math.sin(a) * (dbg?.d ?? 8.5), dbg?.y ?? 1.6, Math.cos(a) * (dbg?.d ?? 8.5));
-      camera.lookAt(0, dbg?.ly ?? -0.1, 0);
+      camera.position.set((dbg?.lx ?? 0) + Math.sin(a) * (dbg?.d ?? 8.5), dbg?.y ?? 1.6, (dbg?.lz ?? 0) + Math.cos(a) * (dbg?.d ?? 8.5));
+      camera.lookAt(dbg?.lx ?? 0, dbg?.ly ?? -0.1, dbg?.lz ?? 0);
     } else if (mode === "menu") {
       const wide = camera.aspect > 1.2;
       camera.position.set(Math.sin(time * 0.25) * (wide ? 3 : 6), wide ? 2.6 : 3.2, 8);
@@ -224,7 +227,11 @@ export function createScene(canvas: HTMLCanvasElement) {
     if (!perf.exp.noRender) {
       const q = tq && perf.recording() && gpuQs.length < 8 ? gl2.createQuery() : null;
       if (q && tq) gl2.beginQuery(tq.TIME_ELAPSED_EXT, q);
-      if (composer) composer.render(); else renderer.render(scene, camera);
+      if (icon.on) {
+        scene.background = new THREE.Color(icon.bg); scene.fog = null;
+        const c = icon.cam; if (c) { camera.position.set(c.lx + Math.sin(c.a) * c.d, c.y, c.lz + Math.cos(c.a) * c.d); camera.lookAt(c.lx, c.ly, c.lz); }
+      }
+      if (composer && !icon.on) composer.render(); else renderer.render(scene, camera);
       if (q && tq) { gl2.endQuery(tq.TIME_ELAPSED_EXT); gpuQs.push(q); }
     }
     perf.mark("render", performance.now() - tR);
@@ -234,6 +241,20 @@ export function createScene(canvas: HTMLCanvasElement) {
   tick();
 
   let themeNow: Diff | "menu" = "menu";
+  // Herramienta para generar iconos (scripts/render-icons.cjs): muestra solo un accesorio sobre un fondo liso. No se usa en el juego.
+  (window as unknown as { __icon: unknown }).__icon = {
+    start(id: string, withHero = false) {
+      icon.on = true; icon.bg = 0x000000; hidden.length = 0;
+      scene.add(iconFill); // luz de frente (la luz del juego da desde atrás) y más intensidad: los iconos salen más vivos
+      for (const c of scene.children) if ((c as THREE.Light).isLight && c !== iconFill) (c as THREE.Light).intensity *= 1.5;
+      for (const c of scene.children) if (c !== hero.group && !(c as THREE.Light).isLight && c.visible) { c.visible = false; hidden.push(c); }
+      hero.solo(id, withHero);
+    },
+    bg(hex: number) { icon.bg = hex; },
+    cam(c: { a: number; d: number; y: number; ly: number; lx: number; lz: number }) { icon.cam = c; },
+    box: (id: string) => hero.box(id),
+    stop() { icon.on = false; icon.cam = null; scene.background = null; scene.remove(iconFill); for (const c of scene.children) if ((c as THREE.Light).isLight) (c as THREE.Light).intensity /= 1.5; hidden.forEach((c) => (c.visible = true)); hero.solo(null); },
+  };
   return {
     /** Costo de dibujar el último cuadro (para medir rendimiento). */
     stats() { const i = renderer.info; return { pr: +renderer.getPixelRatio().toFixed(2), calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures }; },
