@@ -38,4 +38,9 @@ export const V1: Entry[] = [
     es: "Revisión de interfaz: iconos visibles, «Continuar» compacto, tienda y ajustes más claros en el teléfono, tarjeta de nivel que no tapa el camino y objetivos táctiles más grandes.",
     en: "Interface review: visible icons, compact Continue, clearer shop and settings on phones, level card that no longer covers the path and bigger touch targets.",
   },
+  {
+    version: "1.0.2", date: "2026-12-11",
+    es: "Cuenta: gastar monedas ya no se deshace al sincronizar; el progreso (monedas, trofeos, cosméticos, récords) se une entre dispositivos sin perder ni duplicar nada.",
+    en: "Account: spending coins is no longer undone when syncing; progress (coins, trophies, cosmetics, records) merges across devices without losing or duplicating anything.",
+  },
 ];

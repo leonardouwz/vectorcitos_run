@@ -79,3 +79,61 @@ test("entrar, volver a sincronizar desde otro dispositivo y borrar la cuenta", a
   expect(files.size).toBe(0);
   expect((await call({ op: "sync", snapshot: {} }, r2.session)).status).toBe(401);
 });
+
+// ---- Que nadie pierda progreso: monedas gastadas, varios dispositivos, dispositivo nuevo
+test("gastar monedas no se «devuelve» al sincronizar (el máximo de monedas deshacía las compras)", () => {
+  const server = snap({ coins: 600 }); // última sincronización: 600 y ninguna compra
+  const local = snap({ coins: 490, owned: ["propeller"], paid: { propeller: 110 } }); // compró un accesorio de 110
+  const m = mergeSnapshots(server, local);
+  expect(m.coins).toBe(490);
+  expect(m.owned).toEqual(["propeller"]);
+  // y repetir la sincronización con lo que devolvió el servidor no cambia nada
+  expect(mergeSnapshots(m, local).coins).toBe(490);
+  expect(mergeSnapshots(local, m).coins).toBe(490);
+});
+
+test("dos dispositivos: uno gana monedas y el otro compra; no se pierde ni se duplica nada", () => {
+  const a = snap({ coins: 490, owned: ["propeller"], paid: { propeller: 110 } }); // compró
+  const b = snap({ coins: 700 }); // ganó 100 más sin comprar
+  const m = mergeSnapshots(a, b);
+  expect(m.coins).toBe(590); // 700 ganadas en total − 110 de la compra
+  expect(mergeSnapshots(b, a).coins).toBe(590); // da igual quién sincronice primero
+  // los dos compran cosas distintas: se descuentan las dos
+  const c = snap({ coins: 560, owned: ["hat"], paid: { hat: 40 } });
+  expect(mergeSnapshots(a, c).coins).toBe(450); // lo ganado (600) − 110 − 40
+  expect(mergeSnapshots(a, c).owned.sort()).toEqual(["hat", "propeller"]);
+});
+
+test("datos guardados sin «paid» (cuentas anteriores) siguen funcionando y no inventan monedas", () => {
+  const old = snap({ coins: 490, owned: ["propeller"] }); // formato anterior
+  expect(mergeSnapshots(old, snap({})).coins).toBe(490);
+  expect(mergeSnapshots(snap({}), old).coins).toBe(490);
+  expect(mergeSnapshots(old, snap({ coins: 490, owned: ["propeller"], paid: { propeller: 110 } })).coins).toBe(490);
+});
+
+test("el servidor acepta «paid» solo con ids y precios razonables", () => {
+  const c = cleanSnapshot({ paid: { propeller: 110, "mal id!": 5, hat: -3, big: 9e12 } })!;
+  expect(c.paid).toEqual({ propeller: 110, hat: 0, big: 1e6 });
+});
+
+test("cuenta nueva: lo del dispositivo se sube entero; otro dispositivo vacío lo descarga; un vacío nunca pisa", async () => {
+  vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ aud: "cid", iss: "accounts.google.com", sub: "g9", exp: String(Date.now() / 1000 + 600), name: "Ana" })));
+  const call = (body: object, token?: string) => POST(new Request("https://x/api/account", { method: "POST", headers: token ? { authorization: `Bearer ${token}` } : {}, body: JSON.stringify(body) }));
+  const full = snap({
+    profile: { 1: { stars: 3, wpm: 55, acc: 99 }, 1001: { stars: 2, wpm: 40, acc: 95 } }, history: [{ id: 1, ts: 5, stars: 3, wpm: 55, acc: 99, errors: 0, secs: 20, miss: { a: 1 } }],
+    coins: 490, owned: ["propeller", "trail-snow"], paid: { propeller: 110 }, worn: { head: "propeller" }, gift: "2026-12-10", time: 77,
+    daily: { streak: 4, last: "2026-12-10", days: { "2026-12-10": { stars: 3, wpm: 50, acc: 97 } } }, trophies: ["first", "wpm-40"], survival: [1], stats: { perfect: 2, comboMax: 6 },
+  });
+  const r1 = await (await call({ op: "login", idToken: "t", snapshot: full })).json();
+  expect(r1.snapshot).toMatchObject({ coins: 490, owned: ["propeller", "trail-snow"], worn: { head: "propeller" }, trophies: ["first", "wpm-40"], survival: [1], time: 77, gift: "2026-12-10", stats: { perfect: 2, comboMax: 6 } });
+  expect(r1.snapshot.profile).toEqual(full.profile);
+  expect(r1.snapshot.daily).toEqual(full.daily);
+  // dispositivo nuevo, vacío: recibe todo
+  const r2 = await (await call({ op: "login", idToken: "t", snapshot: emptySnapshot() })).json();
+  expect(r2.snapshot).toEqual(r1.snapshot);
+  // un dispositivo que sincroniza «en blanco» no borra nada de la cuenta
+  const r3 = await (await call({ op: "sync", snapshot: emptySnapshot() }, r2.session)).json();
+  expect(r3.snapshot).toEqual(r1.snapshot);
+  const r4 = await (await call({ op: "sync", snapshot: {} }, r2.session)).json();
+  expect(r4.snapshot).toEqual(r1.snapshot);
+});

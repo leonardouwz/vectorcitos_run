@@ -14,6 +14,8 @@ export interface Snapshot {
   owned: string[];
   worn: Record<string, string>;
   gift: string;
+  /** Lo que costó cada cosmético comprado (los premios de trofeo no cuentan). Con esto las monedas se fusionan como «ganadas − gastadas». */
+  paid?: Record<string, number>;
   /** v1.0.0: trofeos cobrados, niveles superados en supervivencia y contadores. */
   trophies?: string[];
   survival?: number[];
@@ -36,10 +38,16 @@ export function mergeSnapshots(remote: Snapshot, local: Snapshot): Snapshot {
   for (const [d, r] of Object.entries(local.daily.days)) { const o = days[d]; if (!o || r.stars > o.stars || (r.stars === o.stars && r.wpm > o.wpm)) days[d] = r; }
   const dailyWin = local.daily.last > remote.daily.last ? local.daily : remote.daily;
   const owned = [...new Set([...remote.owned, ...local.owned])];
+  // Monedas: «máximo» deshacía las compras (480 → 600 en la siguiente sincronización). Se une lo GANADO (saldo + gastado, el mayor de los dos)
+  // y se descuenta lo gastado en todo lo comprado en cualquiera de los dos: gastar es permanente y nunca se duplica.
+  const sum = (p?: Record<string, number>) => Object.values(p ?? {}).reduce((a, b) => a + b, 0);
+  const paid: Record<string, number> = { ...remote.paid };
+  for (const [id, n] of Object.entries(local.paid ?? {})) paid[id] = Math.max(paid[id] ?? 0, n);
+  const earned = Math.max(remote.coins + sum(remote.paid), local.coins + sum(local.paid));
   const worn = Object.fromEntries(Object.entries({ ...remote.worn, ...local.worn }).filter(([, id]) => owned.includes(id)));
   return {
     name: remote.name || local.name, profile, history: history.slice(-200), time: Math.max(remote.time, local.time),
-    daily: { streak: dailyWin.streak, last: dailyWin.last, days }, coins: Math.max(remote.coins, local.coins), owned, worn,
+    daily: { streak: dailyWin.streak, last: dailyWin.last, days }, coins: Math.max(0, earned - sum(paid)), paid, owned, worn,
     gift: remote.gift > local.gift ? remote.gift : local.gift,
     trophies: [...new Set([...(remote.trophies ?? []), ...(local.trophies ?? [])])],
     survival: [...new Set([...(remote.survival ?? []), ...(local.survival ?? [])])],
@@ -66,11 +74,13 @@ export function cleanSnapshot(x: unknown): Snapshot | null {
   const owned = (Array.isArray(o.owned) ? o.owned : []).filter((v): v is string => typeof v === "string" && /^[\w-]{1,40}$/.test(v)).slice(0, 400);
   const worn: Record<string, string> = {};
   for (const [k, v] of Object.entries((o.worn as object) ?? {}).slice(0, 10)) if (typeof v === "string" && /^[\w-]{1,40}$/.test(v)) worn[str(k, 10)] = v;
+  const paid: Record<string, number> = {};
+  for (const [k, v] of Object.entries((o.paid as object) ?? {}).slice(0, 400)) if (/^[\w-]{1,40}$/.test(k)) paid[k] = num(v, 1e6);
   const trophies = (Array.isArray(o.trophies) ? o.trophies : []).filter((v): v is string => typeof v === "string" && /^[\w-]{1,40}$/.test(v)).slice(0, 300);
   const survival = (Array.isArray(o.survival) ? o.survival : []).filter((v): v is number => Number.isInteger(v) && v > 0 && v < 1e5).slice(0, 2000);
   const stats: Record<string, number> = {};
   for (const [k, v] of Object.entries((o.stats as object) ?? {}).slice(0, 100)) if (/^[\w:-]{1,40}$/.test(k)) stats[k] = num(v, 1e7);
-  return { name: str(o.name, 20).trim(), profile, history, time: num(o.time), daily: { streak: num(d.streak, 1e5), last: str(d.last, 10), days }, coins: num(o.coins), owned, worn, gift: str(o.gift, 10), trophies, survival, stats };
+  return { name: str(o.name, 20).trim(), profile, history, time: num(o.time), daily: { streak: num(d.streak, 1e5), last: str(d.last, 10), days }, coins: num(o.coins), paid, owned, worn, gift: str(o.gift, 10), trophies, survival, stats };
 }
 
 // ---- Sesión: «<datos>.<firma>» con HMAC (clave SESSION_SECRET). Dura 30 días.

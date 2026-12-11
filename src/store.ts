@@ -46,6 +46,8 @@ export interface Snapshot {
   name: string; profile: Record<string, Best>; history: Run[]; time: number;
   daily: Daily; coins: number; owned: string[]; worn: Record<string, string>; gift: string;
   trophies?: string[]; survival?: number[]; stats?: Record<string, number>;
+  /** Lo que costó cada cosmético comprado (para fusionar las monedas como «ganadas − gastadas»; ver api/_account.ts). */
+  paid?: Record<string, number>;
 }
 
 const listeners: (() => void)[] = [];
@@ -67,7 +69,8 @@ export const store = {
     const n = data.current;
     return { name: n, profile: { ...(data.profiles[n] ?? {}) }, history: data.history[n] ?? [], time: data.time[n] ?? 0, daily: data.daily[n] ?? { streak: 0, last: "", days: {} },
       coins: data.coins[n] ?? 0, owned: data.owned[n] ?? [], worn: { ...(data.worn[n] ?? {}) } as Record<string, string>, gift: data.gift[n] ?? "",
-      trophies: data.trophies[n] ?? [], survival: data.survival[n] ?? [], stats: { ...(data.stats[n] ?? {}) } };
+      trophies: data.trophies[n] ?? [], survival: data.survival[n] ?? [], stats: { ...(data.stats[n] ?? {}) },
+      paid: Object.fromEntries((data.owned[n] ?? []).flatMap((id) => { const it = ITEMS.find((i) => i.id === id); return it && !it.reward && !it.admin && it.price > 0 ? [[id, it.price]] : []; })) };
   },
   /** Aplica el progreso unido que devolvió la cuenta (no vuelve a avisar, para no sincronizar en bucle). */
   applySnapshot(s: Snapshot) {

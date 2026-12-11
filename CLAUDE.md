@@ -82,7 +82,7 @@ Juego web de mecanografía para estudiantes universitarios: se escriben frases c
 
 ## 7. Cómo probar (muy importante: el dueño pidió ser cuidadoso)
 
-- **Tipos y tests:** `npx tsc --noEmit && npx vitest run` (hoy 47 tests; incluyen servidor con Blob simulado).
+- **Tipos y tests:** `npx tsc --noEmit && npx vitest run` (hoy 68 tests; incluyen servidor con Blob simulado y `src/progress.test.ts`: migración desde la v0.9 y cuenta con varios dispositivos, que hay que mantener en verde: protegen el progreso de los jugadores).
 - **Pruebas en navegador** (Playwright con Chromium ya instalado; GPU por software, lento): levanta `npx vite --port 5198` y corre en segundo plano (con Monitor):
   - `scripts/e2e-hub.cjs <nombre> <ancho> <alto> <táctil 1/0> [3d]` (menú, mapa, resultados),
   - `scripts/e2e-drag.cjs <nombre> <ancho> <alto> [mundo 0|1|2]` (arrastre, ventana de niveles, suelo; deja capturas `drag-*.png`),

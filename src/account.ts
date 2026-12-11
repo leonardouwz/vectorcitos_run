@@ -48,7 +48,7 @@ export async function mountButton(el: HTMLElement, done: (ok: boolean) => void) 
 }
 
 /** Entra con el token de Google: el servidor une el progreso de este dispositivo con el de la cuenta. */
-async function login(idToken: string) {
+export async function login(idToken: string) {
   if (!idToken) return false;
   const r = await post({ op: "login", idToken, snapshot: store.snapshot() });
   if (!r?.ok) return false;
