@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { ITEMS } from "./cosmetics";
+import { createAura } from "./aura";
 
 export interface HeroState {
   dt: number; time: number; T: number; speed: number;
@@ -51,6 +52,8 @@ export function createHero(scene: THREE.Scene, envTex: THREE.Texture | null = nu
 
   const body = new THREE.Group();   // todo lo que se mueve con el cuerpo
   hero.add(body);
+  const aura = createAura();
+  hero.add(aura.group);
   let anchors = SIMPLE;
   let accessories: Record<string, THREE.Object3D> = {};
   let worn: string[] = [];
@@ -614,6 +617,7 @@ export function createHero(scene: THREE.Scene, envTex: THREE.Texture | null = nu
     dress(ids: string[]) {
       worn = ids;
       applyWorn();
+      aura.set(ids.map((id) => ITEMS.find((i) => i.id === id)).find((i) => i?.slot === "aura")?.aura ?? null);
       const skin = ids.map((id) => ITEMS.find((i) => i.id === id)).find((i) => i?.slot === "skin");
       skinHue = ((skin?.hue ?? 0) * Math.PI) / 180;
       cycle = skin?.finish === "cycle";
@@ -664,6 +668,7 @@ export function createHero(scene: THREE.Scene, envTex: THREE.Texture | null = nu
       }
       // accesorios con vida propia
       for (const id of worn) anim[id]?.(s.time, s.speed);
+      aura.update(s.time, s.reduce);
     },
   };
 }

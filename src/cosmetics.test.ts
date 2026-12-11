@@ -31,3 +31,8 @@ test("cada color y cada estela traen su dato, y la rareza sube con el precio", (
   for (const i of ITEMS) { expect(i.blurb.es && i.blurb.en).toBeTruthy(); expect(existsSync(`public/icons/${i.icon}.webp`)).toBe(true); }
   expect([rarityOf(60), rarityOf(150), rarityOf(300), rarityOf(820)]).toEqual(["common", "rare", "epic", "legendary"]);
 });
+
+test("títulos y auras traen su dato visual", () => {
+  for (const i of ITEMS.filter((x) => x.slot === "title")) expect(i.tint).toHaveLength(2);
+  for (const i of ITEMS.filter((x) => x.slot === "aura")) { expect(i.aura?.n).toBeGreaterThan(0); expect(i.aura!.n).toBeLessThanOrEqual(48); }
+});

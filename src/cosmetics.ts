@@ -1,8 +1,9 @@
 import type { SeasonId } from "./seasons";
 import type { Diff, Lang } from "./content";
 import type { IconName } from "./icons";
+import type { AuraStyle } from "./aura";
 
-export type Slot = "head" | "face" | "body" | "skin" | "trail";
+export type Slot = "head" | "face" | "body" | "skin" | "trail" | "title" | "aura";
 export type Rarity = "common" | "rare" | "epic" | "legendary";
 export interface Item {
   id: string; slot: Slot; price: number; icon: IconName; name: Record<Lang, string>; blurb: Record<Lang, string>;
@@ -16,6 +17,10 @@ export interface Item {
   trail?: number | "rainbow";
   /** Solo "trail": forma de cada partícula. */
   shape?: "dot" | "heart" | "star" | "flame" | "flake" | "note" | "bolt" | "bubble" | "petal" | "leaf" | "gem" | "pixel" | "candy" | "coin" | "paper" | "sparkle";
+  /** Solo "aura": colores, partículas y movimiento del resplandor (src/aura.ts). */
+  aura?: AuraStyle;
+  /** Solo "title": dos colores del degradado del texto. */
+  tint?: [string, string];
   /** Solo para la cuenta de desarrollador: no se vende, se ve y se pone gratis desde el modo admin. */
   admin?: true;
   /** De temporada: solo se compra mientras dura (src/seasons.ts); quien ya lo tiene se lo queda. */
@@ -24,7 +29,7 @@ export interface Item {
   reward?: true;
 }
 
-export const SLOTS: Slot[] = ["head", "face", "body", "skin", "trail"];
+export const SLOTS: Slot[] = ["head", "face", "body", "skin", "trail", "title", "aura"];
 
 /** Accesorios, colores y estelas. Para añadir uno: una entrada aquí, su icono (scripts/slice-icons.py) y, si es un accesorio, su modelo en src/hero.ts. */
 export const ITEMS: Item[] = [
@@ -150,6 +155,33 @@ export const ITEMS: Item[] = [
   { id: "trail-confetti", slot: "trail", price: 180, icon: "trail-confetti", trail: "rainbow", shape: "paper", name: { es: "Confeti", en: "Confetti" }, blurb: { es: "Una fiesta en cada paso.", en: "A party at every step." } },
   { id: "trail-sparkle", slot: "trail", price: 260, icon: "trail-sparkle", trail: 0xfff3b0, shape: "sparkle", name: { es: "Destellos", en: "Sparkles" }, blurb: { es: "Brillos de cuatro puntas.", en: "Four-pointed glints." } },
   { id: "trail-ember", slot: "trail", price: 240, icon: "trail-ember", trail: 0xff7a1a, shape: "dot", name: { es: "Brasas", en: "Embers" }, blurb: { es: "Chispas calientes que suben.", en: "Hot sparks rising." } },
+  // ---- Títulos y auras (v1.0.8)
+  { id: "title-novato", slot: "title", price: 60, icon: "crown", tint: ["#9fe9c8", "#5fd3a0"], name: { es: "Aprendiz", en: "Apprentice" }, blurb: { es: "Todo gran mecanógrafo empezó aquí.", en: "Every great typist started here." } },
+  { id: "title-teclista", slot: "title", price: 80, icon: "crown", tint: ["#8ad8ff", "#56a8ff"], name: { es: "Teclista", en: "Keyboarder" }, blurb: { es: "Tus dedos ya conocen el camino.", en: "Your fingers already know the way." } },
+  { id: "title-rapido", slot: "title", price: 100, icon: "crown", tint: ["#ffe08a", "#ffb347"], name: { es: "Veloz", en: "Swift" }, blurb: { es: "Más rápido que el café de la mañana.", en: "Faster than morning coffee." } },
+  { id: "title-madrugador", slot: "title", price: 110, icon: "crown", tint: ["#ffd1a0", "#ff9d7a"], name: { es: "Madrugador", en: "Early bird" }, blurb: { es: "Practica antes que el sol.", en: "Practices before sunrise." } },
+  { id: "title-estrella", slot: "title", price: 140, icon: "crown", tint: ["#fff3a8", "#ffd24a"], name: { es: "Estudiante estrella", en: "Star student" }, blurb: { es: "Con la mejor nota en mecanografía.", en: "Top marks in typing." } },
+  { id: "title-fuego", slot: "title", price: 180, icon: "crown", tint: ["#ffb36b", "#ff5b3d"], name: { es: "Dedos de fuego", en: "Fire fingers" }, blurb: { es: "Las teclas echan humo.", en: "The keys are smoking." } },
+  { id: "title-impecable", slot: "title", price: 200, icon: "crown", tint: ["#b8f5d8", "#4de3b0"], name: { es: "Impecable", en: "Flawless" }, blurb: { es: "Cero errores, todo estilo.", en: "Zero mistakes, all style." } },
+  { id: "title-ninja", slot: "title", price: 240, icon: "crown", tint: ["#c9b8ff", "#8a7bff"], name: { es: "Ninja del teclado", en: "Keyboard ninja" }, blurb: { es: "Silencioso, rápido y preciso.", en: "Silent, fast and precise." } },
+  { id: "title-maestro", slot: "title", price: 300, icon: "crown", tint: ["#ffe9a8", "#f5b942"], name: { es: "Maestro", en: "Master" }, blurb: { es: "Enseña con el ejemplo.", en: "Teaches by example." } },
+  { id: "title-rayo", slot: "title", price: 340, icon: "crown", tint: ["#fff6a0", "#5ec8ff"], name: { es: "Rayo", en: "Lightning" }, blurb: { es: "Una palabra, un destello.", en: "One word, one flash." } },
+  { id: "title-leyenda", slot: "title", price: 450, icon: "crown", tint: ["#ffd86b", "#ff8a3d"], name: { es: "Leyenda", en: "Legend" }, blurb: { es: "Se habla de ti en los pasillos.", en: "They talk about you in the halls." } },
+  { id: "title-dragon", slot: "title", price: 520, icon: "crown", tint: ["#ff9b7a", "#ff4f6e"], name: { es: "Dragón", en: "Dragon" }, blurb: { es: "Aliento de fuego sobre el teclado.", en: "Fire breath over the keyboard." } },
+  { id: "title-supremo", slot: "title", price: 640, icon: "crown", tint: ["#7dffc4", "#7ab8ff"], name: { es: "Vectorcito supremo", en: "Supreme Vectorcito" }, blurb: { es: "El robot más veloz del mapa.", en: "The fastest robot on the map." } },
+  { id: "title-cosmico", slot: "title", price: 780, icon: "crown", tint: ["#c8b4ff", "#ff9be6"], name: { es: "Cósmico", en: "Cosmic" }, blurb: { es: "Escribe a la velocidad de la luz.", en: "Types at the speed of light." } },
+  { id: "aura-mint", slot: "aura", price: 120, icon: "halo", aura: { c1: 0x6bffc2, c2: 0xb8fff0, ring: true, mode: "rise", n: 16, size: 0.16, spin: 0.5 }, name: { es: "Brisa menta", en: "Mint breeze" }, blurb: { es: "Un soplo fresco que sube despacio.", en: "A cool breeze rising slowly." } },
+  { id: "aura-sun", slot: "aura", price: 160, icon: "halo", aura: { c1: 0xffa56b, c2: 0xff6fa8, ring: true, mode: "orbit", n: 14, size: 0.18, spin: 0.5 }, name: { es: "Atardecer", en: "Sunset" }, blurb: { es: "Naranjas y rosas dando vueltas.", en: "Oranges and pinks swirling." } },
+  { id: "aura-ocean", slot: "aura", price: 200, icon: "halo", aura: { c1: 0x4fd8ff, c2: 0x4d7bff, ring: true, shell: true, mode: "rise", n: 14, size: 0.15, spin: 0.4 }, name: { es: "Marea", en: "Tide" }, blurb: { es: "Un halo de mar en calma.", en: "A halo of calm sea." } },
+  { id: "aura-ember", slot: "aura", price: 240, icon: "halo", aura: { c1: 0xffb347, c2: 0xff4f2e, mode: "rise", n: 28, size: 0.13, spin: 0.6 }, name: { es: "Brasas", en: "Embers" }, blurb: { es: "Chispitas cálidas que flotan.", en: "Warm sparks floating up." } },
+  { id: "aura-petals", slot: "aura", price: 260, icon: "halo", aura: { c1: 0xffb6d5, c2: 0xff8fbf, ring: true, mode: "fall", n: 22, size: 0.17, spin: 0.4 }, name: { es: "Pétalos", en: "Petals" }, blurb: { es: "Cae una lluvia suave de pétalos.", en: "A soft rain of petals." } },
+  { id: "aura-volt", slot: "aura", price: 300, icon: "halo", aura: { c1: 0xfff27a, c2: 0x6fc9ff, shell: true, mode: "orbit", n: 18, size: 0.12, spin: 1.6 }, name: { es: "Chispa eléctrica", en: "Static spark" }, blurb: { es: "Energía que da vueltas sin parar.", en: "Energy circling nonstop." } },
+  { id: "aura-fireflies", slot: "aura", price: 320, icon: "halo", aura: { c1: 0xc6ff6b, c2: 0xfff3a0, mode: "stars", n: 22, size: 0.14, spin: 0.25 }, name: { es: "Luciérnagas", en: "Fireflies" }, blurb: { es: "Lucecitas que flotan a tu alrededor.", en: "Little lights drifting around you." } },
+  { id: "aura-frost", slot: "aura", price: 360, icon: "halo", aura: { c1: 0xdff6ff, c2: 0x8fd8ff, ring: true, shell: true, mode: "fall", n: 24, size: 0.12, spin: 0.35 }, name: { es: "Escarcha", en: "Frost" }, blurb: { es: "Cristales de hielo y un aire fresco.", en: "Ice crystals and cool air." } },
+  { id: "aura-nebula", slot: "aura", price: 420, icon: "halo", aura: { c1: 0xa27bff, c2: 0xff7be0, shell: true, mode: "helix", n: 30, size: 0.14, spin: 1.0 }, name: { es: "Nebulosa", en: "Nebula" }, blurb: { es: "Humo violeta que se enrosca.", en: "Violet smoke that spirals." } },
+  { id: "aura-gold", slot: "aura", price: 520, icon: "halo", aura: { c1: 0xffd86b, c2: 0xfff0b8, ring: true, shell: true, mode: "orbit", n: 18, size: 0.15, spin: 0.7 }, name: { es: "Halo dorado", en: "Golden halo" }, blurb: { es: "Brilla como un tesoro, pero sin cegar.", en: "Shines like treasure, never blinding." } },
+  { id: "aura-rainbow", slot: "aura", price: 640, icon: "halo", aura: { c1: 0xffffff, c2: 0xffffff, ring: true, shell: true, rainbow: true, mode: "helix", n: 36, size: 0.14, spin: 0.9 }, name: { es: "Arcoíris suave", en: "Soft rainbow" }, blurb: { es: "Todos los colores, despacito.", en: "Every color, nice and slow." } },
+  { id: "aura-galaxy", slot: "aura", price: 780, icon: "halo", aura: { c1: 0x7b8bff, c2: 0xe3d4ff, ring: true, shell: true, mode: "stars", n: 44, size: 0.12, spin: 0.3 }, name: { es: "Galaxia", en: "Galaxy" }, blurb: { es: "Un pedacito de cielo nocturno.", en: "A piece of the night sky." } },
   // Temporada de Navidad (1 dic – 6 ene)
   { id: "antlers", slot: "head", price: 150, icon: "antlers", season: "navidad", name: { es: "Cuernos de reno", en: "Reindeer antlers" }, blurb: { es: "Para tirar del trineo a toda velocidad.", en: "Built for pulling the sleigh at full speed." } },
   { id: "elfhat", slot: "head", price: 170, icon: "elfhat", season: "navidad", name: { es: "Gorro de duende", en: "Elf hat" }, blurb: { es: "Con cascabeles que suenan a cada palabra.", en: "Bells that jingle with every word." } },
@@ -165,8 +197,10 @@ export const SLOT_NAMES: Record<Slot, Record<Lang, string>> = {
   body: { es: "Cuerpo", en: "Body" },
   skin: { es: "Color", en: "Color" },
   trail: { es: "Estela", en: "Trail" },
+  title: { es: "Título", en: "Title" },
+  aura: { es: "Aura", en: "Aura" },
 };
-export const SLOT_ICONS: Record<Slot, IconName> = { head: "tophat", face: "shades", body: "cape", skin: "paint", trail: "sparks" };
+export const SLOT_ICONS: Record<Slot, IconName> = { head: "tophat", face: "shades", body: "cape", skin: "paint", trail: "sparks", title: "crown", aura: "halo" };
 
 export const RARITY_NAMES: Record<Rarity, Record<Lang, string>> = {
   common: { es: "Común", en: "Common" },

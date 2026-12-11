@@ -3,8 +3,7 @@ import * as account from "./account";
 import { ITEMS } from "./cosmetics";
 import { LEVELS } from "./content";
 import { gl } from "./glyphs";
-import { ic } from "./icons";
-import { openPanelScreen, swatch } from "./hub";
+import { openPanelScreen, art } from "./hub";
 import { sfx } from "./audio";
 import { store } from "./store";
 import { tr, esc, lvlName, toast } from "./ui";
@@ -16,7 +15,7 @@ let tab: Tab = "week";
 /** Los accesorios de un jugador como fichas pequeñas (el «muñequito»): un icono por pieza puesta. */
 const chips = (worn: Record<string, string>) => {
   const items = Object.values(worn).map((id) => ITEMS.find((i) => i.id === id)).filter((i): i is (typeof ITEMS)[number] => !!i && !i.admin);
-  return items.length ? items.map((i) => `<span class="c-chip" title="${esc(i.name[store.lang])}">${i.hue !== undefined ? swatch(i) : ic(i.icon)}</span>`).join("") : `<span class="c-none">${tr("cNothingWorn")}</span>`;
+  return items.length ? items.map((i) => `<span class="c-chip" title="${esc(i.name[store.lang])}">${art(i)}</span>`).join("") : `<span class="c-none">${tr("cNothingWorn")}</span>`;
 };
 const lastLevel = (id: number) => { const l = LEVELS.find((x) => x.id === id); return l ? `${lvlName(l)} · ${tr(l.diff)}` : "—"; };
 const nameError = (e: string): Key => (e === "banned" ? "cNameBanned" : e === "reserved" ? "cNameReserved" : e === "taken" ? "cNameTaken" : e === "full" ? "cNameFull" : e === "offline" ? "cOffline" : "cNameInvalid");

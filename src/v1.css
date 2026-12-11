@@ -146,7 +146,7 @@ svg.gl { stroke: currentColor; stroke-width: 2.1; }
 .h-note { margin: 0; color: var(--text-2); font: 500 .92rem/1.5 var(--sans); } .h-note.warn { color: #ffb27a; } .h-note small { color: var(--text-3); } .h-note b { color: var(--text); font-variant-numeric: tabular-nums; }
 
 /* ----- Tienda */
-.h-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 4px; background: var(--ink-1); border: 1px solid var(--stroke); border-radius: var(--r-lg); flex: none; }
+.h-tabs { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 4px; background: var(--ink-1); border: 1px solid var(--stroke); border-radius: var(--r-lg); flex: none; }
 .h-seg { display: grid; justify-items: center; gap: 3px; padding: 8px 2px; border: 1px solid transparent; border-radius: var(--r-md); background: transparent; color: var(--text-3); font: 600 .7rem var(--sans); cursor: pointer; transition: background-color .18s, color .18s, border-color .18s, transform .12s; } .h-seg .gl { width: 22px; height: 22px; }
 .h-seg:active { transform: scale(.95); } .h-seg[aria-selected="true"] { background: var(--ink-3); color: var(--accent); border-color: var(--stroke-2); }
 .h-items { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); grid-auto-rows: min-content; align-content: start; gap: 10px; overflow-y: auto; padding: 2px 6px 4px 0; scrollbar-width: thin; scrollbar-color: var(--stroke-2) transparent; }
@@ -545,3 +545,18 @@ html[data-px="onelayer"] .h-label { will-change: auto; }
 .socials { position: fixed; z-index: 5; top: max(14px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); margin: 0; gap: 8px; }
 .soc { width: 44px; height: 44px; } .soc svg { width: 20px; height: 20px; }
 @media (max-height: 520px) { .soc { width: 40px; height: 40px; } .soc svg { width: 18px; height: 18px; } }
+
+/* ---- Títulos y auras (v1.0.8) */
+.ttl { font-style: normal; font-weight: 800; letter-spacing: .01em; white-space: nowrap; background: linear-gradient(100deg, var(--t1), var(--t2), var(--t1)); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: ttl-shine 6s linear infinite; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--t2) 35%, transparent)); }
+.ttl.sm { font-size: .72rem; }
+@keyframes ttl-shine { to { background-position: -220% 0; } }
+.h-itemart .ttl { font-size: .95rem; white-space: normal; text-align: center; line-height: 1.1; }
+.h-itemart.big .ttl { font-size: 1.15rem; }
+.orb { display: block; width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #0b0f2e 0 26%, var(--a1) 27% 40%, color-mix(in srgb, var(--a2) 55%, transparent) 62%, transparent 74%); box-shadow: 0 0 14px color-mix(in srgb, var(--a1) 45%, transparent); }
+.orb.rainbow { background: radial-gradient(circle at 50% 50%, #0b0f2e 0 26%, transparent 27%), conic-gradient(#ff7a7a, #ffd27a, #8affb0, #7ad8ff, #b08aff, #ff7a7a); }
+.h-itemart.big .orb { width: 56px; height: 56px; }
+.c-chip:has(.ttl) { width: auto; padding: 0 8px; } .c-chip .orb { width: 22px; height: 22px; box-shadow: none; }
+.h-whotxt { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; line-height: 1.1; }
+.h-title:empty { display: none; } .h-title .ttl { animation-duration: 8s; }
+@media (prefers-reduced-motion: reduce) { .ttl { animation: none; } }
+.h-seg span { font-size: .64rem; }

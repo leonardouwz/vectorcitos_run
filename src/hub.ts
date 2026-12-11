@@ -333,11 +333,24 @@ async function remindRow(box: HTMLElement) {
 }
 
 // ---------- Pestaña: Tienda
-const SLOT_GLYPH: Record<Slot, Glyph> = { head: "head", face: "face", body: "body", skin: "color", trail: "trail" };
+const SLOT_GLYPH: Record<Slot, Glyph> = { head: "head", face: "face", body: "body", skin: "color", trail: "trail", title: "title", aura: "aura" };
 const SWATCH_BASE = 150; // el verde original, en grados de color
 export function swatch(i: (typeof ITEMS)[number]) {
   const f = i.finish;
   return f === "pearl" ? `<i class="swatch pearl"></i>` : f === "metal" ? `<i class="swatch chrome"></i>` : f === "dark" ? `<i class="swatch dark"></i>` : f === "dev" ? `<i class="swatch dev"></i>` : f === "cycle" ? `<i class="swatch cycle"></i>` : `<i class="swatch" style="background:hsl(${(SWATCH_BASE + (i.hue ?? 0) + 360) % 360} ${Math.round(90 * Math.min(1, i.sat ?? 1))}% ${Math.round(Math.min(88, Math.max(12, 55 * (i.bright ?? 1))))}%)"></i>`;
+}
+
+const hex6 = (n: number) => `#${n.toString(16).padStart(6, "0")}`;
+/** La «imagen» de un artículo: icono, muestra de color, texto con degradado (título) u orbe de luz (aura). */
+export function art(i: (typeof ITEMS)[number]) {
+  if (i.slot === "title") return `<i class="ttl" style="--t1:${i.tint![0]};--t2:${i.tint![1]}">${esc(i.name[store.lang])}</i>`;
+  if (i.slot === "aura") return `<i class="orb ${i.aura!.rainbow ? "rainbow" : ""}" style="--a1:${hex6(i.aura!.c1)};--a2:${hex6(i.aura!.c2)}"></i>`;
+  return i.hue !== undefined ? swatch(i) : ic(i.icon);
+}
+/** El título puesto, para el nombre del jugador (vacío si no lleva ninguno). */
+export function titleHtml(worn: Record<string, string | undefined>) {
+  const t = ITEMS.find((i) => i.id === worn.title && i.slot === "title");
+  return t ? `<i class="ttl sm" style="--t1:${t.tint![0]};--t2:${t.tint![1]}">${esc(t.name[store.lang])}</i>` : "";
 }
 
 const fmtS = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
@@ -350,7 +363,7 @@ function shopView(): { html: string; mount: (r: HTMLElement) => void } {
     return ITEMS.filter((i) => i.slot === shopTab && (!i.admin || isAdmin())).sort((a, b) => a.price - b.price).map((i) => {
       const has = store.owns(i.id), on = worn[i.slot] === i.id, off = !has && !forSale(i);
       return `<button class="h-item ${rarityOfItem(i)} ${on ? "wearing" : ""} ${has ? "owned" : ""} ${off ? "off" : ""} ${i.season ? "seasonal" : ""} ${sel?.id === i.id ? "sel" : ""}" data-id="${i.id}" aria-pressed="${sel?.id === i.id}">
-        <span class="h-itemart">${i.hue !== undefined ? swatch(i) : ic(i.icon)}</span><b>${i.name[store.lang]}</b>
+        <span class="h-itemart">${art(i)}</span>${i.slot === "title" ? "" : `<b>${i.name[store.lang]}</b>`}
         <small>${has ? (on ? `${gl("check")} ${tr("wearing")}` : gl("check")) : off ? `${gl("lock")} ${lockText(i)}` : `${gl("coin")} ${i.price}`}</small></button>`;
     }).join("");
   };
@@ -362,7 +375,7 @@ function shopView(): { html: string; mount: (r: HTMLElement) => void } {
       : !forSale(sel) ? `<button class="h-btn ghost" id="h-act" disabled>${gl("lock")} ${lockText(sel)}</button>`
       : miss <= 0 ? `<button class="h-btn primary" id="h-act">${tr("buy")} · ${gl("coin")} ${sel.price}</button>`
       : `<button class="h-btn ghost" id="h-act" disabled>${gl("coin")} ${sel.price} · −${miss}</button>`;
-    return `<div class="h-detail ${rarityOfItem(sel)}"><span class="h-itemart big">${sel.hue !== undefined ? swatch(sel) : ic(sel.icon)}</span>
+    return `<div class="h-detail ${rarityOfItem(sel)}"><span class="h-itemart big">${art(sel)}</span>
       <div class="h-detailtext"><em>${RARITY_NAMES[rarityOfItem(sel)][store.lang]}</em><b>${sel.name[store.lang]}</b><small>${sel.blurb[store.lang]}</small></div>${act}</div>`;
   };
   const season = activeSeason();
@@ -552,6 +565,7 @@ export function updateHud() {
   if (c) { if (Number.isFinite(Number(store.coinsText))) tween(c, store.coinsText); else c.textContent = store.coinsText; }
   if (s) tween(s, String(store.dailyStreak));
   if (n) n.textContent = store.current;
+  const tt = document.getElementById("h-title"); if (tt) tt.innerHTML = titleHtml(store.worn);
   if (a) a.textContent = (store.current[0] ?? "?").toUpperCase();
   const who = document.getElementById("h-who");
   if (who) { who.dataset.acct = account.linked() ? "on" : googleOn ? "off" : ""; who.title = account.linked() ? tr("acctLinkedShort") : googleOn ? tr("acctNotLinked") : ""; }
@@ -597,7 +611,7 @@ function rebuild() { document.querySelector(".shell")?.remove(); openHub(cur, fa
 function shellHtml(nav = true) {
   return `<div class="shell${nav ? "" : " nonav"}" data-tab="${nav ? cur : "screen"}">
     <header class="h-hud">
-      <button class="h-who" id="h-who" aria-label="${tr("settings")}"><span class="h-av" id="h-av"></span><span class="h-name" id="h-name"></span></button>
+      <button class="h-who" id="h-who" aria-label="${tr("settings")}"><span class="h-av" id="h-av"></span><span class="h-whotxt"><span class="h-name" id="h-name"></span><span class="h-title" id="h-title"></span></span></button>
       <div class="h-pills">
         <span class="h-pill flame" title="${tr("streak")}">${gl("flame")}<b id="h-streak">0</b></span>
         <span class="h-pill coin" title="${tr("coins")}">${gl("coin")}<b id="h-coins">0</b></span>

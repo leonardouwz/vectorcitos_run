@@ -35,6 +35,8 @@ const PATHS = {
   face: '<circle cx="12" cy="12" r="8.5"/><path d="M9 10.5h.01M15 10.5h.01M9 15c1.8 1.4 4.2 1.4 6 0"/>',
   body: '<path d="M8 5h8l3 4-2.6 1.4V20H7.6v-9.6L5 9l3-4z"/>',
   color: '<path d="M12 3.5c4 4.6 6 7.4 6 10a6 6 0 0 1-12 0c0-2.6 2-5.4 6-10z"/>',
+  title: '<path d="M4 7h16v10H4z"/><path d="M8 11h8M8 14h5"/>',
+  aura: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.500"/><path d="M12 2v1.500M12 20.500V22M2 12h1.500M20.500 12H22"/>',
   trail: '<path d="M3 17c4-1 5-6 9-6s4 3 9 2M3 12c3-.5 4-3.500 7-3.500"/><circle cx="19" cy="8" r="1.4"/>',
 } as const;
 

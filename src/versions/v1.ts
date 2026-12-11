@@ -68,4 +68,9 @@ export const V1: Entry[] = [
     es: "60 cosméticos nuevos: 12 accesorios de cabeza, 12 de cara, 12 de cuerpo, 12 colores y 12 estelas (cascos, boinas, vikingo, gafas de aviador, armadura, paracaídas, guitarra, estelas de sakura, galaxia, cometa y más). La tienda ahora tiene 124 artículos.",
     en: "60 new cosmetics: 12 head, 12 face, 12 body, 12 colors and 12 trails (hard hat, beret, viking, aviators, armor, parachute, guitar, sakura, galaxy and comet trails and more). The shop now has 124 items.",
   },
+  {
+    version: "1.0.8", date: "2026-12-11",
+    es: "Dos tipos nuevos de cosméticos: 14 títulos (texto con degradado junto a tu nombre y en el ranking) y 12 auras (resplandor suave con anillo, luz y partículas alrededor de Vectorcito, sin destellos fuertes).",
+    en: "Two new cosmetic types: 14 titles (gradient text next to your name and in the ranking) and 12 auras (soft glow with ring, light and particles around Vectorcito, no harsh flashes).",
+  },
 ];
