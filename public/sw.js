@@ -22,7 +22,7 @@ self.addEventListener("fetch", (e) => {
 
   if (req.mode === "navigate") {
     e.respondWith(
-      fetch(req).then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put("/", copy)); return res; }).catch(() => caches.match("/")),
+      fetch(req).then((res) => { if (url.pathname === "/") { const copy = res.clone(); caches.open(CACHE).then((c) => c.put("/", copy)); } return res; }).catch(() => caches.match(url.pathname === "/" ? "/" : req).then((hit) => hit || caches.match("/"))),
     );
     return;
   }
