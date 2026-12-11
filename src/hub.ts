@@ -246,7 +246,7 @@ function mountMap(shell: HTMLElement) {
     raf = requestAnimationFrame(place);
     const t0 = performance.now();
     if (atlas.kind === "cities") cityEls.forEach((el, i) => { // las ciudades lejos del foco se ven más pequeñas y tenues
-      const p = atlas.project(i, 6.4), far = Math.abs(i - atlas.focusValue), vis = p.on && far < 1.7;
+      const p = atlas.project(i, 6.4), far = Math.abs(i - atlas.focusValue), vis = p.on && far < 1.7 && p.y > 118; // por encima de la barra de estado no se muestran (taparían el perfil y las monedas)
       put(el, "opacity", vis ? String(Math.round(Math.max(0.4, 1 - far * 0.4) * 100) / 100) : "0"); put(el, "pointerEvents", vis ? "" : "none");
       put(el, "transform", `translate(${r1(p.x)}px, ${r1(p.y)}px) translate(-50%, -100%) scale(${Math.round(Math.max(0.7, 1 - far * 0.16) * 100) / 100})`);
     });
