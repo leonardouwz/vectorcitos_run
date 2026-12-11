@@ -150,6 +150,7 @@ export function home() {
         <button class="ghost" id="box">${ic("box")} ${tr("box")}</button>
       </div>
       <span class="ver" data-channel="${channel}" title="${tr("version")}">${versionText}</span>
+      <nav class="legal"><a href="/privacidad">${tr("privacy")}</a><a href="/terminos">${tr("terms")}</a></nav>
     </main>`, (r) => {
     wireToolbar(r, home);
     on(r, "#box", () => suggest(home));

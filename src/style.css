@@ -303,6 +303,8 @@ html[data-kind="phone"] .detail .btn { padding: .4rem .6rem; font-size: .85rem; 
 
 /* Versión del juego (solo en el inicio) */
 .ver { position: fixed; left: calc(12px + env(safe-area-inset-left)); bottom: calc(10px + env(safe-area-inset-bottom)); font: 400 .8rem var(--mono); color: var(--suave); opacity: .75; pointer-events: none; text-shadow: 0 1px 4px #000; }
+.legal { position: fixed; right: calc(12px + env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom)); display: flex; gap: .9rem; font: 400 .8rem var(--mono); text-shadow: 0 1px 4px #000; }
+.legal a { color: var(--suave); opacity: .8; text-decoration: none; } .legal a:hover, .legal a:focus-visible { color: var(--neon); opacity: 1; text-decoration: underline; }
 .ver[data-channel="test"], .ver[data-channel="dev"] { color: #ffd54a; } .ver[data-channel="concept"] { color: #ff8ad6; }
 
 /* Interfaz fluida: respuesta inmediata al tocar, transiciones suaves y sin repintar de más */
