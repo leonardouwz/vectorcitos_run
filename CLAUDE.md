@@ -90,6 +90,7 @@ Juego web de mecanografía para estudiantes universitarios: se escriben frases c
   - `scripts/e2e-news.cjs` (ventana de novedades; necesita vite con `VERCEL=1 VERCEL_GIT_COMMIT_REF=claude/v1-diseno` para el canal v1),
   - `scripts/e2e-community.cjs`, `scripts/e2e-record.cjs` (comunidad y marca global, con servidor simulado),
   - `scripts/e2e-trophies.cjs [ancho] [alto]` (trofeos, supervivencia, temporada de Navidad en la tienda; necesita fecha en temporada),
+  - `scripts/ui-audit.cjs` (revisión automática de interfaz en teléfono, tablet y PC: desbordes, objetivos táctiles pequeños, botones tapados; correrlo tras cada cambio de interfaz). Para críticas de diseño y accesibilidad usa las skills del repo `design-critique` y `accessibility-review` (`.claude/skills/`) sobre capturas,
   - `scripts/e2e-shop.cjs` (tienda heredada), `scripts/perf.cjs [calidades] [equipos]` (rendimiento).
   - Las capturas se miran con Read. Borra las capturas (`*.png` sueltas) antes de hacer commit.
 - Trucos: el canvas se oculta con `#scene{opacity:0}` (no `display:none`: se necesita para eventos de puntero); `aria-disabled` cuenta como deshabilitado en Playwright (`force: true`); los servidores en segundo plano mueren si la sesión se reinicia (relanzar vite).
