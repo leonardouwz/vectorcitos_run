@@ -532,3 +532,12 @@ html[data-px="onelayer"] .h-label { will-change: auto; }
 .haveacct { padding: .15rem .3rem .15rem 1.1rem; border-radius: 999px; background: var(--glass-strong); border: 1px solid var(--stroke); text-shadow: none; }
 .savebtn { background: var(--glass-strong); }
 #gsave { background: none; border: 0; padding: 0; }
+
+/* ===== Redes sociales (inicio): botones propios con los colores del juego ===== */
+.socials { display: flex; gap: 12px; justify-content: center; margin-top: .2rem; }
+.soc { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; color: var(--text); background: var(--glass-strong); border: 1px solid var(--stroke-2); box-shadow: var(--shadow); transition: transform .16s var(--ease), border-color .18s, color .18s, box-shadow .18s; -webkit-tap-highlight-color: transparent; }
+.soc svg { width: 22px; height: 22px; }
+.soc:hover, .soc:focus-visible { color: var(--accent); border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 8px 22px rgb(23 255 147 / .22); }
+.soc:active { transform: scale(.94); }
+@media (hover: none) { .soc:hover { transform: none; } }
+@media (max-height: 520px) { .socials { gap: 8px; } .soc { width: 40px; height: 40px; } .soc svg { width: 18px; height: 18px; } }

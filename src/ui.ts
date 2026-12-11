@@ -16,6 +16,7 @@ import { syncPush } from "./push";
 import { fetchBoard, forget, idOf, submit, type Place } from "./online";
 import { t, type Key } from "./i18n";
 import { channel, versionText } from "./version";
+import { socialsHtml } from "./socials";
 import { store } from "./store";
 import { googleId, levelMarks, linked, mountButton, startState } from "./account";
 import { music, setMusicOn, setMuted, sfx, unlockAudio } from "./audio";
@@ -187,6 +188,7 @@ export function home() {
         ${store.current ? `<button class="ghost" id="switch">${tr("switchPlayer")}</button>` : ""}
         <button class="ghost" id="box">${ic("box")} ${tr("box")}</button>
       </div>
+      ${socialsHtml(tr("followUs"), tr("newTab"))}
       <span class="ver" data-channel="${channel}" title="${tr("version")}">${versionText}</span>
       <nav class="legal"><a href="/privacidad">${tr("privacy")}</a><a href="/terminos">${tr("terms")}</a></nav>
     </main>`, (r) => {
