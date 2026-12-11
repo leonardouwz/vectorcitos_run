@@ -69,6 +69,16 @@ export const STYLES: Record<string, Style> = {
     grav: 0.35, spin: 1.5, sway: 0.5,
     color: (k, s, t, o) => hsl(mix(0.52, 0.58, s), mix(0.7, 0.3, s), mix(0.72, 0.9, s), o), alpha: (k, s, t) => bell(k) * (0.75 + 0.25 * Math.sin(t * 14 + s * 30)), scale: (k) => mix(0.6, 1, Math.min(1, k * 4)),
   },
+  // Nevada (premio del trofeo de Navidad): copos redondos y suaves, blancos y muchos, que caen despacio meciéndose alrededor del jugador.
+  // Antes no tenía estilo (no soltaba ninguna partícula). Se distingue de «Cristales de hielo» por la forma (bolitas, no cristales), el color (blanco, no celeste),
+  // la cantidad (más del doble) y el movimiento (caída lenta con vaivén grande, sin giro).
+  "trail-snow": {
+    shape: "dot", rate: 60, life: [1.9, 3.0], size: [14, 40],
+    spawn: (p, v) => { const sd = Math.random() < 0.5 ? -1 : 1; p.set(sd * r(0.5, 2.3), r(1.0, 3.6), r(-0.9, 0.3)); v.set(r(-0.12, 0.12), r(-0.55, -0.1), r(0.04, 0.2)); },
+    grav: 0.1, spin: 0, sway: 1.3,
+    color: (k, s, t, o) => hsl(0.6, mix(0.25, 0.05, s), mix(0.93, 1, s), o),
+    alpha: (k, s) => Math.min(1, k * 7) * Math.min(1, (1 - k) * 3) * mix(0.55, 0.9, s), scale: (k) => mix(0.7, 1.15, Math.min(1, k * 3)),
+  },
   // Burbujas de jabón que suben bamboleándose y se pierden
   "trail-bubbles": {
     shape: "bubble", rate: 30, life: [1.6, 2.4], size: [44, 96],

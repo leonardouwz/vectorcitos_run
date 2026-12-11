@@ -58,4 +58,9 @@ export const V1: Entry[] = [
     es: "Mapa: el mar ya se dibuja hasta el horizonte al avanzar por los niveles y en pantallas muy anchas.",
     en: "Map: the sea now draws all the way to the horizon as you advance through the levels and on very wide screens.",
   },
+  {
+    version: "1.0.6", date: "2026-12-11",
+    es: "La estela Nevada ahora se ve: copos blancos y suaves que caen despacio alrededor del robot (antes no soltaba ninguna partícula), distinta de Cristales de hielo.",
+    en: "The Snowfall trail now shows: soft white flakes drifting slowly around the robot (it used to emit no particles), clearly different from Ice crystals.",
+  },
 ];
