@@ -541,3 +541,7 @@ html[data-px="onelayer"] .h-label { will-change: auto; }
 .soc:active { transform: scale(.94); }
 @media (hover: none) { .soc:hover { transform: none; } }
 @media (max-height: 520px) { .socials { gap: 8px; } .soc { width: 40px; height: 40px; } .soc svg { width: 18px; height: 18px; } }
+/* Redes sociales: arriba a la izquierda (el inicio ya tiene idioma y sonido arriba a la derecha); abajo chocaban con la versión y los enlaces legales en pantallas bajas */
+.socials { position: fixed; z-index: 5; top: max(14px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); margin: 0; gap: 8px; }
+.soc { width: 44px; height: 44px; } .soc svg { width: 20px; height: 20px; }
+@media (max-height: 520px) { .soc { width: 40px; height: 40px; } .soc svg { width: 18px; height: 18px; } }
