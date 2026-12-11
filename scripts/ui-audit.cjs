@@ -41,7 +41,7 @@ function inspect({ SEL, touch, w }) {
     return { left: L, top: T, right: R, bottom: B, width: R - L, height: B - T }; };
   const name = (e) => (e.id ? '#' + e.id : e.className ? '.' + String(e.className).split(' ')[0] : e.tagName) + ' «' + (e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 18) + '»';
   if (document.documentElement.scrollWidth > w + 1) out.push(['desborde', 'la página se desplaza en horizontal']);
-  const rects = [...document.querySelectorAll(SEL)].filter((e) => e.offsetParent !== null || getComputedStyle(e).position === 'fixed')
+  const rects = [...document.querySelectorAll(SEL)].filter((e) => (e.offsetParent !== null || getComputedStyle(e).position === 'fixed') && getComputedStyle(e).pointerEvents !== 'none' && +getComputedStyle(e).opacity > 0)
     .map((e) => [e, e.getBoundingClientRect(), clip(e)]).filter(([, r, c]) => vis(r) && c.width > 0 && c.height > 0)
     .map(([e, r, c]) => (c.height < r.height - 2 || c.width < r.width - 2 ? [e, c, true] : [e, r, false]));
   for (const [e, r, clipped] of rects) {

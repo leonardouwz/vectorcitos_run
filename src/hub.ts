@@ -111,7 +111,7 @@ function mountMap(shell: HTMLElement) {
     crumb.querySelector("#h-leave")?.addEventListener("click", () => { sfx.click(); showCities(); });
   };
 
-  function closeWin() { selLevel = null; win.hidden = true; atlas.select(-1); }
+  function closeWin() { selLevel = null; win.hidden = true; dock.classList.remove("covered"); atlas.select(-1); }
   function showCities(focus?: number) {
     closeWin(); mapWorld = null; levels = [];
     w.theme("menu");
@@ -142,6 +142,7 @@ function mountMap(shell: HTMLElement) {
       <div class="h-winbtns"><button class="h-cta" id="h-wingo" data-autofocus>${gl("play")} ${tr("play")}</button>
       <button class="h-btn h-surv${store.survived(l.id) ? " done" : ""}" id="h-winsurv" ${b ? "" : `aria-disabled="true"`} title="${b ? tr("survivalHint") : tr("survivalLocked")}">${ic(store.survived(l.id) ? "heart" : b ? "heart" : "heartbroken")}<span>${tr("survival")}</span>${store.survived(l.id) ? gl("check") : ""}</button></div>${b ? "" : `<p class="h-hint">${gl("lock")} ${tr("survivalLocked")}</p>`}</div>`;
     void showRecord(l); measure = true;
+    dock.classList.add("covered"); // «Continuar» se oculta mientras la tarjeta está abierta (en pantallas pequeñas chocaban)
     win.hidden = false; win.classList.remove("in"); void win.offsetWidth; win.classList.add("in");
     win.querySelector("#h-winx")!.addEventListener("click", () => { sfx.click(); closeWin(); });
     win.querySelector("#h-wingo")!.addEventListener("click", () => { sfx.click(); ui.play(l); });

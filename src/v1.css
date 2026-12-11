@@ -490,3 +490,13 @@ html[data-px="onelayer"] .h-label { will-change: auto; }
 /* Objetivos táctiles de al menos 36-40 px (los detectó scripts/ui-audit.cjs) */
 .h-collapse { width: 44px; height: 44px; } .h-select { height: 40px; } .h-label { min-height: 40px; }
 @media (max-aspect-ratio: 21/20) { .h-collapse { top: 5px; right: 8px; } .h-label { padding-block: 9px; } }
+#app.map .h-dock.covered, .h-dock.covered { opacity: 0; pointer-events: none; transition: opacity .15s; }
+/* rótulo de rareza «Común»: antes tomaba el color del borde (17 % de blanco, contraste 1,7:1) */
+.h-detail:not(.rare):not(.epic):not(.legendary) .h-detailtext em { color: var(--text-2); }
+@media (max-height: 520px) and (min-aspect-ratio: 21/20) { .h-who { height: 38px; } }
+/* Teléfono en horizontal (≈390 px de alto): la tienda dejaba solo un hilo de objetos; sin banda de temporada ni rótulos de pestañas cabe más del doble */
+@media (max-height: 520px) and (min-aspect-ratio: 21/20) {
+  .h-season { display: none; } .h-seg span { display: none; } .h-seg { padding: 7px 2px; }
+  .h-detail { min-height: 56px; padding: 6px 10px; } .h-detail .h-btn { min-height: 38px; }
+  .h-item { min-height: 76px; padding: 6px 4px; } .h-itemart { height: 32px; } .h-itemart .ic { width: 30px; height: 30px; }
+}
