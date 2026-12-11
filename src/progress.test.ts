@@ -223,3 +223,34 @@ test("si el nombre del jugador en la cuenta es otro, el progreso local se une a 
   expect(eva.store.names).toContain("Eva"); // y el jugador local «Eva» sigue ahí
   expect(eva.store.best(1)?.stars).toBe(2);
 });
+
+// ---------------- Pantalla de inicio: qué se le ofrece a cada persona ----------------
+test("inicio: sin nada en el dispositivo, con progreso sin cuenta, y ya vinculado", async () => {
+  const st = (d: Device) => d.account.startState(d.account.linked(), d.store.names.length > 0);
+  const nuevo = await boot();
+  expect(st(nuevo)).toBe("empty"); // puede ser nuevo o alguien con cuenta: se ofrece crear jugador o iniciar sesión
+  const veterano = await boot(legacy());
+  expect(st(veterano)).toBe("local"); // ya juega aquí sin Google: se le ofrece guardar su progreso, no se le dice «eres nuevo»
+  await veterano.account.login("g1");
+  expect(st(veterano)).toBe("linked"); // ya vinculado: no se le pide nada
+  veterano.account.logout();
+  expect(st(veterano)).toBe("local"); // al cerrar sesión el progreso sigue aquí y se le vuelve a ofrecer guardarlo
+});
+
+test("«¿Ya tienes una cuenta?» en un dispositivo vacío recupera el progreso sin crear un jugador nuevo", async () => {
+  const a = await veteran(); await a.account.login("g1");
+  const c = await boot();
+  expect(c.store.names).toEqual([]);
+  expect(await c.account.login("g1")).toBe(true);
+  expect(c.store.names).toEqual(["Ana"]); // un solo jugador: el de la cuenta
+  expect(c.store.current).toBe("Ana");
+  expect(c.store.guideSeen).toBe(true); // y no se le repite la guía
+  expect(core(c.store.snapshot())).toEqual(core(a.store.snapshot()));
+});
+
+test("cuenta de Google nueva en un dispositivo vacío: el jugador se llama como en Google, no «Jugador»", async () => {
+  const c = await boot();
+  expect(await c.account.login("g-nueva")).toBe(true);
+  expect(c.store.current).toBe("Ana"); // el nombre de Google de la prueba
+  expect(c.store.snapshot().coins).toBe(0);
+});

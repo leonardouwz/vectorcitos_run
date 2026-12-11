@@ -45,7 +45,7 @@ function inspect({ SEL, touch, w }) {
     .map((e) => [e, e.getBoundingClientRect(), clip(e)]).filter(([, r, c]) => vis(r) && c.width > 0 && c.height > 0)
     .map(([e, r, c]) => (c.height < r.height - 2 || c.width < r.width - 2 ? [e, c, true] : [e, r, false]));
   for (const [e, r, clipped] of rects) {
-    if (touch && !clipped && (r.height < 36 || r.width < 36) && !e.closest('.h-seggroup')) out.push(['pequeño', `${Math.round(r.width)}×${Math.round(r.height)} ${name(e)}`]);
+    if (touch && !clipped && (r.height < 36 || r.width < 36) && !e.closest('.h-seggroup, .glegal')) out.push(['pequeño', `${Math.round(r.width)}×${Math.round(r.height)} ${name(e)}`]);
     if (r.right > innerWidth + 1 || r.left < -1) out.push(['fuera', name(e)]);
   }
   for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
@@ -53,16 +53,19 @@ function inspect({ SEL, touch, w }) {
     const ix = Math.min(ra.right, rc.right) - Math.max(ra.left, rc.left), iy = Math.min(ra.bottom, rc.bottom) - Math.max(ra.top, rc.top);
     if (ix > 4 && iy > 4) { const top = document.elementFromPoint(Math.max(ra.left, rc.left) + ix / 2, Math.max(ra.top, rc.top) + iy / 2); if (top && (a.contains(top) || c.contains(top))) out.push(['tapado', `${name(a)} con ${name(c)}`]); }
   }
+  // el botón de Google (dentro de un iframe en la vida real) no puede ser más ancho que su contenedor ni salirse de la pantalla
+  for (const box of document.querySelectorAll('.gbtn')) { const q = box.getBoundingClientRect(); for (const c of box.children) { const r = c.getBoundingClientRect(); if (r.width > 0 && (r.right > q.right + 1 || r.left < q.left - 1 || r.right > innerWidth || r.left < 0)) out.push(['cortado', 'botón de Google más ancho que su contenedor (' + Math.round(r.width) + ' px en ' + Math.round(q.width) + ')']); } }
   // contraste del texto sobre superficies de interfaz (paneles, tarjetas, botones); el texto suelto sobre el 3D no se mide
   const rgba = (s) => { const m = s.match(/[\d.]+/g); return m ? { r: +m[0], g: +m[1], b: +m[2], a: m[3] === undefined ? 1 : +m[3] } : null; };
   const lum = ({ r, g, b }) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
   const mix = (top, bot) => ({ r: top.r * top.a + bot.r * (1 - top.a), g: top.g * top.a + bot.g * (1 - top.a), b: top.b * top.a + bot.b * (1 - top.a), a: 1 });
   const seen = new Set();
-  for (const e of document.querySelectorAll('.h-panel *, .h-wincard *, .h-sheet *')) {
+  for (const e of document.querySelectorAll('.h-panel *, .h-wincard *, .h-sheet *, main.center *, .gcard *')) {
     if (e.children.length || !(e.textContent || '').trim() || e.closest('svg')) continue;
     const r = e.getBoundingClientRect(); if (!vis(r)) continue;
     const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || +cs.opacity === 0) continue;
-    const layers = []; for (let a = e; a; a = a.parentElement) { const bg = rgba(getComputedStyle(a).backgroundColor); if (bg && bg.a > 0) layers.push(bg); }
+    const layers = []; let grad = false; for (let a = e; a; a = a.parentElement) { const st = getComputedStyle(a), bg = rgba(st.backgroundColor); if (st.backgroundImage.includes('gradient')) grad = true; if (bg && bg.a > 0) layers.push(bg); }
+    if (grad) continue; // fondo con degradado: no se puede medir con un solo color
     let bg = { r: 5, g: 6, b: 28, a: 1 }; for (const l of layers.reverse()) bg = mix(l, bg);
     const fg = rgba(cs.color); if (!fg) continue; const c = mix(fg, bg), L1 = lum(c), L2 = lum(bg), ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
     const big = parseFloat(cs.fontSize) >= 24 || (parseFloat(cs.fontSize) >= 18.66 && +cs.fontWeight >= 700), min = big ? 3 : 4.5;
@@ -70,7 +73,7 @@ function inspect({ SEL, touch, w }) {
   }
   return out;
 }
-const PENALTY = { desborde: 25, tapado: 15, fuera: 15, pequeño: 8, contraste: 4 };
+const PENALTY = { desborde: 25, tapado: 15, fuera: 15, cortado: 15, pequeño: 8, contraste: 4 };
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
   const rows = [];
@@ -79,10 +82,10 @@ const PENALTY = { desborde: 25, tapado: 15, fuera: 15, pequeño: 8, contraste: 4
     const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch && Math.min(w, h) < 600, locale: 'es-ES' });
     await ctx.addInitScript((q) => { try { localStorage.setItem('vectorcitos-run:quality', q); } catch {} }, arg('quality', 'low'));
     const p = await ctx.newPage();
-    await p.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
-    await p.goto('http://localhost:5198/'); await p.click('#play'); await p.fill('#name', 'Ana'); await p.press('#name', 'Enter'); await p.click('#ok');
-    await p.waitForTimeout(500); await p.reload(); await p.click('#play'); await p.waitForSelector('.shell');
-    for (const [name, open] of Object.entries(SCREENS)) {
+    // Google simulado: el servidor «tiene» Google configurado y el botón es un bloque de 40 px del ancho que pida la aplicación (el real es un iframe de ese ancho)
+    await p.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: r.request().method() === 'GET' && r.request().url().includes('/api/account') ? '{"google":"audit-client"}' : '{}' }));
+    await p.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: "window.google={accounts:{id:{initialize(){},renderButton(el,o){const d=document.createElement('div');d.style.cssText='width:'+o.width+'px;height:40px;border-radius:20px;background:#fff;color:#222;display:flex;align-items:center;justify-content:center;font:500 14px sans-serif';d.textContent='Continuar con Google';el.appendChild(d);}}}};" }));
+    const check = async (name, open) => {
       let found;
       try {
         await open(p);
@@ -93,7 +96,18 @@ const PENALTY = { desborde: 25, tapado: 15, fuera: 15, pequeño: 8, contraste: 4
       rows.push({ dispositivo: dev, pantalla: name, nota: score, problemas: found.map(([k, t]) => `${k}: ${t}`) });
       console.log(`${score >= MIN ? 'ok  ' : 'FALLO'} ${String(score).padStart(3)}  ${dev} · ${name}`);
       found.forEach(([k, t]) => console.log(`        - ${k}: ${t}`));
-    }
+    };
+    // 1) dispositivo vacío: inicio con «¿Ya tienes una cuenta?» y «Quién juega» con el botón de Google
+    await p.goto('http://localhost:5198/'); await p.waitForSelector('#play'); await p.waitForSelector('#haveacct:not([hidden])', { timeout: 15000 }).catch(() => {});
+    await check('inicio-nuevo', async () => { await p.waitForTimeout(500); });
+    await check('quien-juega', async () => { await p.click('#play'); await p.waitForSelector('#gprofile:not([hidden]) iframe, #gprofile:not([hidden]) .gbtn > div', { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(600); });
+    await p.fill('#name', 'Ana'); await p.press('#name', 'Enter'); await p.click('#ok');
+    // 2) ya juega sin cuenta: inicio con «Guarda tu progreso» y su pantalla
+    await p.waitForTimeout(500); await p.reload(); await p.waitForSelector('#play'); await p.waitForSelector('#savegoogle:not([hidden])', { timeout: 15000 }).catch(() => {});
+    await check('inicio-con-progreso', async () => { await p.waitForTimeout(500); });
+    await check('guarda-progreso', async () => { await p.click('#savegoogle'); await p.waitForSelector('#gsave:not([hidden]) .gbtn > div', { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(600); });
+    await p.click('#back'); await p.waitForSelector('#play'); await p.click('#play'); await p.waitForSelector('.shell');
+    for (const [name, open] of Object.entries(SCREENS)) await check(name, open);
     await ctx.close();
   }
   await b.close();

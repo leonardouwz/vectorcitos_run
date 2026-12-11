@@ -17,7 +17,7 @@ import { fetchBoard, forget, idOf, submit, type Place } from "./online";
 import { t, type Key } from "./i18n";
 import { channel, versionText } from "./version";
 import { store } from "./store";
-import { levelMarks } from "./account";
+import { googleId, levelMarks, linked, mountButton, startState } from "./account";
 import { music, setMusicOn, setMuted, sfx, unlockAudio } from "./audio";
 import type { createScene } from "./scene";
 
@@ -144,7 +144,31 @@ function renderInstall() {
   });
 }
 
+/** Tarjeta con el botón de Google (inicio, «Quién juega», «Guarda tu progreso» y Ajustes). Empieza oculta: solo se muestra si el servidor tiene Google configurado. */
+export function googleCard(o: { id: string; title?: string; text?: string }) {
+  return `<section class="gcard" id="${o.id}" hidden>
+    ${o.title ? `<h3>${o.title}</h3>` : ""}${o.text ? `<p>${o.text}</p>` : ""}
+    <div class="gbtn" aria-live="polite"><span class="gload">${tr("googleLoading")}</span></div>
+    <button class="ghost gretry" type="button" hidden>${tr("googleRetry")}</button>
+    <p class="glegal">${tr("googleLegal")} <a href="/terminos" target="_blank" rel="noopener">${tr("terms")}</a> ${tr("googleAnd")} <a href="/privacidad" target="_blank" rel="noopener">${tr("privacy")}</a>.</p>
+  </section>`;
+}
+/** Activa la tarjeta: la muestra si hay Google, dibuja el botón y, si no carga, explica por qué y deja «Reintentar». `done(ok)` al terminar de entrar. */
+export function wireGoogle(root: HTMLElement, id: string, done: (ok: boolean) => void) {
+  const card = root.querySelector<HTMLElement>("#" + id);
+  if (!card) return;
+  const box = card.querySelector<HTMLElement>(".gbtn")!, retry = card.querySelector<HTMLButtonElement>(".gretry")!;
+  const start = async () => {
+    retry.hidden = true; box.innerHTML = `<span class="gload">${tr("googleLoading")}</span>`;
+    const ok = await mountButton(box, (good) => { if (!good) toast(tr("accountFail")); done(good); });
+    if (!ok) { box.innerHTML = `<span class="gfail">${tr("googleFailed")}</span>`; retry.hidden = false; }
+  };
+  retry.addEventListener("click", () => { sfx.click(); void start(); });
+  void googleId().then((g) => { if (!g) return; card.hidden = false; void start(); });
+}
+
 export function home() {
+  const state = startState(linked(), store.names.length > 0);
   music.mood("menu");
   world.theme("menu");
   world.mode("menu");
@@ -156,15 +180,22 @@ export function home() {
       ${pending ? `<div class="banner">${ic("challenge")} <b>${esc(pending.nick)}</b> ${tr("challengeBy")} ${esc(pending.kind === "time" ? tr("timeAttack") : lvlName(LEVELS.find((l) => l.id === pending!.id)!))}: ${pending.wpm} ${tr("wpmShort")} · ${pending.acc}%</div>` : ""}
       <button class="btn big" id="play" data-focus>${pending ? tr("acceptChallenge") : tr("play")}</button>
       <div id="installslot" class="installslot"></div>
+      ${state === "linked" ? `<div class="acctchip ok">${gl("check")} ${tr("linkedChip")}</div>` : ""}
+      ${state === "local" ? `<button class="ghost savebtn" id="savegoogle" hidden>${gl("user")} ${tr("googleSave")}</button>` : ""}
+      ${state === "empty" ? `<p class="haveacct" id="haveacct" hidden>${tr("haveAccount")} <button class="linkbtn" id="signin" type="button">${tr("haveAccountBtn")}</button></p>` : ""}
       <div class="row">
         ${store.current ? `<button class="ghost" id="switch">${tr("switchPlayer")}</button>` : ""}
         <button class="ghost" id="box">${ic("box")} ${tr("box")}</button>
       </div>
       <span class="ver" data-channel="${channel}" title="${tr("version")}">${versionText}</span>
+      <nav class="legal"><a href="/privacidad">${tr("privacy")}</a><a href="/terminos">${tr("terms")}</a></nav>
     </main>`, (r) => {
     wireToolbar(r, home);
     on(r, "#box", () => suggest(home));
     on(r, "#switch", () => profile());
+    on(r, "#savegoogle", () => saveProgress());
+    on(r, "#signin", () => profile());
+    void googleId().then((g) => { if (g) r.querySelectorAll<HTMLElement>("#savegoogle, #haveacct").forEach((e) => (e.hidden = false)); }); // solo se ofrece si el servidor tiene Google
     renderInstall();
     on(r, "#play", () => {
       unlockAudio(); music.start();
@@ -189,18 +220,37 @@ export function profile(back: () => void = home) {
         <p class="hint">${tr("nameHint")}</p>
       </form>
       ${names.length ? `<div class="chips">${names.map((n) => `<button class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join("")}</div>` : ""}
+      ${linked() ? "" : googleCard({ id: "gprofile", title: tr("haveAccount"), text: tr("haveAccountText") })}
       <button class="ghost" id="back">${tr("back")}</button>
     </main>`, (r) => {
     wireToolbar(r, () => profile(back));
     const go = (n: string) => { store.login(n); const after = pending ? startChallenge : levelMap; if (store.guideSeen) after(); else guide(after); };
     on(r, "#resume", () => go(store.current));
     on(r, "#back", back);
+    // «¿Ya tienes una cuenta?»: al entrar con Google el progreso de la cuenta pasa a este dispositivo y se sigue jugando sin crear un jugador nuevo
+    wireGoogle(r, "gprofile", (ok) => { if (ok) { toast(tr("accountDone")); go(store.current); } });
     r.querySelectorAll<HTMLElement>(".chip").forEach((c) => c.addEventListener("click", () => { sfx.click(); go(c.dataset.n!); }));
     r.querySelector("#f")!.addEventListener("submit", (e) => {
       e.preventDefault();
       const n = (r.querySelector("#name") as HTMLInputElement).value.trim().slice(0, 16);
       if (n) { sfx.click(); go(n); }
     });
+  });
+}
+
+/** Para quien ya juega en este dispositivo sin cuenta: vincular Google guarda el progreso en la nube sin cambiar nada de lo que tiene. */
+export function saveProgress(back: () => void = home) {
+  world.theme("menu"); world.mode("menu");
+  show(`${toolbar()}
+    <main class="center">
+      <h2>${tr("googleSave")}</h2>
+      <p class="tag">${tr("googleSaveText")}</p>
+      ${googleCard({ id: "gsave" })}
+      <button class="ghost" id="back">${tr("back")}</button>
+    </main>`, (r) => {
+    wireToolbar(r, () => saveProgress(back));
+    on(r, "#back", back);
+    wireGoogle(r, "gsave", (ok) => { if (ok) { toast(tr("accountDone")); home(); } });
   });
 }
 

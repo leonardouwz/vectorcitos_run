@@ -450,24 +450,28 @@ function progressView(): { html: string; mount: (r: HTMLElement) => void } {
 }
 
 // ---------- Cuenta con Google (se muestra solo si el servidor ya tiene el id de Google configurado)
+/** Tarjeta de cuenta: arriba de Ajustes, con el estado a simple vista («Vinculado con Google» / «No vinculado»). */
 async function mountAccount(box: HTMLElement) {
+  if (!account.linked() && !(await account.googleId())) return; // sin Google configurado: no se ofrece
+  box.hidden = false;
   const draw = () => {
     const i = account.info();
     if (i) {
-      box.innerHTML = `<div class="h-row static"><span class="h-rowart">${gl("user")}</span><span class="h-rowtext"><b>${esc(i.name || tr("account"))}</b><small>${tr("accountLinked")}</small></span></div>
+      box.innerHTML = `<div class="h-acct ok"><span class="h-acctav" aria-hidden="true">${esc((i.name || store.current || "?")[0].toUpperCase())}</span>
+          <div class="h-accttext"><span class="h-badge ok">${gl("check")} ${tr("acctLinkedShort")}</span><b>${esc(i.name || tr("account"))}</b><small>${tr("acctLinkedText")}</small></div></div>
         <button class="h-row" id="h-sync"><span class="h-rowart">${gl("swap")}</span><span class="h-rowtext"><b>${tr("accountSync")}</b></span><span class="h-rowgo">${gl("chevron")}</span></button>
         <button class="h-row" id="h-out"><span class="h-rowart">${gl("back")}</span><span class="h-rowtext"><b>${tr("accountOut")}</b></span><span class="h-rowgo">${gl("chevron")}</span></button>
         <button class="h-row danger" id="h-del"><span class="h-rowart">${gl("close")}</span><span class="h-rowtext"><b>${tr("accountDelete")}</b></span></button>`;
-      box.querySelector("#h-sync")!.addEventListener("click", async () => { sfx.click(); ui.toast((await account.sync()) ? tr("accountSynced") : tr("accountBack")); draw(); });
-      box.querySelector("#h-out")!.addEventListener("click", () => { sfx.click(); account.logout(); draw(); });
-      box.querySelector("#h-del")!.addEventListener("click", async () => { if (!confirm(tr("accountDeleteAsk"))) return; sfx.click(); await account.deleteAccount(); draw(); });
+      box.querySelector("#h-sync")!.addEventListener("click", async () => { sfx.click(); ui.toast((await account.sync()) ? tr("accountSynced") : tr("accountBack")); draw(); updateHud(); });
+      box.querySelector("#h-out")!.addEventListener("click", () => { sfx.click(); account.logout(); draw(); updateHud(); });
+      box.querySelector("#h-del")!.addEventListener("click", async () => { if (!confirm(tr("accountDeleteAsk"))) return; sfx.click(); await account.deleteAccount(); draw(); updateHud(); });
       return;
     }
-    box.innerHTML = `<div class="h-row static"><span class="h-rowart">${gl("user")}</span><span class="h-rowtext"><b>${tr("account")}</b><small>${tr("accountHint")}</small></span></div><div class="h-gbtn" id="h-gbtn"></div>`;
-    void account.mountButton(box.querySelector<HTMLElement>("#h-gbtn")!, (ok) => { if (ok) { ui.toast(tr("accountDone")); rebuild(); } else ui.toast(tr("accountFail")); });
+    box.innerHTML = `<div class="h-acct warn"><div class="h-accttext"><span class="h-badge warn">${gl("lock")} ${tr("acctNotLinked")}</span><b>${tr("googleSave")}</b><small>${tr("acctNotLinkedText")} ${tr("googleSaveText")}</small></div>
+      ${ui.googleCard({ id: "gset" })}</div>`;
+    ui.wireGoogle(box, "gset", (ok) => { if (ok) { ui.toast(tr("accountDone")); rebuild(); } });
   };
-  if (!account.linked() && !(await account.googleId())) return; // sin Google configurado: no se ofrece
-  box.hidden = false; draw();
+  draw();
 }
 
 // ---------- Pestaña: Ajustes
@@ -475,6 +479,7 @@ function moreView(): { html: string; mount: (r: HTMLElement) => void } {
   const sw = (id: string, glyph: Glyph, title: string, on: boolean, sub = "") => `<button class="h-row" id="${id}" role="switch" aria-checked="${on}"><span class="h-rowart">${gl(glyph)}</span><span class="h-rowtext"><b>${title}</b>${sub ? `<small>${sub}</small>` : ""}</span><span class="h-switch" aria-hidden="true"></span></button>`;
   const link = (id: string, glyph: Glyph, title: string, sub = "") => `<button class="h-row" id="${id}"><span class="h-rowart">${gl(glyph)}</span><span class="h-rowtext"><b>${title}</b>${sub ? `<small>${sub}</small>` : ""}</span><span class="h-rowgo">${gl("chevron")}</span></button>`;
   const html = `
+    <section class="h-group" id="h-acct" hidden></section>
     <section class="h-group">
       <div class="h-row static"><span class="h-rowart">${gl("globe")}</span><span class="h-rowtext"><b>${tr("otherLang")}</b></span>
         <span class="h-seggroup" role="radiogroup"><button role="radio" aria-checked="${store.lang === "es"}" data-l="es">ES</button><button role="radio" aria-checked="${store.lang === "en"}" data-l="en">EN</button></span></div>
@@ -484,7 +489,6 @@ function moreView(): { html: string; mount: (r: HTMLElement) => void } {
       ${sw("h-sound", "volume", tr("sound"), !store.muted)}
       ${sw("h-help", "keyboard", tr("kbdHelp"), store.help)}
     </section>
-    <section class="h-group" id="h-acct" hidden></section>
     <section class="h-group">
       ${link("h-who2", "user", tr("player"), esc(store.current))}
       ${link("h-guide", "hands", tr("guide"))}
@@ -549,7 +553,11 @@ export function updateHud() {
   if (s) tween(s, String(store.dailyStreak));
   if (n) n.textContent = store.current;
   if (a) a.textContent = (store.current[0] ?? "?").toUpperCase();
+  const who = document.getElementById("h-who");
+  if (who) { who.dataset.acct = account.linked() ? "on" : googleOn ? "off" : ""; who.title = account.linked() ? tr("acctLinkedShort") : googleOn ? tr("acctNotLinked") : ""; }
+  if (!googleChecked) { googleChecked = true; void account.googleId().then((g) => { googleOn = !!g; if (g) updateHud(); }); }
 }
+let googleOn = false, googleChecked = false;
 
 /** Dónde queda el escenario libre: la cámara deja a Vectorcito en su centro, sin que el panel lo tape. */
 function frame() {

@@ -10,6 +10,10 @@ let saved = read();
 const keep = (s: Saved | null) => { saved = s; try { s ? localStorage.setItem(KEY, JSON.stringify(s)) : localStorage.removeItem(KEY); } catch { /* sin almacenamiento */ } };
 
 export const linked = () => !!saved;
+
+/** Qué ofrecer en el inicio: «linked» = ya vinculado (no se pide nada); «local» = hay progreso en el dispositivo sin cuenta (ofrecer guardarlo);
+ *  «empty» = no hay nada (puede ser nuevo o alguien que ya tiene cuenta: ofrecer crear jugador o iniciar sesión). */
+export const startState = (isLinked: boolean, hasLocal: boolean): "linked" | "local" | "empty" => (isLinked ? "linked" : hasLocal ? "local" : "empty");
 export const info = () => saved?.info ?? null;
 
 const post = async (body: object): Promise<Response | null> => {
@@ -35,16 +39,26 @@ const loadGoogle = () => (gis ??= new Promise<GIS>((ok, fail) => {
   document.head.appendChild(s);
 }));
 
-/** Dibuja el botón oficial de Google; `done(ok)` avisa cuando termina de entrar (true) o falla (false). */
+/** Dibuja el botón oficial de Google dentro de `el` y devuelve true si pudo (false: sin configurar, bloqueado o sin conexión).
+ *  El botón de Google tiene un ancho fijo en píxeles: se mide el espacio real DESPUÉS de pintar el contenedor y se redibuja si cambia
+ *  (girar el teléfono, redimensionar la ventana); antes se fijaba a 320 px y en pantallas estrechas se cortaba.
+ *  `done(ok)` avisa cuando termina de entrar (true) o falla (false). */
 export async function mountButton(el: HTMLElement, done: (ok: boolean) => void) {
   const id = await googleId();
   if (!id) return false;
-  try {
-    const g = await loadGoogle();
-    g.accounts.id.initialize({ client_id: id, callback: async (res: { credential?: string }) => done(await login(res.credential ?? "")) });
-    g.accounts.id.renderButton(el, { theme: "filled_black", size: "large", shape: "pill", text: "continue_with", width: Math.min(320, el.clientWidth || 320) });
-    return true;
-  } catch { return false; }
+  let g: GIS;
+  try { g = await loadGoogle(); } catch { return false; }
+  try { g.accounts.id.initialize({ client_id: id, callback: async (res: { credential?: string }) => done(await login(res.credential ?? "")) }); } catch { return false; }
+  let drawn = 0;
+  const draw = () => {
+    const w = Math.round(Math.min(380, el.clientWidth));
+    if (w < 180 || Math.abs(w - drawn) < 6) return; // oculto o sin cambios reales
+    drawn = w; el.replaceChildren();
+    g.accounts.id.renderButton(el, { type: "standard", theme: "outline", size: "large", shape: "pill", text: "continue_with", logo_alignment: "left", locale: store.lang, width: w });
+  };
+  requestAnimationFrame(draw);
+  if (typeof ResizeObserver !== "undefined") { let t = 0; new ResizeObserver(() => { clearTimeout(t); t = window.setTimeout(draw, 120); }).observe(el); }
+  return true;
 }
 
 /** Entra con el token de Google: el servidor une el progreso de este dispositivo con el de la cuenta. */
@@ -54,6 +68,8 @@ export async function login(idToken: string) {
   if (!r?.ok) return false;
   const j = await r.json();
   keep({ session: j.session, info: j.account });
+  // cuenta nueva en un dispositivo sin jugador: se usa el nombre de pila de Google en vez de «Jugador»
+  if (!j.snapshot.name && !store.current) j.snapshot.name = String(j.account?.name ?? "").trim().split(/\s+/)[0].slice(0, 16);
   store.applySnapshot(j.snapshot);
   return true;
 }

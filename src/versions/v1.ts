@@ -43,4 +43,9 @@ export const V1: Entry[] = [
     es: "Cuenta: gastar monedas ya no se deshace al sincronizar; el progreso (monedas, trofeos, cosméticos, récords) se une entre dispositivos sin perder ni duplicar nada.",
     en: "Account: spending coins is no longer undone when syncing; progress (coins, trophies, cosmetics, records) merges across devices without losing or duplicating anything.",
   },
+  {
+    version: "1.0.3", date: "2026-12-11",
+    es: "Cuenta de Google: el inicio ofrece guardar el progreso (si ya juegas) o iniciar sesión (si ya tienes cuenta), Ajustes muestra «Vinculado con Google» / «No vinculado» arriba y el botón de Google ya no se corta. Enlaces de privacidad y condiciones en el inicio.",
+    en: "Google account: the home screen offers to save your progress (if you already play) or sign in (if you have an account), Settings shows Linked with Google / Not linked at the top and the Google button is no longer cut off. Privacy and terms links on the home screen.",
+  },
 ];
