@@ -1,23 +1,35 @@
-import type { Lang } from "./content";
+import type { SeasonId } from "./seasons";
+import type { Diff, Lang } from "./content";
 import type { IconName } from "./icons";
+import type { AuraStyle } from "./aura";
 
-export type Slot = "head" | "face" | "body" | "skin" | "trail";
+export type Slot = "head" | "face" | "body" | "skin" | "trail" | "title" | "aura";
 export type Rarity = "common" | "rare" | "epic" | "legendary";
 export interface Item {
   id: string; slot: Slot; price: number; icon: IconName; name: Record<Lang, string>; blurb: Record<Lang, string>;
   /** Solo "skin": cuántos grados se gira el color verde original. */
   hue?: number;
+  /** Solo "skin": saturación (1 = normal, <1 pastel/apagado) y brillo (1 = normal, <1 oscuro, >1 claro) del color. */
+  sat?: number; bright?: number;
   /** Solo "skin": acabado especial. "metal" = cromado; "cycle" = el color cambia sin parar. */
   finish?: "metal" | "cycle" | "dark" | "dev" | "pearl";
   /** Solo "trail": color de las chispas y de las líneas de velocidad ("rainbow" = cambia). */
   trail?: number | "rainbow";
   /** Solo "trail": forma de cada partícula. */
-  shape?: "dot" | "heart" | "star" | "flame" | "flake" | "note" | "bolt" | "bubble";
+  shape?: "dot" | "heart" | "star" | "flame" | "flake" | "note" | "bolt" | "bubble" | "petal" | "leaf" | "gem" | "pixel" | "candy" | "coin" | "paper" | "sparkle";
+  /** Solo "aura": colores, partículas y movimiento del resplandor (src/aura.ts). */
+  aura?: AuraStyle;
+  /** Solo "title": dos colores del degradado del texto. */
+  tint?: [string, string];
   /** Solo para la cuenta de desarrollador: no se vende, se ve y se pone gratis desde el modo admin. */
   admin?: true;
+  /** De temporada: solo se compra mientras dura (src/seasons.ts); quien ya lo tiene se lo queda. */
+  season?: SeasonId;
+  /** Premio de un trofeo: no se vende. */
+  reward?: true;
 }
 
-export const SLOTS: Slot[] = ["head", "face", "body", "skin", "trail"];
+export const SLOTS: Slot[] = ["head", "face", "body", "skin", "trail", "title", "aura"];
 
 /** Accesorios, colores y estelas. Para añadir uno: una entrada aquí, su icono (scripts/slice-icons.py) y, si es un accesorio, su modelo en src/hero.ts. */
 export const ITEMS: Item[] = [
@@ -82,6 +94,101 @@ export const ITEMS: Item[] = [
   { id: "trail-bubbles", slot: "trail", price: 160, icon: "bubbles", trail: 0x9fe8ff, shape: "bubble", name: { es: "Burbujas", en: "Bubbles" }, blurb: { es: "Burbujas que suben y se pierden.", en: "Bubbles that rise and drift away." } },
   { id: "trail-notes", slot: "trail", price: 230, icon: "notes", trail: "rainbow", shape: "note", name: { es: "Notas musicales", en: "Music notes" }, blurb: { es: "Cada paso suena a canción.", en: "Every step sounds like a song." } },
   { id: "trail-bolts", slot: "trail", price: 380, icon: "bolts", trail: 0xffe14d, shape: "bolt", name: { es: "Rayos", en: "Lightning" }, blurb: { es: "Corres tan rápido que saltan chispas.", en: "You run so fast sparks fly." } },
+  // ---- v1.0.7: 60 cosméticos nuevos (12 por tipo). Iconos de accesorios y estelas: scripts/render-icons.cjs y render-trail-icons.cjs
+  { id: "hardhat", slot: "head", price: 130, icon: "hardhat", name: { es: "Casco de obra", en: "Hard hat" }, blurb: { es: "Seguridad primero, velocidad después.", en: "Safety first, speed second." } },
+  { id: "basecap", slot: "head", price: 90, icon: "basecap", name: { es: "Gorra de béisbol", en: "Baseball cap" }, blurb: { es: "Para batear cada palabra.", en: "Hit every word out of the park." } },
+  { id: "beret", slot: "head", price: 110, icon: "beret", name: { es: "Boina", en: "Beret" }, blurb: { es: "Con aire de artista.", en: "With an artist's air." } },
+  { id: "strawhat", slot: "head", price: 120, icon: "strawhat", name: { es: "Sombrero de paja", en: "Straw hat" }, blurb: { es: "Verano en cada partida.", en: "Summer in every run." } },
+  { id: "viking", slot: "head", price: 240, icon: "viking", name: { es: "Casco vikingo", en: "Viking helmet" }, blurb: { es: "Con cuernos y a toda velocidad.", en: "Horns and full speed." } },
+  { id: "laurel", slot: "head", price: 260, icon: "laurel", name: { es: "Corona de laurel", en: "Laurel wreath" }, blurb: { es: "Para los campeones.", en: "For champions." } },
+  { id: "bearears", slot: "head", price: 150, icon: "bearears", name: { es: "Orejas de oso", en: "Bear ears" }, blurb: { es: "Suaves y con mucha personalidad.", en: "Soft and full of character." } },
+  { id: "devilhorns", slot: "head", price: 170, icon: "devilhorns", name: { es: "Cuernos de diablillo", en: "Little devil horns" }, blurb: { es: "Travieso en cada tecla.", en: "Mischievous on every key." } },
+  { id: "tiara", slot: "head", price: 360, icon: "tiara", name: { es: "Tiara de princesa", en: "Princess tiara" }, blurb: { es: "Con gemas y perlas.", en: "With gems and pearls." } },
+  { id: "alienantenna", slot: "head", price: 140, icon: "alienantenna", name: { es: "Antenas alienígenas", en: "Alien antennae" }, blurb: { es: "Se mueven con tu ritmo.", en: "They sway with your rhythm." } },
+  { id: "gradcap", slot: "head", price: 200, icon: "gradcap", name: { es: "Gorro de graduación", en: "Graduation cap" }, blurb: { es: "Con borla que se balancea.", en: "With a swinging tassel." } },
+  { id: "pilotcap", slot: "head", price: 280, icon: "pilotcap", name: { es: "Gorro de piloto", en: "Pilot cap" }, blurb: { es: "Gafas incluidas, vuelo directo.", en: "Goggles included, direct flight." } },
+  { id: "aviators", slot: "face", price: 140, icon: "aviators", name: { es: "Gafas de aviador", en: "Aviators" }, blurb: { es: "Doradas y con reflejos.", en: "Golden, with glints." } },
+  { id: "goggles", slot: "face", price: 170, icon: "goggles", name: { es: "Gafas de buceo", en: "Diving goggles" }, blurb: { es: "Para bucear entre letras.", en: "Dive among the letters." } },
+  { id: "beard", slot: "face", price: 90, icon: "beard", name: { es: "Barba", en: "Beard" }, blurb: { es: "Espesa y bien cuidada.", en: "Thick and well kept." } },
+  { id: "eyebrows", slot: "face", price: 60, icon: "eyebrows", name: { es: "Cejas expresivas", en: "Expressive eyebrows" }, blurb: { es: "Se levantan de vez en cuando.", en: "They rise from time to time." } },
+  { id: "eyepatch", slot: "face", price: 80, icon: "eyepatch", name: { es: "Parche de pirata", en: "Pirate eyepatch" }, blurb: { es: "Un solo ojo en la meta.", en: "One eye on the prize." } },
+  { id: "ninjamask", slot: "face", price: 120, icon: "ninjamask", name: { es: "Máscara ninja", en: "Ninja mask" }, blurb: { es: "Sigilo total.", en: "Total stealth." } },
+  { id: "halfmoon", slot: "face", price: 90, icon: "halfmoon", name: { es: "Lentes de media luna", en: "Half-moon glasses" }, blurb: { es: "Para leer entre líneas.", en: "For reading between the lines." } },
+  { id: "blush", slot: "face", price: 50, icon: "blush", name: { es: "Mejillas rosadas", en: "Rosy cheeks" }, blurb: { es: "Un toque de ternura.", en: "A touch of cuteness." } },
+  { id: "bandage", slot: "face", price: 40, icon: "bandage", name: { es: "Curita", en: "Bandage" }, blurb: { es: "Por los errores de tipeo.", en: "For the typos." } },
+  { id: "clownnose", slot: "face", price: 70, icon: "clownnose", name: { es: "Nariz de payaso", en: "Clown nose" }, blurb: { es: "Para sonreír mientras corres.", en: "Smile while you run." } },
+  { id: "freckles", slot: "face", price: 50, icon: "freckles", name: { es: "Pecas", en: "Freckles" }, blurb: { es: "Un toque de sol.", en: "A touch of sun." } },
+  { id: "vrheadset", slot: "face", price: 380, icon: "vrheadset", name: { es: "Visor de realidad virtual", en: "VR headset" }, blurb: { es: "El futuro del teclado.", en: "The future of the keyboard." } },
+  { id: "labcoat", slot: "body", price: 180, icon: "labcoat", name: { es: "Bata de laboratorio", en: "Lab coat" }, blurb: { es: "Experimentos con las palabras.", en: "Experiments with words." } },
+  { id: "vest", slot: "body", price: 140, icon: "vest", name: { es: "Chaleco", en: "Vest" }, blurb: { es: "Elegante y práctico.", en: "Smart and practical." } },
+  { id: "lei", slot: "body", price: 120, icon: "lei", name: { es: "Collar de flores", en: "Flower lei" }, blurb: { es: "Aloha en cada palabra.", en: "Aloha in every word." } },
+  { id: "champbelt", slot: "body", price: 300, icon: "champbelt", name: { es: "Cinturón de campeón", en: "Champion belt" }, blurb: { es: "Para el rey del teclado.", en: "For the keyboard king." } },
+  { id: "armor", slot: "body", price: 450, icon: "armor", name: { es: "Armadura", en: "Armor" }, blurb: { es: "Resiste cualquier error.", en: "Withstands any mistake." } },
+  { id: "balloons", slot: "body", price: 240, icon: "balloons", name: { es: "Globos", en: "Balloons" }, blurb: { es: "Flotan detrás de ti.", en: "They float behind you." } },
+  { id: "parachute", slot: "body", price: 380, icon: "parachute", name: { es: "Mochila paracaídas", en: "Parachute pack" }, blurb: { es: "Por si la velocidad es mucha.", en: "In case you go too fast." } },
+  { id: "guitar", slot: "body", price: 260, icon: "guitar", name: { es: "Guitarra", en: "Guitar" }, blurb: { es: "Rock a 100 palabras por minuto.", en: "Rock at 100 words per minute." } },
+  { id: "poncho", slot: "body", price: 200, icon: "poncho", name: { es: "Poncho", en: "Poncho" }, blurb: { es: "Colorido y abrigador.", en: "Colorful and cozy." } },
+  { id: "tuxedo", slot: "body", price: 320, icon: "tuxedo", name: { es: "Esmoquin", en: "Tuxedo" }, blurb: { es: "Para las grandes ocasiones.", en: "For the big occasions." } },
+  { id: "foxtail", slot: "body", price: 220, icon: "foxtail", name: { es: "Cola de zorro", en: "Fox tail" }, blurb: { es: "Se mueve al ritmo de tu carrera.", en: "It wags as you run." } },
+  { id: "neckphones", slot: "body", price: 130, icon: "neckphones", name: { es: "Audífonos al cuello", en: "Neck headphones" }, blurb: { es: "Siempre listos para la música.", en: "Always ready for music." } },
+  { id: "skin-coral", slot: "skin", price: 120, icon: "paint", hue: -142, sat: 0.8, bright: 1.2, name: { es: "Coral", en: "Coral" }, blurb: { es: "Cálido y vivo.", en: "Warm and lively." } },
+  { id: "skin-peach", slot: "skin", price: 100, icon: "paint", hue: -125, sat: 0.55, bright: 1.35, name: { es: "Durazno", en: "Peach" }, blurb: { es: "Suave y dulce.", en: "Soft and sweet." } },
+  { id: "skin-lavender", slot: "skin", price: 100, icon: "paint", hue: 115, sat: 0.45, bright: 1.35, name: { es: "Lavanda", en: "Lavender" }, blurb: { es: "Calma y brillo.", en: "Calm and bright." } },
+  { id: "skin-caramel", slot: "skin", price: 120, icon: "paint", hue: -120, sat: 0.85, bright: 0.6, name: { es: "Caramelo", en: "Caramel" }, blurb: { es: "Tostado y rico.", en: "Toasty and rich." } },
+  { id: "skin-forest", slot: "skin", price: 100, icon: "paint", hue: 0, sat: 0.85, bright: 0.55, name: { es: "Verde bosque", en: "Forest green" }, blurb: { es: "Oscuro y profundo.", en: "Dark and deep." } },
+  { id: "skin-midnight", slot: "skin", price: 140, icon: "paint", hue: 85, sat: 0.85, bright: 0.5, name: { es: "Azul medianoche", en: "Midnight blue" }, blurb: { es: "Como el cielo de noche.", en: "Like the night sky." } },
+  { id: "skin-sky", slot: "skin", price: 100, icon: "paint", hue: 50, sat: 0.5, bright: 1.4, name: { es: "Cielo", en: "Sky" }, blurb: { es: "Claro y despejado.", en: "Clear and open." } },
+  { id: "skin-wine", slot: "skin", price: 160, icon: "paint", hue: 185, sat: 0.85, bright: 0.55, name: { es: "Vino", en: "Wine" }, blurb: { es: "Elegante y oscuro.", en: "Elegant and dark." } },
+  { id: "skin-lemon", slot: "skin", price: 120, icon: "paint", hue: -80, sat: 0.9, bright: 1.35, name: { es: "Limón", en: "Lemon" }, blurb: { es: "Fresco y chispeante.", en: "Fresh and zesty." } },
+  { id: "skin-graphite", slot: "skin", price: 140, icon: "paint", hue: 0, sat: 0.08, bright: 0.55, name: { es: "Grafito", en: "Graphite" }, blurb: { es: "Sobrio y moderno.", en: "Sleek and modern." } },
+  { id: "skin-snow", slot: "skin", price: 140, icon: "paint", hue: 0, sat: 0.05, bright: 1.7, name: { es: "Nieve", en: "Snow" }, blurb: { es: "Blanco puro.", en: "Pure white." } },
+  { id: "skin-teal", slot: "skin", price: 160, icon: "paint", hue: 25, sat: 1.0, bright: 0.65, name: { es: "Verde azulado", en: "Teal" }, blurb: { es: "Profundo y fresco.", en: "Deep and fresh." } },
+  { id: "trail-sakura", slot: "trail", price: 150, icon: "trail-sakura", trail: 0xffb7d5, shape: "petal", name: { es: "Pétalos de cerezo", en: "Cherry blossoms" }, blurb: { es: "Primavera a tu paso.", en: "Spring at every step." } },
+  { id: "trail-leaves", slot: "trail", price: 170, icon: "trail-leaves", trail: 0xf08a24, shape: "leaf", name: { es: "Hojas de otoño", en: "Autumn leaves" }, blurb: { es: "Rojas, naranjas y doradas.", en: "Red, orange and gold." } },
+  { id: "trail-gems", slot: "trail", price: 420, icon: "trail-gems", trail: 0x35e0ff, shape: "gem", name: { es: "Gemas", en: "Gems" }, blurb: { es: "Diamantes que caen brillando.", en: "Diamonds falling and sparkling." } },
+  { id: "trail-pixels", slot: "trail", price: 220, icon: "trail-pixels", trail: 0x35ff8a, shape: "pixel", name: { es: "Píxeles", en: "Pixels" }, blurb: { es: "Lluvia de código verde.", en: "A rain of green code." } },
+  { id: "trail-smoke", slot: "trail", price: 120, icon: "trail-smoke", trail: 0xb0b4c8, shape: "dot", name: { es: "Humo", en: "Smoke" }, blurb: { es: "Una nube suave detrás de ti.", en: "A soft cloud behind you." } },
+  { id: "trail-comet", slot: "trail", price: 330, icon: "trail-comet", trail: 0xffa94d, shape: "dot", name: { es: "Cometa", en: "Comet" }, blurb: { es: "Corres como una estrella fugaz.", en: "You run like a shooting star." } },
+  { id: "trail-galaxy", slot: "trail", price: 480, icon: "trail-galaxy", trail: 0x8a6bff, shape: "star", name: { es: "Galaxia", en: "Galaxy" }, blurb: { es: "Un pedazo de cielo nocturno.", en: "A piece of the night sky." } },
+  { id: "trail-candy", slot: "trail", price: 190, icon: "trail-candy", trail: 0xff9ac2, shape: "candy", name: { es: "Caramelos", en: "Candy" }, blurb: { es: "Dulces de colores que rebotan.", en: "Bouncing colorful sweets." } },
+  { id: "trail-coins", slot: "trail", price: 300, icon: "trail-coins", trail: 0xffc107, shape: "coin", name: { es: "Lluvia de monedas", en: "Coin shower" }, blurb: { es: "Brillan y giran al caer.", en: "They spin and shine as they fall." } },
+  { id: "trail-confetti", slot: "trail", price: 180, icon: "trail-confetti", trail: "rainbow", shape: "paper", name: { es: "Confeti", en: "Confetti" }, blurb: { es: "Una fiesta en cada paso.", en: "A party at every step." } },
+  { id: "trail-sparkle", slot: "trail", price: 260, icon: "trail-sparkle", trail: 0xfff3b0, shape: "sparkle", name: { es: "Destellos", en: "Sparkles" }, blurb: { es: "Brillos de cuatro puntas.", en: "Four-pointed glints." } },
+  { id: "trail-ember", slot: "trail", price: 240, icon: "trail-ember", trail: 0xff7a1a, shape: "dot", name: { es: "Brasas", en: "Embers" }, blurb: { es: "Chispas calientes que suben.", en: "Hot sparks rising." } },
+  // ---- Títulos y auras (v1.0.8)
+  { id: "title-novato", slot: "title", price: 60, icon: "crown", tint: ["#9fe9c8", "#5fd3a0"], name: { es: "Aprendiz", en: "Apprentice" }, blurb: { es: "Todo gran mecanógrafo empezó aquí.", en: "Every great typist started here." } },
+  { id: "title-teclista", slot: "title", price: 70, icon: "crown", tint: ["#8ad8ff", "#56a8ff"], name: { es: "Teclista", en: "Keyboarder" }, blurb: { es: "Tus dedos ya conocen el camino.", en: "Your fingers already know the way." } },
+  { id: "title-rapido", slot: "title", price: 80, icon: "crown", tint: ["#ffe08a", "#ffb347"], name: { es: "Veloz", en: "Swift" }, blurb: { es: "Más rápido que el café de la mañana.", en: "Faster than morning coffee." } },
+  { id: "title-madrugador", slot: "title", price: 90, icon: "crown", tint: ["#ffd1a0", "#ff9d7a"], name: { es: "Madrugador", en: "Early bird" }, blurb: { es: "Practica antes que el sol.", en: "Practices before sunrise." } },
+  { id: "title-estrella", slot: "title", price: 110, icon: "crown", tint: ["#fff3a8", "#ffd24a"], name: { es: "Estudiante estrella", en: "Star student" }, blurb: { es: "Con la mejor nota en mecanografía.", en: "Top marks in typing." } },
+  { id: "title-fuego", slot: "title", price: 140, icon: "crown", tint: ["#ffb36b", "#ff5b3d"], name: { es: "Dedos de fuego", en: "Fire fingers" }, blurb: { es: "Las teclas echan humo.", en: "The keys are smoking." } },
+  { id: "title-impecable", slot: "title", price: 160, icon: "crown", tint: ["#b8f5d8", "#4de3b0"], name: { es: "Impecable", en: "Flawless" }, blurb: { es: "Cero errores, todo estilo.", en: "Zero mistakes, all style." } },
+  { id: "title-ninja", slot: "title", price: 190, icon: "crown", tint: ["#c9b8ff", "#8a7bff"], name: { es: "Ninja del teclado", en: "Keyboard ninja" }, blurb: { es: "Silencioso, rápido y preciso.", en: "Silent, fast and precise." } },
+  { id: "title-maestro", slot: "title", price: 230, icon: "crown", tint: ["#ffe9a8", "#f5b942"], name: { es: "Maestro", en: "Master" }, blurb: { es: "Enseña con el ejemplo.", en: "Teaches by example." } },
+  { id: "title-rayo", slot: "title", price: 260, icon: "crown", tint: ["#fff6a0", "#5ec8ff"], name: { es: "Rayo", en: "Lightning" }, blurb: { es: "Una palabra, un destello.", en: "One word, one flash." } },
+  { id: "title-leyenda", slot: "title", price: 330, icon: "crown", tint: ["#ffd86b", "#ff8a3d"], name: { es: "Leyenda", en: "Legend" }, blurb: { es: "Se habla de ti en los pasillos.", en: "They talk about you in the halls." } },
+  { id: "title-dragon", slot: "title", price: 380, icon: "crown", tint: ["#ff9b7a", "#ff4f6e"], name: { es: "Dragón", en: "Dragon" }, blurb: { es: "Aliento de fuego sobre el teclado.", en: "Fire breath over the keyboard." } },
+  { id: "title-supremo", slot: "title", price: 450, icon: "crown", tint: ["#7dffc4", "#7ab8ff"], name: { es: "Vectorcito supremo", en: "Supreme Vectorcito" }, blurb: { es: "El robot más veloz del mapa.", en: "The fastest robot on the map." } },
+  { id: "title-cosmico", slot: "title", price: 520, icon: "crown", tint: ["#c8b4ff", "#ff9be6"], name: { es: "Cósmico", en: "Cosmic" }, blurb: { es: "Escribe a la velocidad de la luz.", en: "Types at the speed of light." } },
+  { id: "aura-mint", slot: "aura", price: 100, icon: "halo", aura: { c1: 0x6bffc2, c2: 0xb8fff0, ring: true, mode: "rise", n: 16, size: 0.16, spin: 0.5 }, name: { es: "Brisa menta", en: "Mint breeze" }, blurb: { es: "Un soplo fresco que sube despacio.", en: "A cool breeze rising slowly." } },
+  { id: "aura-sun", slot: "aura", price: 130, icon: "halo", aura: { c1: 0xffa56b, c2: 0xff6fa8, ring: true, mode: "orbit", n: 14, size: 0.18, spin: 0.5 }, name: { es: "Atardecer", en: "Sunset" }, blurb: { es: "Naranjas y rosas dando vueltas.", en: "Oranges and pinks swirling." } },
+  { id: "aura-ocean", slot: "aura", price: 160, icon: "halo", aura: { c1: 0x4fd8ff, c2: 0x4d7bff, ring: true, shell: true, mode: "rise", n: 14, size: 0.15, spin: 0.4 }, name: { es: "Marea", en: "Tide" }, blurb: { es: "Un halo de mar en calma.", en: "A halo of calm sea." } },
+  { id: "aura-ember", slot: "aura", price: 190, icon: "halo", aura: { c1: 0xffb347, c2: 0xff4f2e, mode: "rise", n: 28, size: 0.13, spin: 0.6 }, name: { es: "Brasas", en: "Embers" }, blurb: { es: "Chispitas cálidas que flotan.", en: "Warm sparks floating up." } },
+  { id: "aura-petals", slot: "aura", price: 210, icon: "halo", aura: { c1: 0xffb6d5, c2: 0xff8fbf, ring: true, mode: "fall", n: 22, size: 0.17, spin: 0.4 }, name: { es: "Pétalos", en: "Petals" }, blurb: { es: "Cae una lluvia suave de pétalos.", en: "A soft rain of petals." } },
+  { id: "aura-volt", slot: "aura", price: 240, icon: "halo", aura: { c1: 0xfff27a, c2: 0x6fc9ff, shell: true, mode: "orbit", n: 18, size: 0.12, spin: 1.6 }, name: { es: "Chispa eléctrica", en: "Static spark" }, blurb: { es: "Energía que da vueltas sin parar.", en: "Energy circling nonstop." } },
+  { id: "aura-fireflies", slot: "aura", price: 260, icon: "halo", aura: { c1: 0xc6ff6b, c2: 0xfff3a0, mode: "stars", n: 22, size: 0.14, spin: 0.25 }, name: { es: "Luciérnagas", en: "Fireflies" }, blurb: { es: "Lucecitas que flotan a tu alrededor.", en: "Little lights drifting around you." } },
+  { id: "aura-frost", slot: "aura", price: 290, icon: "halo", aura: { c1: 0xdff6ff, c2: 0x8fd8ff, ring: true, shell: true, mode: "fall", n: 24, size: 0.12, spin: 0.35 }, name: { es: "Escarcha", en: "Frost" }, blurb: { es: "Cristales de hielo y un aire fresco.", en: "Ice crystals and cool air." } },
+  { id: "aura-nebula", slot: "aura", price: 330, icon: "halo", aura: { c1: 0xa27bff, c2: 0xff7be0, shell: true, mode: "helix", n: 30, size: 0.14, spin: 1.0 }, name: { es: "Nebulosa", en: "Nebula" }, blurb: { es: "Humo violeta que se enrosca.", en: "Violet smoke that spirals." } },
+  { id: "aura-gold", slot: "aura", price: 400, icon: "halo", aura: { c1: 0xffd86b, c2: 0xfff0b8, ring: true, shell: true, mode: "orbit", n: 18, size: 0.15, spin: 0.7 }, name: { es: "Halo dorado", en: "Golden halo" }, blurb: { es: "Brilla como un tesoro, pero sin cegar.", en: "Shines like treasure, never blinding." } },
+  { id: "aura-rainbow", slot: "aura", price: 480, icon: "halo", aura: { c1: 0xffffff, c2: 0xffffff, ring: true, shell: true, rainbow: true, mode: "helix", n: 36, size: 0.14, spin: 0.9 }, name: { es: "Arcoíris suave", en: "Soft rainbow" }, blurb: { es: "Todos los colores, despacito.", en: "Every color, nice and slow." } },
+  { id: "aura-galaxy", slot: "aura", price: 560, icon: "halo", aura: { c1: 0x7b8bff, c2: 0xe3d4ff, ring: true, shell: true, mode: "stars", n: 44, size: 0.12, spin: 0.3 }, name: { es: "Galaxia", en: "Galaxy" }, blurb: { es: "Un pedacito de cielo nocturno.", en: "A piece of the night sky." } },
+  // Temporada de Navidad (1 dic – 6 ene)
+  { id: "antlers", slot: "head", price: 150, icon: "antlers", season: "navidad", name: { es: "Cuernos de reno", en: "Reindeer antlers" }, blurb: { es: "Para tirar del trineo a toda velocidad.", en: "Built for pulling the sleigh at full speed." } },
+  { id: "elfhat", slot: "head", price: 170, icon: "elfhat", season: "navidad", name: { es: "Gorro de duende", en: "Elf hat" }, blurb: { es: "Con cascabeles que suenan a cada palabra.", en: "Bells that jingle with every word." } },
+  { id: "santahat", slot: "head", price: 200, icon: "santahat", season: "navidad", name: { es: "Gorro navideño", en: "Holiday hat" }, blurb: { es: "Rojo, blandito y con pompón.", en: "Red, fluffy and with a pompom." } },
+  { id: "xmaslights", slot: "body", price: 240, icon: "xmaslights", season: "navidad", name: { es: "Luces navideñas", en: "Holiday lights" }, blurb: { es: "Focos de colores que parpadean al correr.", en: "Colored bulbs that blink as you run." } },
+  { id: "startopper", slot: "head", price: 320, icon: "startopper", season: "navidad", name: { es: "Estrella del árbol", en: "Tree-top star" }, blurb: { es: "La punta del árbol, ahora en tu cabeza.", en: "The top of the tree, now on your head." } },
+  { id: "trail-snow", slot: "trail", price: 400, icon: "snow", trail: 0xffffff, shape: "flake", reward: true, season: "navidad", name: { es: "Nevada", en: "Snowfall" }, blurb: { es: "Premio del trofeo de Navidad.", en: "Christmas trophy reward." } },
 ];
 
 export const SLOT_NAMES: Record<Slot, Record<Lang, string>> = {
@@ -90,8 +197,10 @@ export const SLOT_NAMES: Record<Slot, Record<Lang, string>> = {
   body: { es: "Cuerpo", en: "Body" },
   skin: { es: "Color", en: "Color" },
   trail: { es: "Estela", en: "Trail" },
+  title: { es: "Título", en: "Title" },
+  aura: { es: "Aura", en: "Aura" },
 };
-export const SLOT_ICONS: Record<Slot, IconName> = { head: "tophat", face: "shades", body: "cape", skin: "paint", trail: "sparks" };
+export const SLOT_ICONS: Record<Slot, IconName> = { head: "tophat", face: "shades", body: "cape", skin: "paint", trail: "sparks", title: "crown", aura: "halo" };
 
 export const RARITY_NAMES: Record<Rarity, Record<Lang, string>> = {
   common: { es: "Común", en: "Common" },
@@ -105,12 +214,23 @@ export const rarityOf = (price: number): Rarity => (price >= 700 ? "legendary" :
 
 /** Combo: cada 3 palabras seguidas sin errores sube un nivel (x1 → x5). */
 export const comboTier = (words: number) => Math.min(5, 1 + Math.floor(words / 3));
-/** Monedas que da una palabra limpia: valen tanto como el nivel de combo en que se completa. */
-export const comboCoins = (wordsInRow: number) => comboTier(wordsInRow);
+// ---- Economía (v1.0.0). Objetivo: la tienda entera (~14.400) no se compra solo pasando niveles; hace falta
+// terminar casi todo, el reto diario y los trofeos durante semanas. Repetir un nivel ya superado da poco (sin farmeo),
+// y lo que más paga es lo nuevo: estrellas por primera vez, sobre todo en los mapas difíciles.
+/** Cuánto paga cada mapa por sus estrellas nuevas. */
+export const MAP_PAY: Record<Diff, number> = { veryEasy: 0.6, easy: 0.8, medium: 1, hard: 1.25, extreme: 1.6, practice: 0.5 };
+/** Tope de monedas por combo en una partida. */
+export const COMBO_CAP = 10;
+/** Monedas que da una palabra limpia: 1 desde el combo x3 (antes de eso, nada). */
+export const comboCoins = (wordsInRow: number) => (comboTier(wordsInRow) >= 3 ? 1 : 0);
+/** Premio por estrellas nuevas (cada estrella solo se cobra una vez por nivel). */
+/** Primera vez que se supera un nivel en supervivencia. */
+export const survivalBonus = (diff?: Diff) => Math.round(15 * (diff ? MAP_PAY[diff] : 1));
+export const firstBonus = (newStars: number, diff?: Diff) => Math.round(newStars * 10 * (diff ? MAP_PAY[diff] : 1));
 
-/** Monedas por partida: estrellas, velocidad, récord, estrellas nuevas y un extra por el modo. El combo se suma aparte. */
-export function coinsFor(o: { kind: "level" | "daily" | "time"; stars: number; wpm: number; score: number; isBest: boolean; newStars?: number }) {
-  return o.stars * 8 + Math.round(o.wpm / 8) + (o.kind === "daily" ? 25 : 0) + (o.kind === "time" ? Math.floor(o.score / 150) : 0) + (o.isBest ? 8 : 0) + (o.newStars ?? 0) * 10;
+/** Monedas por partida: terminar, estrellas, velocidad, récord, estrellas nuevas y un extra por el modo. El combo se suma aparte. */
+export function coinsFor(o: { kind: "level" | "daily" | "time"; stars: number; wpm: number; score: number; isBest: boolean; newStars?: number; diff?: Diff }) {
+  return 2 + o.stars + Math.round(o.wpm / 20) + (o.kind === "daily" ? 20 : 0) + (o.kind === "time" ? Math.floor(o.score / 250) : 0) + (o.isBest ? 3 : 0) + firstBonus(o.newStars ?? 0, o.diff);
 }
 
 /** Regalo del día: sube con la racha del reto diario (hasta 10 días). */

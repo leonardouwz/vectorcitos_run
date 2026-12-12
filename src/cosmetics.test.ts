@@ -4,14 +4,17 @@ import { comboCoins, comboTier, coinsFor, giftFor, ITEMS, rarityOf, SLOTS } from
 
 test("combo: sube cada 3 palabras limpias, tope x5", () => {
   expect([0, 2, 3, 6, 9, 12, 99].map(comboTier)).toEqual([1, 1, 2, 3, 4, 5, 5]);
-  expect(comboCoins(7)).toBe(3);
-  expect(coinsFor({ kind: "level", stars: 1, wpm: 0, score: 0, isBest: false, newStars: 2 })).toBe(8 + 20);
+  expect([2, 5, 6, 20].map(comboCoins)).toEqual([0, 0, 1, 1]); // 1 moneda por palabra desde x3
+  expect(coinsFor({ kind: "level", stars: 1, wpm: 0, score: 0, isBest: false, newStars: 2 })).toBe(2 + 1 + 20);
 });
 
 test("monedas y regalo", () => {
-  expect(coinsFor({ kind: "level", stars: 3, wpm: 60, score: 0, isBest: false })).toBe(24 + 8);
-  expect(coinsFor({ kind: "daily", stars: 1, wpm: 40, score: 0, isBest: true })).toBe(8 + 5 + 25 + 8);
-  expect(coinsFor({ kind: "time", stars: 2, wpm: 50, score: 1000, isBest: false })).toBe(16 + 6 + 6);
+  expect(coinsFor({ kind: "level", stars: 3, wpm: 60, score: 0, isBest: false })).toBe(2 + 3 + 3); // repetir da poco
+  expect(coinsFor({ kind: "daily", stars: 1, wpm: 40, score: 0, isBest: true })).toBe(2 + 1 + 2 + 20 + 3);
+  expect(coinsFor({ kind: "time", stars: 2, wpm: 50, score: 1000, isBest: false })).toBe(2 + 2 + 3 + 4);
+  // primera vez con 3 estrellas: Extremo paga el doble que Fácil
+  expect(coinsFor({ kind: "level", stars: 3, wpm: 60, score: 0, isBest: true, newStars: 3, diff: "extreme" })).toBe(2 + 3 + 3 + 3 + 48);
+  expect(coinsFor({ kind: "level", stars: 3, wpm: 60, score: 0, isBest: true, newStars: 3, diff: "easy" })).toBe(2 + 3 + 3 + 3 + 24);
   expect(giftFor(0)).toBe(15);
   expect(giftFor(99)).toBe(45); // tope a los 10 días
 });
@@ -27,4 +30,9 @@ test("cada color y cada estela traen su dato, y la rareza sube con el precio", (
   for (const i of ITEMS.filter((x) => x.slot === "trail")) expect(i.trail).toBeDefined();
   for (const i of ITEMS) { expect(i.blurb.es && i.blurb.en).toBeTruthy(); expect(existsSync(`public/icons/${i.icon}.webp`)).toBe(true); }
   expect([rarityOf(60), rarityOf(150), rarityOf(300), rarityOf(820)]).toEqual(["common", "rare", "epic", "legendary"]);
+});
+
+test("títulos y auras traen su dato visual", () => {
+  for (const i of ITEMS.filter((x) => x.slot === "title")) expect(i.tint).toHaveLength(2);
+  for (const i of ITEMS.filter((x) => x.slot === "aura")) { expect(i.aura?.n).toBeGreaterThan(0); expect(i.aura!.n).toBeLessThanOrEqual(48); }
 });

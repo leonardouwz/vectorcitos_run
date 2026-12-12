@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { FINGER_COLORS } from "./keys";
 
-export type Theme = "menu" | "easy" | "medium" | "hard" | "practice";
+export type Theme = "menu" | "veryEasy" | "easy" | "medium" | "hard" | "extreme" | "practice";
 
 interface Look {
   top: number; horizon: number;       // degradado del cielo
@@ -20,12 +20,16 @@ interface Look {
 const LOOKS: Record<Theme, Look> = {
   // Menú: noche de neón
   menu: { top: 0x050429, horizon: 0x101a5c, accent: 0x17ff93, ground: 0x050429, sun: [0x17ff93, 0x0b6b48], sunSize: 40, sunY: 14, stripes: true, fog: [25, 95], stars: true, sea: false, mountains: false, towers: true, keycaps: false, clouds: false, aurora: false, towerColor: 0x1a1a40, towerH: 1 },
+  // Muy fácil: mañana clara en una pradera junto al mar
+  veryEasy: { top: 0x2a6fd6, horizon: 0xbfe8ff, accent: 0x7dff8a, ground: 0x1f6b3a, sun: [0xffffe0, 0xffe27a], sunSize: 44, sunY: 30, stripes: false, fog: [35, 130], stars: false, sea: false, mountains: true, towers: false, keycaps: false, clouds: true, aurora: false, towerColor: 0x1a1a40, towerH: 1 },
   // Fácil: atardecer en el mar
   easy: { top: 0x1c1468, horizon: 0xff8a5c, accent: 0xffd36b, ground: 0x0e2a6b, sun: [0xfff0a0, 0xff7a45], sunSize: 56, sunY: 14, stripes: false, fog: [30, 120], stars: false, sea: true, mountains: false, towers: false, keycaps: false, clouds: true, aurora: false, towerColor: 0x1a1a40, towerH: 1 },
   // Intermedio: montañas nevadas y aurora
   medium: { top: 0x02031c, horizon: 0x0e3a6e, accent: 0x6ab7ff, ground: 0x08163a, sun: [0xf2f6ff, 0xaec8ff], sunSize: 22, sunY: 26, stripes: false, fog: [25, 110], stars: true, sea: false, mountains: true, towers: false, keycaps: false, clouds: false, aurora: true, towerColor: 0x1a1a40, towerH: 1 },
   // Difícil: ciudad de neón con sol rayado
   hard: { top: 0x0a0426, horizon: 0x6a0f58, accent: 0xff5fa8, ground: 0x0a0426, sun: [0xffd06b, 0xff2f7a], sunSize: 62, sunY: 20, stripes: true, fog: [25, 100], stars: true, sea: false, mountains: false, towers: true, keycaps: false, clouds: false, aurora: false, towerColor: 0x2a1048, towerH: 1.8 },
+  // Extremo: tierra volcánica bajo un sol rojo
+  extreme: { top: 0x0d0204, horizon: 0x7a1408, accent: 0xff4a3a, ground: 0x140405, sun: [0xffb36b, 0xff2a1a], sunSize: 70, sunY: 12, stripes: true, fog: [20, 90], stars: true, sea: false, mountains: true, towers: false, keycaps: false, clouds: false, aurora: false, towerColor: 0x2a0a0a, towerH: 1 },
   // Práctica: espacio con teclas flotantes
   practice: { top: 0x040320, horizon: 0x0b3f55, accent: 0xa3ffa3, ground: 0x050429, sun: [0x9fd0ff, 0x3a6cc8], sunSize: 34, sunY: 22, stripes: false, fog: [30, 110], stars: true, sea: false, mountains: false, towers: false, keycaps: true, clouds: false, aurora: false, towerColor: 0x10264a, towerH: 1 },
 };
@@ -33,8 +37,9 @@ const LOOKS: Record<Theme, Look> = {
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const colorspace = "#include <colorspace_fragment>";
 
-export function createWorld(scene: THREE.Scene, opts: { low: boolean }) {
+export function createWorld(scene: THREE.Scene, opts: { low: boolean; lite?: boolean }) {
   const { low } = opts;
+  const k = opts.lite ? 0.5 : 1; // calidad baja: la mitad de edificios, islas, montañas, nubes, teclas y líneas
   const root = new THREE.Group();
   scene.add(root);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3();
@@ -103,25 +108,45 @@ ${colorspace}
   root.add(aurora);
 
   // ---- Suelo: rejilla o mar
-  const grid = new THREE.GridHelper(180, 90, 0x17ff93, 0x17ff93);
-  (grid.material as THREE.LineBasicMaterial).transparent = true;
-  (grid.material as THREE.LineBasicMaterial).opacity = 0.6;
-  root.add(grid);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), new THREE.MeshBasicMaterial({ color: 0x050429 }));
+  // La rejilla se dibuja en el propio suelo (shader): líneas suaves que se desvanecen con la distancia, sin parpadeo ni rayas ni en pantallas de alta densidad.
+  const floorMat = new THREE.ShaderMaterial({
+    fog: false,
+    uniforms: { ground: { value: new THREE.Color() }, line: { value: new THREE.Color() }, fogC: { value: new THREE.Color() }, fogN: { value: 25 }, fogF: { value: 95 }, off: { value: 0 } },
+    vertexShader: "varying vec3 vW; varying float vD; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mv = viewMatrix * w; vD = -mv.z; gl_Position = projectionMatrix * mv; }",
+    fragmentShader: `uniform vec3 ground; uniform vec3 line; uniform vec3 fogC; uniform float fogN; uniform float fogF; uniform float off; varying vec3 vW; varying float vD;
+      void main(){
+        vec2 p = vec2(vW.x, vW.z + off) / 2.0;
+        vec2 w = max(fwidth(p), vec2(0.0001));
+        vec2 g = abs(fract(p - 0.5) - 0.5) / w;
+        float l = 1.0 - min(min(g.x, g.y), 1.0);
+        l *= 0.6 * (1.0 - smoothstep(fogN * 0.5, fogF, vD)) * (1.0 - smoothstep(0.35, 0.9, max(w.x, w.y)));
+        vec3 col = mix(ground, line, l);
+        col = mix(col, fogC, smoothstep(fogN, fogF, vD));
+        gl_FragColor = vec4(col, 1.0);
+${colorspace}
+      }`,
+  });
+  // El suelo (y el mar) van por DELANTE de la cámara y miden más que la niebla: antes eran 180 m centrados en ella y, en pantallas muy anchas,
+  // la esquina del plano entraba en pantalla y se veía una cuña oscura donde acababa el suelo (en todos los mundos).
+  const GROUND = 340, GROUND_AHEAD = 110;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(GROUND, GROUND), floorMat);
   floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -0.03;
+  floor.position.set(0, -0.12, -GROUND_AHEAD);
   root.add(floor);
 
-  const SEG = low ? 36 : 64;
-  const seaGeo = new THREE.PlaneGeometry(180, 180, SEG, SEG);
+  // El mar es un plano grande que va por DELANTE de la cámara: cubre más lejos que la niebla (120 m) y a los lados en pantallas muy anchas.
+  // Antes medía 180 m centrado en la cámara: en pantallas anchas se veía su borde recto y, en el mapa, el mar se quedaba atrás al avanzar (ver `follow`).
+  const SEA = GROUND, SEA_AHEAD = GROUND_AHEAD, SEG = low ? 52 : 80, SEA_CELL = SEA / SEG;
+  let seaZ = 0, following = false; // seaZ: desplazamiento del oleaje al correr; following: en el mapa el mar acompaña a la cámara
+  const seaGeo = new THREE.PlaneGeometry(SEA, SEA, SEG, SEG);
   seaGeo.rotateX(-Math.PI / 2);
   const seaBase = Float32Array.from(seaGeo.attributes.position.array as Float32Array);
   const sea = new THREE.Mesh(seaGeo, new THREE.MeshStandardMaterial({ color: 0x1c4fa8, emissive: 0x0a1d4a, flatShading: true, roughness: 0.3, metalness: 0.15 }));
-  sea.position.y = -0.35;
+  sea.position.set(0, -0.35, -SEA_AHEAD);
   root.add(sea);
 
   // ---- Torres de neón (menú y difícil)
-  const NT = low ? 22 : 36;
+  const NT = Math.round((low ? 22 : 36) * k);
   const TSTEP = 4.5;
   const towerData = Array.from({ length: NT * 2 }, (_, i) => ({ side: i % 2 ? 1 : -1, z: -(i >> 1) * TSTEP, w: rnd(1.6, 3.6), h: rnd(3, 12), x: rnd(7.5, 13) }));
   const towers = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x1a1a40, emissive: 0x0a0a35, roughness: 0.55 }), NT * 2);
@@ -131,10 +156,10 @@ ${colorspace}
   const towerGroup = new THREE.Group();
   towerGroup.add(towers, strips, caps);
   root.add(towerGroup);
-  let towerH = 1;
+  let towerH = 1, towerSpread = 1;
 
   // ---- Montañas nevadas (intermedio)
-  const NM = low ? 10 : 16;
+  const NM = Math.round((low ? 10 : 16) * k);
   const MSTEP = 11;
   const mountData = Array.from({ length: NM * 2 }, (_, i) => ({ side: i % 2 ? 1 : -1, z: -(i >> 1) * MSTEP + rnd(-2, 2), w: rnd(9, 18), h: rnd(10, 26), x: rnd(24, 44), r: rnd(0, 3) }));
   const mountains = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 5, 1), new THREE.MeshStandardMaterial({ color: 0x1c2f6b, roughness: 0.9, flatShading: true }), NM * 2);
@@ -145,7 +170,7 @@ ${colorspace}
   root.add(mountGroup);
 
   // ---- Islas de arena (fácil)
-  const NI = low ? 6 : 10;
+  const NI = Math.round((low ? 6 : 10) * k);
   const ISTEP = 17;
   const islandData = Array.from({ length: NI * 2 }, (_, i) => ({ side: i % 2 ? 1 : -1, z: -(i >> 1) * ISTEP + rnd(-4, 4), w: rnd(5, 11), x: rnd(16, 34) }));
   const islands = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 6), new THREE.MeshStandardMaterial({ color: 0xf2c37b, roughness: 1, flatShading: true }), NI * 2);
@@ -156,14 +181,14 @@ ${colorspace}
   root.add(islandGroup);
 
   // ---- Nubes (fácil)
-  const NC = low ? 8 : 14;
+  const NC = Math.round((low ? 8 : 14) * k);
   const cloudData = Array.from({ length: NC }, () => ({ x: rnd(-70, 70), y: rnd(20, 36), z: rnd(-150, -30), s: rnd(3, 6) }));
   const clouds = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffc9b0, fog: false, transparent: true, opacity: 0.85 }), NC * 4);
   clouds.frustumCulled = false;
   root.add(clouds);
 
   // ---- Teclas flotantes (práctica)
-  const NK = low ? 22 : 40;
+  const NK = Math.round((low ? 22 : 40) * k);
   const keyData = Array.from({ length: NK }, (_, i) => ({ x: (Math.random() < 0.5 ? -1 : 1) * rnd(5, 26), y: rnd(0.8, 15), z: rnd(-110, 8), r: rnd(0, 6), spin: rnd(-0.6, 0.6), s: rnd(0.9, 1.8), c: i % FINGER_COLORS.length }));
   const keycaps = new THREE.InstancedMesh(new RoundedBoxGeometry(1, 0.7, 1, 3, 0.16), new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.1 }), NK);
   keycaps.frustumCulled = false;
@@ -171,7 +196,7 @@ ${colorspace}
   root.add(keycaps);
 
   // ---- Líneas de velocidad (solo mientras se juega)
-  const NL = low ? 20 : 44;
+  const NL = Math.round((low ? 20 : 44) * k);
   const lineData = Array.from({ length: NL }, () => ({ x: (Math.random() < 0.5 ? -1 : 1) * rnd(2.5, 11), y: rnd(0.2, 7), z: rnd(-90, 10), l: rnd(2, 5) }));
   const lines = new THREE.InstancedMesh(new THREE.BoxGeometry(0.04, 0.04, 1), new THREE.MeshBasicMaterial({ color: 0x17ff93, transparent: true, opacity: 0, fog: true }), NL);
   lines.frustumCulled = false;
@@ -181,7 +206,6 @@ ${colorspace}
   let trailTint: THREE.Color | null = null; // estela de color (cosmético)
 
   function applyLook() {
-    const c = new THREE.Color();
     skyMat.uniforms.top.value.set(look.top);
     skyMat.uniforms.horizon.value.set(look.horizon);
     (scene.fog as THREE.Fog).color.set(look.horizon);
@@ -197,10 +221,10 @@ ${colorspace}
     } else sun.visible = false;
     stars.visible = look.stars;
     aurora.visible = look.aurora;
-    grid.visible = floor.visible = !look.sea;
+    floor.visible = !look.sea;
     sea.visible = look.sea;
-    (grid.material as THREE.LineBasicMaterial).color.copy(c.set(look.accent));
-    (floor.material as THREE.MeshBasicMaterial).color.set(look.ground);
+    floorMat.uniforms.line.value.set(look.accent);
+    floorMat.uniforms.ground.value.set(look.ground);
     towerGroup.visible = look.towers;
     mountGroup.visible = look.mountains;
     islandGroup.visible = look.sea;
@@ -214,15 +238,42 @@ ${colorspace}
   }
   applyLook();
 
+  // Fondo que acompaña a la cámara en el mapa y elementos que se quedan quietos y se reciclan hacia delante (ver `follow`)
+  const backdrop: THREE.Object3D[] = [sky, sun, stars, aurora, clouds, floor];
+  const backZ = backdrop.map((o) => o.position.z);
+  const streams = [
+    { data: towerData, z0: towerData.map((d) => d.z), P: NT * TSTEP, ahead: 14 },
+    { data: mountData, z0: mountData.map((d) => d.z), P: NM * MSTEP, ahead: 30 },
+    { data: islandData, z0: islandData.map((d) => d.z), P: NI * ISTEP, ahead: 14 },
+    { data: keyData, z0: keyData.map((d) => d.z), P: 120, ahead: 10 },
+  ];
+
   return {
     get accent() { return look.accent; },
     /** Cambia de dificultad: cielo, sol, suelo y decorado. */
     setTheme(t: Theme) { look = LOOKS[t]; applyLook(); },
     /** Color de las líneas de velocidad según la estela que lleve el jugador (null = el de la dificultad). */
     setTrail(hex: number | null) { trailTint = hex === null ? null : new THREE.Color(hex); (lines.material as THREE.MeshBasicMaterial).color.set(trailTint ?? new THREE.Color(look.accent)); },
+    /**
+     * Mapa largo: la cámara recorre cientos de metros. El fondo lejano (cielo, sol, estrellas, aurora, nubes, mar y rejilla) la acompaña;
+     * la ciudad, las montañas, las islas y las teclas se quedan quietas en su sitio y, al pasar de largo, reaparecen más adelante (siempre dentro de la niebla).
+     * Con `null` vuelve todo al modo normal.
+     */
+    follow(z: number | null, spread = 1) {
+      const cz = z ?? 0;
+      towerSpread = z === null ? 1 : spread; // en el mapa los edificios se separan del camino para no tapar las ciudades
+      backdrop.forEach((o, i) => { o.position.z = backZ[i] + cz; });
+      // el suelo acompaña a la cámara a saltos del tamaño de su celda: así sus líneas y olas quedan quietas en el mapa
+      following = z !== null;
+      seaZ = Math.round(cz / SEA_CELL) * SEA_CELL;
+      sea.position.z = seaZ - SEA_AHEAD;
+      for (const st of streams) st.data.forEach((d, i) => { d.z = z === null ? st.z0[i] : st.z0[i] + st.P * Math.floor((cz + st.ahead - st.z0[i]) / st.P); });
+    },
     /** `run`: distancia que avanza el mundo en este cuadro. */
     update(dt: number, run: number, time: number, speed: number, playing: boolean) {
-      grid.position.z = (grid.position.z + run) % 2;
+      floorMat.uniforms.off.value = (floorMat.uniforms.off.value + run) % 2;
+      const fg = scene.fog as THREE.Fog | null;
+      if (fg) { floorMat.uniforms.fogC.value.copy(fg.color); floorMat.uniforms.fogN.value = fg.near; floorMat.uniforms.fogF.value = fg.far; }
 
       if (look.sea) {
         const pos = seaGeo.attributes.position as THREE.BufferAttribute;
@@ -232,7 +283,8 @@ ${colorspace}
           pos.setY(i, Math.sin(x * 0.32 + time * 1.1) * 0.28 + Math.sin(z * 0.22 - time * 1.3 + x * 0.12) * 0.22 + Math.sin((z - travelled) * 0.1) * 0.15);
         }
         pos.needsUpdate = true;
-        sea.position.z = (sea.position.z + run * 0.9) % 6;
+        // en el mapa (run = 0) NO se toca: la posición la fija `follow`. Antes el «% 6» la devolvía a ~0 en cada cuadro y el mar se quedaba atrás de la cámara
+        if (!following) { seaZ = (seaZ + run * 0.9) % 6; sea.position.z = seaZ - SEA_AHEAD; }
         islandData.forEach((d) => { d.z += run; if (d.z > 14) d.z -= NI * ISTEP; });
         islandData.forEach((d, i) => {
           m4.compose(v3.set(d.side * d.x, -0.2, d.z), q.identity(), s3.set(d.w, d.w * 0.28, d.w));
@@ -247,7 +299,7 @@ ${colorspace}
         towerData.forEach((d) => { d.z += run; if (d.z > 10) d.z -= NT * TSTEP; });
         towerData.forEach((d, i) => {
           const h = d.h * towerH;
-          const x = d.side * d.x;
+          const x = d.side * d.x * towerSpread;
           m4.compose(v3.set(x, h / 2, d.z), q.identity(), s3.set(d.w, h, d.w));
           towers.setMatrixAt(i, m4);
           // franja de neón en la esquina que mira a la pista y luz en la azotea

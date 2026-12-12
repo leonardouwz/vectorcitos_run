@@ -1,4 +1,6 @@
-import { LEVELS, type Lang } from "./content";
+import { activeSeason } from "./seasons";
+import { LEVELS, type Diff, type Lang } from "./content";
+import { levelOpen, worldOpen } from "./worlds";
 import { detectLang } from "./i18n";
 import { dateKey, nextStreak, prevKey } from "./modes";
 import { ITEMS, giftFor, type Slot } from "./cosmetics";
@@ -26,16 +28,31 @@ interface Data {
   owned: Record<string, string[]>;
   worn: Record<string, Partial<Record<Slot, string>>>;
   gift: Record<string, string>;
+  /** v1.0.0: trofeos ya cobrados, niveles superados en supervivencia y contadores (perfectas, combo máximo, racha máxima, temporadas). */
+  trophies: Record<string, string[]>;
+  survival: Record<string, number[]>;
+  stats: Record<string, Record<string, number>>;
 }
 
 const KEY = "vectorcitos-run:v2";
-let data: Data = { lang: detectLang(), muted: false, music: true, current: "", profiles: {}, history: {}, time: {}, daily: {}, online: {}, help: true, guideSeen: {}, coins: {}, owned: {}, worn: {}, gift: {} };
+let data: Data = { lang: detectLang(), muted: false, music: true, current: "", profiles: {}, history: {}, time: {}, daily: {}, online: {}, help: true, guideSeen: {}, coins: {}, owned: {}, worn: {}, gift: {}, trophies: {}, survival: {}, stats: {} };
 try {
   const raw = localStorage.getItem(KEY);
   if (raw) data = { ...data, ...JSON.parse(raw) };
 } catch { /* sin almacenamiento: se juega igual, sin guardar */ }
 
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* nada */ } };
+/** Progreso de un jugador (lo que se guarda en la cuenta y se une entre dispositivos). Misma forma que api/_account.ts. */
+export interface Snapshot {
+  name: string; profile: Record<string, Best>; history: Run[]; time: number;
+  daily: Daily; coins: number; owned: string[]; worn: Record<string, string>; gift: string;
+  trophies?: string[]; survival?: number[]; stats?: Record<string, number>;
+  /** Lo que costó cada cosmético comprado (para fusionar las monedas como «ganadas − gastadas»; ver api/_account.ts). */
+  paid?: Record<string, number>;
+}
+
+const listeners: (() => void)[] = [];
+const write = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* nada */ } };
+const save = () => { write(); listeners.forEach((f) => f()); };
 
 export const store = {
   get lang() { return data.lang; },
@@ -44,7 +61,27 @@ export const store = {
   set music(v: boolean) { data.music = v; save(); },
   get muted() { return data.muted; },
   set muted(v: boolean) { data.muted = v; save(); },
+  /** Avisa cuando cambia el progreso (para sincronizar la cuenta). */
+  onChange(fn: () => void) { listeners.push(fn); },
   get current() { return data.current; },
+  /** El progreso del jugador actual, listo para la cuenta. */
+  snapshot(): Snapshot {
+    const n = data.current;
+    return { name: n, profile: { ...(data.profiles[n] ?? {}) }, history: data.history[n] ?? [], time: data.time[n] ?? 0, daily: data.daily[n] ?? { streak: 0, last: "", days: {} },
+      coins: data.coins[n] ?? 0, owned: data.owned[n] ?? [], worn: { ...(data.worn[n] ?? {}) } as Record<string, string>, gift: data.gift[n] ?? "",
+      trophies: data.trophies[n] ?? [], survival: data.survival[n] ?? [], stats: { ...(data.stats[n] ?? {}) },
+      paid: Object.fromEntries((data.owned[n] ?? []).flatMap((id) => { const it = ITEMS.find((i) => i.id === id); return it && !it.reward && !it.admin && it.price > 0 ? [[id, it.price]] : []; })) };
+  },
+  /** Aplica el progreso unido que devolvió la cuenta (no vuelve a avisar, para no sincronizar en bucle). */
+  applySnapshot(s: Snapshot) {
+    const n = s.name || data.current || "Jugador";
+    data.current = n;
+    data.profiles[n] = s.profile; data.history[n] = s.history; data.time[n] = s.time; data.daily[n] = s.daily;
+    data.coins[n] = s.coins; data.owned[n] = s.owned; data.worn[n] = s.worn as Partial<Record<Slot, string>>; data.gift[n] = s.gift;
+    data.trophies[n] = s.trophies ?? []; data.survival[n] = s.survival ?? []; data.stats[n] = s.stats ?? {};
+    data.guideSeen[n] = true; // quien ya tiene cuenta no necesita la guía otra vez
+    write();
+  },
   get names() { return Object.keys(data.profiles); },
   login(name: string) {
     data.current = name;
@@ -82,7 +119,7 @@ export const store = {
   /** Compra un accesorio y lo deja puesto. false si no alcanzan las monedas. */
   buy(id: string) {
     const it = ITEMS.find((i) => i.id === id);
-    if (!it || this.owns(id) || this.coins < it.price) return false;
+    if (!it || this.owns(id) || this.coins < it.price || !forSale(it)) return false;
     if (!isAdmin()) data.coins[data.current] = this.coins - it.price;
     (data.owned[data.current] ??= []).push(id);
     this.wear(it.slot, id);
@@ -133,14 +170,27 @@ export const store = {
   },
   best(id: number): Best | undefined { return data.profiles[data.current]?.[id]; },
   /** Un nivel de la progresión se abre cuando el anterior tiene al menos una estrella. La práctica siempre está abierta. */
+  /** Estrellas conseguidas en total (abren los mundos). */
+  get totalStars() { return LEVELS.reduce((n, l) => n + (this.best(l.id)?.stars ?? 0), 0); },
+  worldOpen(d: Diff) { return worldOpen(d, this.totalStars); },
   unlocked(id: number) {
     const lv = LEVELS.find((l) => l.id === id);
     if (!lv) return false;
-    if (lv.free) return true;
-    const seq = LEVELS.filter((l) => !l.free);
-    const i = seq.findIndex((l) => l.id === id);
-    return i === 0 || (i > 0 && !!this.best(seq[i - 1].id));
+    const seq = LEVELS.filter((l) => l.diff === lv.diff), i = seq.findIndex((l) => l.id === id);
+    return levelOpen({ world: lv.diff, index: i, free: lv.free, prevCleared: i > 0 && !!this.best(seq[i - 1].id), totalStars: this.totalStars });
   },
+  // ---- v1.0.0: supervivencia, trofeos y contadores
+  survived(id: number) { return !!data.survival[data.current]?.includes(id); },
+  /** Marca el nivel como superado en supervivencia; true si es la primera vez. */
+  survive(id: number) { const s = (data.survival[data.current] ??= []); if (s.includes(id)) return false; s.push(id); save(); return true; },
+  get survivalCount() { return data.survival[data.current]?.length ?? 0; },
+  get claimed(): string[] { return data.trophies[data.current] ?? []; },
+  claim(id: string) { const t = (data.trophies[data.current] ??= []); if (t.includes(id)) return false; t.push(id); save(); return true; },
+  stat(k: string) { return data.stats[data.current]?.[k] ?? 0; },
+  /** Suma a un contador (n) o guarda el máximo (max). */
+  bump(k: string, n = 1, max = false) { const s = (data.stats[data.current] ??= {}); s[k] = max ? Math.max(s[k] ?? 0, n) : (s[k] ?? 0) + n; save(); },
+  /** Regala un cosmético (premio de un trofeo) sin cobrarlo. */
+  grant(id: string) { const o = (data.owned[data.current] ??= []); if (!o.includes(id)) { o.push(id); save(); } },
   record(id: number, r: Best) {
     const p = data.profiles[data.current];
     const old = p[id];
@@ -149,3 +199,6 @@ export const store = {
     return better;
   },
 };
+
+/** Se puede comprar hoy: no es premio de trofeo y, si es de temporada, la temporada está en curso. */
+export const forSale = (it: { reward?: true; season?: string }) => !it.reward && (!it.season || activeSeason()?.id === it.season);

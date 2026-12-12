@@ -77,6 +77,8 @@ const MOODS = {
   easy:   { root: 110, ms: 240, beat: true },
   medium: { root: 123, ms: 210, beat: true },
   hard:   { root: 131, ms: 180, beat: true },
+  veryEasy: { root: 110, ms: 260, beat: false },
+  extreme: { root: 139, ms: 160, beat: true },
   practice: { root: 104, ms: 270, beat: false },
 };
 export type Mood = keyof typeof MOODS;
@@ -106,8 +108,11 @@ let cur: { src: AudioBufferSourceNode; g: GainNode } | null = null;
 let want: Mood = "menu";
 let playing = false;
 
+/** Mapas nuevos sin pista propia (todavía): usan la de su vecino. */
+const FILE: Partial<Record<Mood, string>> = { veryEasy: "easy", extreme: "hard" };
+
 function load(name: Mood) {
-  return (loading[name] ??= fetch(`/audio/${name}.mp3`)
+  return (loading[name] ??= fetch(`/audio/${FILE[name] ?? name}.mp3`)
     .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
     .then((b) => ensure().decodeAudioData(b))
     .then((buf) => { tracks[name] = buf; })

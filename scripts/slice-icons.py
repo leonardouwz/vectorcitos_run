@@ -16,6 +16,7 @@ NAMES = [
     ["visor", "bow", "scarf", "cape", "wings", "jetpack", "sparks", "hearts", "stars", "flames", "rainbow", "paint"],
     ["propeller", "chef", "headband", "cowboy", "heartglasses", "medal", "tie", "devbadge", "tools", "pencil", "infinity", "combo"],
     ["pirate", "beanie", "flowers", "starshades", "domino", "glasses3d", "backpack", "batwings", "bellcollar", "notes", "bolts", "bubbles"],
+    ["santahat", "antlers", "xmaslights", "snow", "trophy-bronze", "trophy-silver", "trophy-gold", "trophy-season", "heart", "heartbroken", "elfhat", "startopper"],
 ]
 COLS, ROWS, OUT = 4, 3, 128
 root = Path(__file__).resolve().parent.parent
@@ -55,6 +56,19 @@ def cutout(rgb: np.ndarray, white: int = 238) -> np.ndarray:
     return np.dstack([out, alpha * 255]).astype(np.uint8)
 
 
+_rembg = None
+
+
+def cutout_soft(rgb: np.ndarray) -> np.ndarray:
+    """Hojas con fondo degradado (sheet6 en adelante): recorte con rembg (pip install "rembg[cpu]")."""
+    global _rembg
+    from rembg import new_session, remove
+    _rembg = _rembg or new_session("isnet-general-use")
+    out = np.array(remove(Image.fromarray(rgb), session=_rembg).convert("RGBA"))
+    out[..., 3] = np.clip((out[..., 3].astype(float) - 40) * 2.2, 0, 255)  # el modelo deja translúcidas zonas brillantes
+    return out
+
+
 def drop_specks(rgba: np.ndarray) -> np.ndarray:
     """Quita restos de los iconos vecinos que se cuelan en los bordes de la celda (piezas pequeñas sueltas)."""
     from scipy import ndimage
@@ -76,7 +90,7 @@ for s, names in enumerate(NAMES):
         c, r = i % COLS, i // COLS
         box = (int(c * cw), int(r * ch), int((c + 1) * cw), int((r + 1) * ch))
         cell = np.array(sheet.crop(box))
-        rgba = cutout(cell, 252 if name in ("chef", "glasses3d", "bubbles", "beanie") else 238)
+        rgba = cutout_soft(cell) if s >= 6 else cutout(cell, 252 if name in ("chef", "glasses3d", "bubbles", "beanie") else 238)
         if s >= 4: rgba = drop_specks(rgba)
         ys, xs = np.where(rgba[..., 3] > 20)
         x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
