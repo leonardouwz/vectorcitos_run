@@ -8,7 +8,7 @@ import * as ui from "./ui";
 import { art, openHub } from "./hub";
 
 const PENDING = "vectorcitos-run:gift-pending";
-const { tr, esc } = ui;
+const tr = (k: Parameters<typeof ui.tr>[0]) => ui.tr(k), esc = (s: string) => ui.esc(s); // por función: hay un ciclo de imports con ui.ts
 const read = () => { try { return localStorage.getItem(PENDING); } catch { return null; } };
 const clear = () => { try { localStorage.removeItem(PENDING); } catch { /* sin almacenamiento */ } };
 
