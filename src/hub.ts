@@ -17,6 +17,7 @@ import { forSale, store } from "./store";
 import { activeSeason, seasonById, seasonEnd, seasonMonth } from "./seasons";
 import { entries, versionText } from "./version";
 import * as account from "./account";
+import { redeemPending } from "./gift";
 import * as perf from "./perf";
 import { openCommunity } from "./community";
 import { QUALITIES, getQuality, setQuality, type Quality } from "./quality";
@@ -360,7 +361,7 @@ function shopView(): { html: string; mount: (r: HTMLElement) => void } {
   const current = () => { const worn = store.worn; return { worn, sel: ITEMS.find((i) => i.id === preview && i.slot === shopTab) ?? ITEMS.find((i) => i.id === worn[shopTab]) ?? null }; };
   const cardsHtml = () => {
     const { worn, sel } = current();
-    return ITEMS.filter((i) => i.slot === shopTab && (!i.admin || isAdmin())).sort((a, b) => a.price - b.price).map((i) => {
+    return ITEMS.filter((i) => i.slot === shopTab && (!i.admin || isAdmin()) && (!i.exclusive || store.owns(i.id))).sort((a, b) => a.price - b.price).map((i) => {
       const has = store.owns(i.id), on = worn[i.slot] === i.id, off = !has && !forSale(i);
       return `<button class="h-item ${rarityOfItem(i)} ${on ? "wearing" : ""} ${has ? "owned" : ""} ${off ? "off" : ""} ${i.season ? "seasonal" : ""} ${sel?.id === i.id ? "sel" : ""}" data-id="${i.id}" aria-pressed="${sel?.id === i.id}">
         <span class="h-itemart">${art(i)}</span>${i.slot === "title" ? "" : `<b>${i.name[store.lang]}</b>`}
@@ -646,6 +647,7 @@ export function openHub(tab?: HubTab, push = true) {
       ui.onLeave(() => { ro.disconnect(); mapStop?.(); });
       render(false);
       showNews();
+      void showGift();
     }, true);
   } else render(false);
   if (push && history.state?.hub !== cur) history.pushState({ hub: cur }, "");
@@ -673,6 +675,28 @@ function showNews() {
   d.addEventListener("click", (e) => { if (e.target === d) close(); }); // tocar fuera cierra
   d.addEventListener("close", () => d.remove());
   d.showModal();
+}
+
+// ---------- Regalo por código (QR): al abrir el enlace `?regalo=…` se canjea y se celebra con una ventana
+async function showGift() {
+  const r = await redeemPending();
+  if (!r) return;
+  if ("error" in r) { sfx.error(); ui.toast(`${ic("gift")} ${tr(r.error === "used_up" ? "giftUsedUp" : r.error === "expired" ? "giftExpired" : "giftInvalid")}`); return; }
+  document.querySelector(".h-news")?.remove(); // el regalo manda sobre las novedades
+  const items = r.items.map((id) => ITEMS.find((i) => i.id === id)).filter((i): i is (typeof ITEMS)[number] => !!i);
+  const d = document.createElement("dialog");
+  d.className = "h-news h-gift"; d.setAttribute("aria-labelledby", "h-giftt");
+  d.innerHTML = `<div class="h-wincard"><header><div><em>${tr("giftKicker")}</em><h3 id="h-giftt">${tr("giftTitle")}</h3></div><button class="h-iconbtn" id="h-giftx" aria-label="${tr("closeBtn")}">${gl("close")}</button></header>
+    <p class="h-giftp">${tr("giftText")}</p>
+    <ul>${items.map((i) => `<li><span class="h-giftart">${art(i)}</span><span><b>${esc(i.name[store.lang])}</b><br>${esc(i.blurb[store.lang])}</span></li>`).join("")}</ul>
+    <button class="h-cta" id="h-giftok" autofocus>${gl("check")} ${tr("giftOk")}</button></div>`;
+  document.body.appendChild(d);
+  const close = () => { sfx.click(); d.close(); };
+  d.querySelector("#h-giftx")!.addEventListener("click", close); d.querySelector("#h-giftok")!.addEventListener("click", close);
+  d.addEventListener("click", (e) => { if (e.target === d) close(); });
+  d.addEventListener("close", () => d.remove());
+  d.showModal();
+  sfx.fanfare(); ui.getWorld().win(); updateHud();
 }
 
 function go(tab: HubTab) {

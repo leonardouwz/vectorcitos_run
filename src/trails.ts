@@ -114,6 +114,14 @@ export const STYLES: Record<string, Style> = {
     spawn: (p, v) => { p.set(r(-1.6, 1.6), r(1.8, 3.6), r(-0.5, 0.8)); v.set(0, r(-1.4, -0.6), r(0.08, 0.3)); },
     grav: 1.2, spin: 0, color: (k, s, t, o) => hsl(0.38, 1, mix(0.78, 0.4, k) * mix(0.8, 1, s), o), alpha: (k, s, t) => bell(k) * (0.6 + 0.4 * Math.sin(t * 20 + s * 60)), scale: () => 1,
   },
+  // Vapor de cocoa (regalo): nubecitas tibias que suben y motitas de canela
+  "trail-cocoa": {
+    shape: "dot", rate: 46, life: [1.3, 2.0], size: [30, 96],
+    spawn: (p, v) => { p.set(r(-0.6, 0.6), r(0.2, 0.9), r(0.3, 0.8)); v.set(r(-0.15, 0.15), r(0.6, 1.2), r(0.1, 0.3)); },
+    grav: -0.25, spin: 0, sway: 0.7,
+    color: (k, s, t, o) => (s < 0.3 ? hsl(0.07, 0.6, mix(0.42, 0.55, s * 3), o) : hsl(0.08, mix(0.5, 0.25, k), mix(0.9, 0.97, k), o)),
+    alpha: (k, s) => Math.min(1, k * 5) * (1 - k) * (s < 0.3 ? 0.9 : 0.6), scale: (k) => mix(0.5, 1.4, k),
+  },
   // Humo suave que sube y se disuelve
   "trail-smoke": {
     shape: "dot", rate: 40, life: [1.4, 2.2], size: [60, 120],
