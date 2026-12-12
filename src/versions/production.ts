@@ -52,4 +52,5 @@ export const PRODUCTION: Entry[] = [
       ],
     },
   },
+  { version: "1.0.1", date: "2026-12-12", es: "Arreglo importante en la tienda: tras entrar varias veces, comprar o poner un cosmético se cancelaba solo (parecía que desaparecía y que el botón no funcionaba). Y todas las auras ahora se ven igual: anillo en el suelo, envoltura de luz y partículas.", en: "Important shop fix: after opening it a few times, buying or equipping a cosmetic cancelled itself (it looked like it vanished and the button did nothing). All auras now look consistent too: ground ring, light shell and particles." },
 ];
