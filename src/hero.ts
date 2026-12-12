@@ -321,6 +321,16 @@ export function createHero(scene: THREE.Scene, envTex: THREE.Texture | null = nu
     anim.startopper = (t) => { starG.rotation.y = Math.sin(t * 1.2) * 0.5; starM.emissiveIntensity = 0.7 + Math.sin(t * 3) * 0.3; };
     for (const id of ["santahat", "antlers", "startopper"]) { accessories[id].scale.multiplyScalar(1.45); accessories[id].position.y -= 0.04; }
     accessories.elfhat.scale.multiplyScalar(1.2); accessories.elfhat.position.y += 0.04;
+    // Taza de chocolate (regalo por código): taza roja con franja blanca, chocolate, malvaviscos y vapor que sube
+    const mugR = mat(0xc8102e, 0x4a0410, { roughness: 0.35 }), mugW = mat(0xfff6ec, 0x6a5a50, { roughness: 0.5 });
+    const steamM = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdddddd, transparent: true, opacity: 0.45, depthWrite: false });
+    const steam = [0, 1, 2].map((k) => at(ball((0.09 + k * 0.02) * sc, steamM), 0, 0, 0));
+    const mallow = (x: number, z: number, a: number) => { const m = mesh(new RoundedBoxGeometry(0.13 * sc, 0.09 * sc, 0.13 * sc, 2, 0.03 * sc), mat(0xffffff, 0xa09aa8)); m.position.set(x * sc, 0.47 * sc, z * sc); m.rotation.set(0.3, a, 0.2); return m; };
+    set("cocoamug", head(at(cyl(0.34 * sc, 0.3 * sc, 0.48 * sc, mugR), 0, 0.24 * sc, 0), at(cyl(0.345 * sc, 0.335 * sc, 0.08 * sc, mugW), 0, 0.3 * sc, 0),
+      at(cyl(0.3 * sc, 0.3 * sc, 0.02 * sc, mat(0x5a2e14, 0x1a0a04, { roughness: 0.4 })), 0, 0.44 * sc, 0), mallow(-0.1, -0.06, 0.4), mallow(0.1, 0.05, 1.1), mallow(0.0, 0.12, 2),
+      at(mesh(new THREE.TorusGeometry(0.13 * sc, 0.04 * sc, 10, 24, Math.PI * 1.3).rotateZ(-Math.PI * 0.65), mugR), 0.36 * sc, 0.24 * sc, 0), ...steam));
+    anim.cocoamug = (t) => steam.forEach((s, k) => { const f = (t * 0.45 + k / 3) % 1; s.position.set(Math.sin(t * 2 + k * 2) * 0.08 * sc, (0.55 + f * 0.6) * sc, 0); s.scale.setScalar(0.6 + f * 0.9); s.visible = f < 0.92; });
+    accessories.cocoamug.scale.multiplyScalar(1.3); accessories.cocoamug.position.y -= 0.02;
     // Luces de Navidad (cuerpo): cable verde alrededor del pecho con focos de colores que parpadean
     const wire = mesh(new THREE.TorusGeometry(1, 0.025, 6, 48).rotateX(Math.PI / 2), mat(0x1a5a2a, 0x082010));
     wire.scale.set((A.bodyW + 0.05) * sc, 1, (A.bodyD + 0.05) * sc);

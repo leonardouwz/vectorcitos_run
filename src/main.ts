@@ -7,8 +7,10 @@ import { applyDevice, noteKey } from "./device";
 import { createScene } from "./scene";
 import { refreshLevels } from "./remote";
 import { start } from "./ui";
+import { captureGift } from "./gift";
 
 applyDevice();
+captureGift();
 addEventListener("keydown", noteKey);
 
 // Con el teclado de pantalla abierto, la zona visible es más baja: se ajusta para que la frase no quede tapada.

@@ -27,6 +27,8 @@ export interface Item {
   season?: SeasonId;
   /** Premio de un trofeo: no se vende. */
   reward?: true;
+  /** Regalo por código (QR, api/_gifts.ts): no se vende y solo aparece en la tienda de quien lo canjeó. */
+  exclusive?: true;
 }
 
 export const SLOTS: Slot[] = ["head", "face", "body", "skin", "trail", "title", "aura"];
@@ -189,6 +191,10 @@ export const ITEMS: Item[] = [
   { id: "xmaslights", slot: "body", price: 240, icon: "xmaslights", season: "navidad", name: { es: "Luces navideñas", en: "Holiday lights" }, blurb: { es: "Focos de colores que parpadean al correr.", en: "Colored bulbs that blink as you run." } },
   { id: "startopper", slot: "head", price: 320, icon: "startopper", season: "navidad", name: { es: "Estrella del árbol", en: "Tree-top star" }, blurb: { es: "La punta del árbol, ahora en tu cabeza.", en: "The top of the tree, now on your head." } },
   { id: "trail-snow", slot: "trail", price: 400, icon: "snow", trail: 0xffffff, shape: "flake", reward: true, season: "navidad", name: { es: "Nevada", en: "Snowfall" }, blurb: { es: "Premio del trofeo de Navidad.", en: "Christmas trophy reward." } },
+  // ---- Regalos por código (QR): invisibles para los demás en la tienda; solo se ven puestos.
+  { id: "cocoamug", slot: "head", price: 1, icon: "cocoamug", exclusive: true, name: { es: "Taza de chocolate", en: "Hot cocoa mug" }, blurb: { es: "Humeante y con malvaviscos. Solo se consigue como regalo.", en: "Steaming, with marshmallows. Gift only." } },
+  { id: "trail-cocoa", slot: "trail", price: 1, icon: "trail-cocoa", trail: 0xf3dcc4, shape: "dot", exclusive: true, name: { es: "Vapor de cocoa", en: "Cocoa steam" }, blurb: { es: "Nubecitas tibias y canela al correr. Solo como regalo.", en: "Warm puffs and cinnamon as you run. Gift only." } },
+  { id: "title-fan", slot: "title", price: 1, icon: "gift", tint: ["#ffe08a", "#ff6b8a"], exclusive: true, name: { es: "Fan n.º 1", en: "Number 1 fan" }, blurb: { es: "Un título que no está en venta.", en: "A title that is not for sale." } },
 ];
 
 export const SLOT_NAMES: Record<Slot, Record<Lang, string>> = {
@@ -208,7 +214,7 @@ export const RARITY_NAMES: Record<Rarity, Record<Lang, string>> = {
   epic: { es: "Épico", en: "Epic" },
   legendary: { es: "Legendario", en: "Legendary" },
 };
-export const rarityOfItem = (i: Item): Rarity => (i.admin ? "legendary" : rarityOf(i.price));
+export const rarityOfItem = (i: Item): Rarity => (i.admin || i.exclusive ? "legendary" : rarityOf(i.price));
 /** Rareza según el precio: se ve en el borde de cada tarjeta y en los efectos de la compra. */
 export const rarityOf = (price: number): Rarity => (price >= 700 ? "legendary" : price >= 300 ? "epic" : price >= 120 ? "rare" : "common");
 

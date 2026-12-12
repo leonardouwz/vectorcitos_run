@@ -1,6 +1,7 @@
 import { del, get, put } from "@vercel/blob";
 import { checkHandle, levelScore, makeEntry, ownerId, addMark, type Entry, type Mark } from "./_community.js";
 import { readJson, writeJson } from "./_store.js";
+import { redeem } from "./_gifts.js";
 import { cleanSnapshot, emptySnapshot, mergeSnapshots, signSession, verifyGoogle, verifySession, type Snapshot } from "./_account.js";
 
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
@@ -65,6 +66,13 @@ export async function POST(request: Request) {
   }
 
   const sub = verifySession(bearer(request), secret);
+  // Canje de un código de regalo (QR): con cuenta queda ligado a la cuenta; sin ella, a un identificador aleatorio del dispositivo.
+  if (body.op === "redeem") {
+    const device = String(body.device ?? "");
+    if (!sub && !/^[\w-]{12,40}$/.test(device)) return json({ error: "invalid" }, 400);
+    const r = await redeem(body.code, sub ? `g:${sub}` : `d:${device}`);
+    return "error" in r ? json(r, r.error === "invalid" ? 404 : 410) : json(r);
+  }
   if (!sub) return json({ error: "unauthorized" }, 401);
   const old = await load(sub);
   if (!old) return json({ error: "unauthorized" }, 401);

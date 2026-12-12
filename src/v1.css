@@ -402,6 +402,11 @@ html[data-px="onelayer"] .h-label { will-change: auto; }
 .h-news li { display: flex; gap: 10px; align-items: flex-start; color: var(--text-2); font: 500 .95rem/1.45 var(--sans); }
 .h-news li .gl { width: 18px; height: 18px; margin-top: 2px; stroke: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .h-news .h-wincard { animation: none; } }
+.h-gift .h-giftp { margin: 0 0 12px; color: var(--text-2); font: 500 .95rem/1.45 var(--sans); }
+.h-gift li { align-items: center; }
+.h-gift li b { color: var(--text); }
+.h-giftart { flex: none; min-width: 56px; max-width: 132px; padding: 0 8px; height: 56px; font-size: .82rem; white-space: nowrap; display: grid; place-items: center; border-radius: var(--r-md); background: linear-gradient(160deg, rgb(255 200 87 / .22), rgb(255 107 138 / .14)); border: 1px solid rgb(255 200 87 / .35); }
+.h-giftart .ic, .h-giftart img { width: 44px; height: 44px; }
 
 /* ---------- Trofeos (Progreso) y temporada (Tienda) */
 .h-card h3 small { color: var(--text-2); letter-spacing: 0; margin-left: 6px; }

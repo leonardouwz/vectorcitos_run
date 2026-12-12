@@ -116,6 +116,12 @@ export const store = {
     if (it?.admin) return isAdmin(); // los de desarrollador solo existen en el modo admin
     return !!data.owned[data.current]?.includes(id);
   },
+  /** Regalo canjeado con un código: se añaden los cosméticos (sin coste) y se pone el primero de cada ranura. */
+  grantGift(ids: string[]) {
+    const own = (data.owned[data.current] ??= []), w = (data.worn[data.current] ??= {});
+    for (const id of ids) { const it = ITEMS.find((i) => i.id === id); if (!it || own.includes(id)) continue; own.push(id); w[it.slot] = id; }
+    save();
+  },
   /** Compra un accesorio y lo deja puesto. false si no alcanzan las monedas. */
   buy(id: string) {
     const it = ITEMS.find((i) => i.id === id);
@@ -201,4 +207,4 @@ export const store = {
 };
 
 /** Se puede comprar hoy: no es premio de trofeo y, si es de temporada, la temporada está en curso. */
-export const forSale = (it: { reward?: true; season?: string }) => !it.reward && (!it.season || activeSeason()?.id === it.season);
+export const forSale = (it: { reward?: true; exclusive?: true; season?: string }) => !it.reward && !it.exclusive && (!it.season || activeSeason()?.id === it.season);
