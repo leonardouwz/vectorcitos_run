@@ -137,3 +137,19 @@ test("cuenta nueva: lo del dispositivo se sube entero; otro dispositivo vacío l
   const r4 = await (await call({ op: "sync", snapshot: {} }, r2.session)).json();
   expect(r4.snapshot).toEqual(r1.snapshot);
 });
+
+// ---- Códigos de regalo (QR)
+test("canjear un regalo: 10 usos, el mismo jugador no gasta otro, código mal escrito o agotado", async () => {
+  const call = (body: object, token?: string) => POST(new Request("https://x/api/account", { method: "POST", headers: token ? { authorization: `Bearer ${token}` } : {}, body: JSON.stringify(body) }));
+  const ok = await call({ op: "redeem", code: "nav-wv9a mlbg", device: "dispositivo-000001" });
+  expect(ok.status).toBe(200);
+  expect((await ok.json()).items).toEqual(["cocoamug", "trail-cocoa", "title-fan"]);
+  expect((await call({ op: "redeem", code: "NAV-WV9A-MLBG", device: "dispositivo-000001" })).status).toBe(200); // repetir no gasta
+  expect((await call({ op: "redeem", code: "NAV-XXXX-XXXX", device: "dispositivo-000002" })).status).toBe(404);
+  expect((await call({ op: "redeem", code: "NAV-WV9A-MLBG" })).status).toBe(400); // sin cuenta ni dispositivo
+  const token = signSession("g7", "s3cret");
+  for (let k = 2; k <= 9; k++) expect((await call({ op: "redeem", code: "NAVWV9AMLBG", device: `dispositivo-00000${k}` })).status).toBe(200);
+  expect((await call({ op: "redeem", code: "NAVWV9AMLBG" }, token)).status).toBe(200); // décimo uso, con cuenta
+  expect((await call({ op: "redeem", code: "NAVWV9AMLBG", device: "dispositivo-000099" })).status).toBe(410); // agotado
+  expect((await call({ op: "redeem", code: "NAVWV9AMLBG" }, token)).status).toBe(200); // quien ya lo tenía sigue pudiendo
+});

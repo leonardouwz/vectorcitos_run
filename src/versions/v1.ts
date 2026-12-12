@@ -75,4 +75,9 @@ export const V1: Entry[] = [
     es: "Dos tipos nuevos de cosméticos: 14 títulos (texto con degradado junto a tu nombre y en el ranking) y 12 auras (resplandor suave con anillo, luz y partículas alrededor de Vectorcito, sin destellos fuertes).",
     en: "Two new cosmetic types: 14 titles (gradient text next to your name and in the ranking) and 12 auras (soft glow with ring, light and particles around Vectorcito, no harsh flashes).",
   },
+  {
+    version: "1.1.0", date: "2026-12-12",
+    es: "Regalos por código QR: el enlace ?regalo=CÓDIGO desbloquea cosméticos exclusivos que no aparecen en la tienda de los demás (primer regalo: Taza de chocolate, estela Vapor de cocoa y título Fan n.º 1). Cada código tiene un número de usos y no se gasta dos veces por la misma persona.",
+    en: "Gift codes via QR: the ?regalo=CODE link unlocks exclusive cosmetics that don't show up in anyone else's shop (first gift: Hot cocoa mug, Cocoa steam trail and Number 1 fan title). Each code has a set number of uses and the same person never spends two.",
+  },
 ];

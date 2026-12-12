@@ -40,7 +40,7 @@ beforeEach(() => {
   });
 });
 
-const HEAD = ITEMS.filter((i) => i.slot === "head" && !i.reward && !i.season && !i.admin && i.price > 0).sort((a, b) => a.price - b.price);
+const HEAD = ITEMS.filter((i) => i.slot === "head" && !i.reward && !i.season && !i.admin && !i.exclusive && i.price > 0).sort((a, b) => a.price - b.price);
 const cheap = HEAD[0], mid = HEAD[1];
 const stars = (n: number) => ({ stars: n, wpm: 30 + n * 10, acc: 95 });
 /** Lo que se compara entre dispositivos (sin ajustes de la aplicación). */
