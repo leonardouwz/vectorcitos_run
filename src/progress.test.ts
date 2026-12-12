@@ -254,3 +254,19 @@ test("cuenta de Google nueva en un dispositivo vacío: el jugador se llama como 
   expect(c.store.current).toBe("Ana"); // el nombre de Google de la prueba
   expect(c.store.snapshot().coins).toBe(0);
 });
+
+test("regalo de Navidad: se canjea una sola vez, no cambia las monedas, no cuenta como gastado y llega a los otros dispositivos", async () => {
+  const { GIFT_PACKS } = await import("./cosmetics");
+  const a = await veteran(); await a.account.login("g1");
+  const coins = a.store.coins;
+  const got = a.store.redeemPack("navidad-2026");
+  expect(got.length).toBeGreaterThan(10);
+  expect(a.store.redeemPack("navidad-2026")).toEqual([]); // segunda vez: nada nuevo
+  expect(a.store.redeemPack("no-existe")).toEqual([]);
+  for (const id of GIFT_PACKS["navidad-2026"]) { expect(a.store.owns(id)).toBe(true); expect(Object.keys(a.store.snapshot().paid ?? {})).not.toContain(id); }
+  expect(a.store.coins).toBe(coins);
+  expect(await a.account.sync()).toBe(true);
+  expect(a.store.coins).toBe(coins);
+  const b = await boot(); await b.account.login("g1"); await b.account.sync();
+  for (const id of GIFT_PACKS["navidad-2026"]) expect(b.store.owns(id)).toBe(true);
+});

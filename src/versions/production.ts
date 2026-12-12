@@ -52,4 +52,5 @@ export const PRODUCTION: Entry[] = [
       ],
     },
   },
+  { version: "1.0.1", date: "2026-12-13", es: "Regalo de Navidad: canjea el código de tu tarjeta (por QR o en Ajustes) y recibe una taza de chocolate, la barba de Papá Noel, la estela Vapor de cocoa, un título exclusivo, toda la Navidad desbloqueada y varias sorpresas.", en: "Christmas gift: redeem the code on your card (by QR or in Settings) to get a hot cocoa mug, a Santa beard, the Cocoa steam trail, an exclusive title, all the Christmas items unlocked and a few surprises." },
 ];
