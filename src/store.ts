@@ -3,7 +3,7 @@ import { LEVELS, type Diff, type Lang } from "./content";
 import { levelOpen, worldOpen } from "./worlds";
 import { detectLang } from "./i18n";
 import { dateKey, nextStreak, prevKey } from "./modes";
-import { ITEMS, giftFor, type Slot } from "./cosmetics";
+import { ITEMS, giftFor, GIFT_PACKS, GIFT_FREE, type Slot } from "./cosmetics";
 import { isAdmin } from "./remote";
 
 export interface Best { stars: number; wpm: number; acc: number }
@@ -70,7 +70,7 @@ export const store = {
     return { name: n, profile: { ...(data.profiles[n] ?? {}) }, history: data.history[n] ?? [], time: data.time[n] ?? 0, daily: data.daily[n] ?? { streak: 0, last: "", days: {} },
       coins: data.coins[n] ?? 0, owned: data.owned[n] ?? [], worn: { ...(data.worn[n] ?? {}) } as Record<string, string>, gift: data.gift[n] ?? "",
       trophies: data.trophies[n] ?? [], survival: data.survival[n] ?? [], stats: { ...(data.stats[n] ?? {}) },
-      paid: Object.fromEntries((data.owned[n] ?? []).flatMap((id) => { const it = ITEMS.find((i) => i.id === id); return it && !it.reward && !it.admin && it.price > 0 ? [[id, it.price]] : []; })) };
+      paid: Object.fromEntries((data.owned[n] ?? []).flatMap((id) => { const it = ITEMS.find((i) => i.id === id); return it && !it.reward && !it.admin && !GIFT_FREE.has(id) && it.price > 0 ? [[id, it.price]] : []; })) };
   },
   /** Aplica el progreso unido que devolvió la cuenta (no vuelve a avisar, para no sincronizar en bucle). */
   applySnapshot(s: Snapshot) {
@@ -124,6 +124,13 @@ export const store = {
     (data.owned[data.current] ??= []).push(id);
     this.wear(it.slot, id);
     return true;
+  },
+  /** Abre un paquete de regalo: añade lo que falte y devuelve los ids nuevos (en orden). */
+  redeemPack(pack: string): string[] {
+    const mine = (data.owned[data.current] ??= []), fresh = (GIFT_PACKS[pack] ?? []).filter((id) => !mine.includes(id));
+    mine.push(...fresh);
+    if (fresh.length) save();
+    return fresh;
   },
   get worn(): Partial<Record<Slot, string>> {
     const w = data.worn[data.current] ?? {};
@@ -201,4 +208,4 @@ export const store = {
 };
 
 /** Se puede comprar hoy: no es premio de trofeo y, si es de temporada, la temporada está en curso. */
-export const forSale = (it: { reward?: true; season?: string }) => !it.reward && (!it.season || activeSeason()?.id === it.season);
+export const forSale = (it: { reward?: true; gift?: true; season?: string }) => !it.reward && !it.gift && (!it.season || activeSeason()?.id === it.season);

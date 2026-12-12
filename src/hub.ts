@@ -19,6 +19,7 @@ import { entries, versionText } from "./version";
 import * as account from "./account";
 import * as perf from "./perf";
 import { openCommunity } from "./community";
+import { openPendingGift, openRedeem } from "./gift";
 import { QUALITIES, getQuality, setQuality, type Quality } from "./quality";
 import * as ui from "./ui";
 import { awardTrophies, trophyCtx } from "./awards";
@@ -360,7 +361,7 @@ function shopView(): { html: string; mount: (r: HTMLElement) => void } {
   const current = () => { const worn = store.worn; return { worn, sel: ITEMS.find((i) => i.id === preview && i.slot === shopTab) ?? ITEMS.find((i) => i.id === worn[shopTab]) ?? null }; };
   const cardsHtml = () => {
     const { worn, sel } = current();
-    return ITEMS.filter((i) => i.slot === shopTab && (!i.admin || isAdmin())).sort((a, b) => a.price - b.price).map((i) => {
+    return ITEMS.filter((i) => i.slot === shopTab && (!i.admin || isAdmin()) && (!i.gift || store.owns(i.id))).sort((a, b) => a.price - b.price).map((i) => {
       const has = store.owns(i.id), on = worn[i.slot] === i.id, off = !has && !forSale(i);
       return `<button class="h-item ${rarityOfItem(i)} ${on ? "wearing" : ""} ${has ? "owned" : ""} ${off ? "off" : ""} ${i.season ? "seasonal" : ""} ${sel?.id === i.id ? "sel" : ""}" data-id="${i.id}" aria-pressed="${sel?.id === i.id}">
         <span class="h-itemart">${art(i)}</span>${i.slot === "title" ? "" : `<b>${i.name[store.lang]}</b>`}
@@ -505,6 +506,7 @@ function moreView(): { html: string; mount: (r: HTMLElement) => void } {
     <section class="h-group">
       ${link("h-who2", "user", tr("player"), esc(store.current))}
       ${link("h-guide", "hands", tr("guide"))}
+      ${link("h-redeem", "gift", tr("giftTitle"), tr("giftRowHint"))}
       ${link("h-box", "mail", tr("box"))}
       <div id="h-install"></div>
     </section>
@@ -525,6 +527,7 @@ function moreView(): { html: string; mount: (r: HTMLElement) => void } {
     });
     r.querySelector("#h-who2")!.addEventListener("click", () => { sfx.click(); ui.profile(() => openHub("more")); });
     r.querySelector("#h-guide")!.addEventListener("click", () => { sfx.click(); ui.guide(() => openHub("more")); });
+    r.querySelector("#h-redeem")!.addEventListener("click", () => { sfx.click(); openRedeem(); });
     r.querySelector("#h-box")!.addEventListener("click", () => { sfx.click(); ui.suggest(() => openHub("more")); });
     r.querySelector("#h-admin")?.addEventListener("click", () => { sfx.click(); ui.adminPanel(); });
     mountAccount(r.querySelector<HTMLElement>("#h-acct")!);
@@ -645,7 +648,7 @@ export function openHub(tab?: HubTab, push = true) {
       const ro = new ResizeObserver(() => frame()); ro.observe(root.querySelector("#h-panel")!); ro.observe(root.querySelector(".h-stage")!);
       ui.onLeave(() => { ro.disconnect(); mapStop?.(); });
       render(false);
-      showNews();
+      if (!openPendingGift()) showNews();
     }, true);
   } else render(false);
   if (push && history.state?.hub !== cur) history.pushState({ hub: cur }, "");

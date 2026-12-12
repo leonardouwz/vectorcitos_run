@@ -79,6 +79,14 @@ export const STYLES: Record<string, Style> = {
     color: (k, s, t, o) => hsl(0.6, mix(0.25, 0.05, s), mix(0.93, 1, s), o),
     alpha: (k, s) => Math.min(1, k * 7) * Math.min(1, (1 - k) * 3) * mix(0.55, 0.9, s), scale: (k) => mix(0.7, 1.15, Math.min(1, k * 3)),
   },
+  // Vapor de cocoa (regalo de Navidad): nubecitas cremas, suaves y translúcidas que suben despacio y se esparcen.
+  "trail-cocoa": {
+    shape: "dot", rate: 34, life: [1.3, 2.1], size: [30, 70],
+    spawn: (p, v) => { p.set(r(-0.9, 0.9), r(0.2, 1.7), r(0.0, 0.8)); v.set(r(-0.15, 0.15), r(0.5, 1.0), r(0.1, 0.4)); },
+    grav: -0.05, spin: 0, sway: 0.7,
+    color: (k, s, t, o) => hsl(mix(0.07, 0.1, s), mix(0.4, 0.15, k), mix(0.68, 0.9, k), o),
+    alpha: (k, s) => Math.min(1, k * 6) * Math.min(1, (1 - k) * 2.2) * mix(0.2, 0.42, s), scale: (k) => mix(0.6, 1.5, k),
+  },
   // Burbujas de jabón que suben bamboleándose y se pierden
   "trail-bubbles": {
     shape: "bubble", rate: 30, life: [1.6, 2.4], size: [44, 96],
