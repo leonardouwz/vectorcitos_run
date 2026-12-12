@@ -16,9 +16,9 @@ Juego web de mecanografía para estudiantes universitarios: se escriben frases c
 
 | Rama | Para qué | Vista previa |
 |---|---|---|
-| `main` | Producción. Solo entra lo aprobado, **por pull request y solo cuando el dueño pide el merge explícitamente.** Hoy: **v0.9.0**. | https://vectorcitos-run.vercel.app |
+| `main` | Producción. Solo entra lo aprobado, **por pull request y solo cuando el dueño pide el merge explícitamente.** Hoy: **v1.0.0** (lanzada el 2026-12-12). | https://vectorcitos-run.vercel.app |
 | `claude/zen-albattani-tmnejk` | «Pruebas»: ideas estructuradas ya definidas, para la versión actual. Hoy está igual que producción (`test.ts` vacío). | https://vectorcitos-run-git-claude-zen-alba-b0cadc-leonardouwz-projects.vercel.app |
-| `claude/conceptos` | Experimentos (modo **Esquiva**). No se mezcla con `main` sin que el dueño lo decida. Versiones 0.10.x. | https://vectorcitos-run-git-claude-conceptos-leonardouwz-projects.vercel.app |
+| `claude/conceptos` | Experimentos (modo **Esquiva**). No se mezcla con `main` sin que el dueño lo decida. Versiones 1.1.x. | https://vectorcitos-run-git-claude-conceptos-leonardouwz-projects.vercel.app |
 | `claude/v1-diseno` | **Rediseño radical para la v1.0.0** (carcasa con HUD, mapa 3D, cuentas, comunidad). Se revisa con el dueño antes de decidir si entra. **Es la rama de trabajo activa.** | https://vectorcitos-run-git-claude-v1-diseno-leonardouwz-projects.vercel.app |
 
 - Lo que sirve a varias ramas se pasa con un merge y se avisa al dueño.
@@ -29,8 +29,8 @@ Juego web de mecanografía para estudiantes universitarios: se escriben frases c
 ## 3. Versiones (v0.0.0)
 
 - 1.º = temporada o cambio realmente grande (la `v1.0.0` es el lanzamiento oficial; ahí se añade la ventana de «novedades de la versión»); 2.º = mecánicas y novedades; 3.º = arreglos y cambios pequeños. Solo cuentan cambios significativos, no cada commit.
-- Cada entorno cuenta aparte y su lista vive en `src/versions/`: `production.ts` (`main`), `test.ts`, `concept.ts` (0.10.x), `v1.ts`. **Cada vez que se haga un cambio que cuente, añade su entrada en el archivo de la rama (es + en).** En pruebas cada cambio sube su número.
-- **En producción solo cuenta el merge:** al hacer merge a `main`, las entradas de `test.ts` se resumen en UNA entrada de `production.ts` que sube un paso sobre la última (tercer número si todo es pequeño; segundo si hay mecánica o novedad) y `test.ts` se vacía. Las de producción ya publicadas no se cambian. Las versiones de conceptos deben ser mayores que la de producción (por eso 0.10.x).
+- Cada entorno cuenta aparte y su lista vive en `src/versions/`: `production.ts` (`main`), `test.ts`, `concept.ts` (1.1.x), `v1.ts`. **Cada vez que se haga un cambio que cuente, añade su entrada en el archivo de la rama (es + en).** En pruebas cada cambio sube su número.
+- **En producción solo cuenta el merge:** al hacer merge a `main`, las entradas de `test.ts` se resumen en UNA entrada de `production.ts` que sube un paso sobre la última (tercer número si todo es pequeño; segundo si hay mecánica o novedad) y `test.ts` se vacía. Las de producción ya publicadas no se cambian. Las versiones de conceptos deben ser mayores que la de producción (por eso 1.1.x desde la v1.0.0).
 - **Novedades:** una entrada con `news` (puntos es/en) abre la ventana de «Novedades» una vez a quien ya jugaba (al jugador nuevo no). Al hacer merge de la v1 a `main`, la entrada de `production.ts` debe llevar ese `news`.
 - Se muestra abajo a la izquierda solo en el inicio (`v0.9.0` en producción; `vX · pruebas/conceptos/diseño v1` en las demás). El entorno se detecta al compilar (`vite.config.ts`).
 
