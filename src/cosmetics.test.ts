@@ -36,3 +36,7 @@ test("títulos y auras traen su dato visual", () => {
   for (const i of ITEMS.filter((x) => x.slot === "title")) expect(i.tint).toHaveLength(2);
   for (const i of ITEMS.filter((x) => x.slot === "aura")) { expect(i.aura?.n).toBeGreaterThan(0); expect(i.aura!.n).toBeLessThanOrEqual(48); }
 });
+
+test("todas las auras se ven igual de bien: anillo, envoltura y partículas suficientes", () => {
+  for (const i of ITEMS.filter((x) => x.slot === "aura")) { expect(i.aura?.ring, i.id).toBe(true); expect(i.aura?.shell, i.id).toBe(true); expect(i.aura!.n, i.id).toBeGreaterThanOrEqual(20); expect(i.aura!.size, i.id).toBeGreaterThanOrEqual(0.15); }
+});
