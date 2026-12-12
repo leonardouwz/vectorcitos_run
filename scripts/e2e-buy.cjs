@@ -19,7 +19,8 @@ const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FALLO'} ${m}`); if (!c) bad+
   // entrar y salir de la tienda varias veces (como juega la gente: tienda → progreso → tienda …)
   for (let i = 0; i < 3; i++) { await tap('.h-tab[data-t=shop]'); await p.waitForSelector('.h-seg[data-s=head]'); await tap('.h-tab[data-t=progress]'); await p.waitForTimeout(300); }
   await tap('.h-tab[data-t=shop]'); await p.waitForSelector('.h-seg[data-s=head]'); await p.waitForTimeout(500);
-  await tap('[data-id=party]'); await tap('#h-act'); await p.waitForTimeout(500);
+  await tap('[data-id=party]'); await p.waitForTimeout(300); console.log('estado antes de comprar:', JSON.stringify(await st()), await p.locator('#h-sdetail').innerText().catch(() => '?'));
+  await tap('#h-act'); await p.waitForTimeout(500);
   let s = await st(); ok(s.owned.includes('party') && s.worn.head === 'party' && s.coins === 2960, 'comprar tras visitar la tienda 4 veces: queda comprado, puesto y cobrado una vez');
   await tap('[data-id=catears]'); await tap('#h-act'); await p.waitForTimeout(500);
   s = await st(); ok(s.worn.head === 'catears' && s.owned.length === 2, 'segunda compra: queda puesta');
