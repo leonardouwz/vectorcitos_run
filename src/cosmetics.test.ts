@@ -45,3 +45,7 @@ test("el paquete de regalo trae lo exclusivo y toda la Navidad, y esos artículo
   for (const i of ITEMS.filter((x) => x.season === "navidad")) expect(pack).toContain(i.id);
   expect(GIFT_FREE.has("cocoamug")).toBe(true);
 });
+
+test("todas las auras se ven igual de bien: anillo, envoltura y partículas suficientes", () => {
+  for (const i of ITEMS.filter((x) => x.slot === "aura")) { expect(i.aura?.ring, i.id).toBe(true); expect(i.aura?.shell, i.id).toBe(true); expect(i.aura!.n, i.id).toBeGreaterThanOrEqual(20); expect(i.aura!.size, i.id).toBeGreaterThanOrEqual(0.15); }
+});

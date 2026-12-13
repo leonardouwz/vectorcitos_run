@@ -270,3 +270,23 @@ test("regalo de Navidad: se canjea una sola vez, no cambia las monedas, no cuent
   const b = await boot(); await b.account.login("g1"); await b.account.sync();
   for (const id of GIFT_PACKS["navidad-2026"]) expect(b.store.owns(id)).toBe(true);
 });
+
+test("comprar cosméticos de cualquier tipo: siguen siendo tuyos y puestos tras recargar y tras sincronizar (con cuenta y sin ella)", async () => {
+  const { SLOTS } = await import("./cosmetics");
+  for (const linked of [false, true]) {
+    const a = await veteran(); if (linked) await a.account.login("g-" + linked);
+    a.store.addCoins(20000);
+    const bought: [string, string][] = [];
+    for (const slot of SLOTS) {
+      const it = ITEMS.find((i) => i.slot === slot && !i.reward && !i.season && !i.admin && !a.store.owns(i.id))!;
+      expect(a.store.buy(it.id), `${slot}:${it.id}`).toBe(true); bought.push([slot, it.id]);
+    }
+    const coins = a.store.coins;
+    const check = (d: Device, when: string) => { use(d); for (const [slot, id] of bought) { expect(d.store.owns(id), `${when} owns ${id}`).toBe(true); expect(d.store.worn[slot as keyof typeof d.store.worn], `${when} worn ${slot}`).toBe(id); } expect(d.store.coins, `${when} coins`).toBe(coins); };
+    check(a, "tras comprar");
+    if (linked) { expect(await a.account.sync()).toBe(true); check(a, "tras sincronizar"); expect(await a.account.sync()).toBe(true); check(a, "tras sincronizar 2"); }
+    const reloaded = await boot(undefined, a.ls);
+    check(reloaded, "tras recargar");
+    if (linked) { await reloaded.account.sync(); check(reloaded, "recargado y sincronizado"); const b = await boot(); await b.account.login("g-" + linked); await b.account.sync(); check(b, "otro dispositivo"); }
+  }
+});

@@ -397,7 +397,9 @@ function shopView(): { html: string; mount: (r: HTMLElement) => void } {
       ui.getWorld().dress(sel && !store.owns(sel.id) ? { ...worn, [sel.slot]: sel.id } : worn); // probárselo antes de comprarlo
     };
     paint();
-    r.addEventListener("click", (e) => {
+    // onclick (y no addEventListener): #h-view es el mismo elemento en cada visita; con addEventListener cada visita sumaba otro manejador
+    // y al tocar «Poner» o «Comprar» se ejecutaban varios (compraba y a la vez se quitaba), por eso parecía que no funcionaba.
+    r.onclick = (e) => {
       const t = e.target as HTMLElement;
       const tab = t.closest<HTMLElement>("[data-s]"), card = t.closest<HTMLElement>(".h-item"), act = t.closest<HTMLElement>("#h-act");
       if (tab) { sfx.click(); shopTab = tab.dataset.s as Slot; preview = null; paint(); swap(q("#h-items")); q("#h-items").scrollTop = 0; }
@@ -416,7 +418,7 @@ function shopView(): { html: string; mount: (r: HTMLElement) => void } {
         } else { sfx.error(); ui.toast(tr("notEnough")); return; }
         paint();
       }
-    });
+    };
   };
   return { html, mount };
 }
