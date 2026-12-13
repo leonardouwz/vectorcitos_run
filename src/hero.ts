@@ -594,6 +594,24 @@ export function createHero(scene: THREE.Scene, envTex: THREE.Texture | null = nu
       ...[-1, 1].flatMap((sd) => [at(cyl(0.14 * sc, 0.14 * sc, 0.11 * sc, mat(0x1c1c3a, 0x0a0a20)).rotateZ(Math.PI / 2), sd * (bw * 0.98 + 0.0), -0.12, 0), at(cyl(0.09 * sc, 0.09 * sc, 0.03, new THREE.MeshBasicMaterial({ color: 0xff6fd8 })).rotateZ(Math.PI / 2), sd * (bw * 0.98 + 0.07), -0.12, 0)])));
     set("tuxedo", grp([0, A.chestY - 0.12, 0], bodyRing(0.0, 0.13, mat(0x14143a, 0x0a0a20)), at(box(0.2, 0.4, 0.03, mat(0xf8f9ff, 0xa0a4cc)), 0, -0.03, ZF), at(box(0.12, 0.42, 0.03, mat(0x0b0b1c)), -0.17, -0.02, ZF - 0.01).rotateZ(0.12), at(box(0.12, 0.42, 0.03, mat(0x0b0b1c)), 0.17, -0.02, ZF - 0.01).rotateZ(-0.12),
       at(ball(0.04, mat(0xd81e2c, 0xaa1010)), 0, 0.15, ZF - 0.03), ...[0.08, -0.04, -0.16].map((y) => at(ball(0.022, GOLD), 0, y, ZF - 0.03))));
+    // ---- Regalo de Navidad (v1.1.0): taza de chocolate y barba de Papá Noel (exclusivos del paquete)
+    const mugRed = mat(0xc8202e, 0x4a0710, { roughness: 0.45 }), cocoaM = mat(0x4a2a14, 0x1a0c04, { roughness: 0.9 }), marsh = mat(0xfff4e8, 0xa09080, { roughness: 1 });
+    const wisps = [0, 1, 2].map(() => ball(0.06 * sc, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4, depthWrite: false })));
+    set("cocoamug", head(
+      at(cyl(0.2 * sc, 0.17 * sc, 0.34 * sc, mugRed), 0, 0.17 * sc, 0),
+      at(cyl(0.205 * sc, 0.2 * sc, 0.05 * sc, mat(0xfff4e8, 0x8a7a6a)), 0, 0.2 * sc, 0),
+      at(cyl(0.18 * sc, 0.18 * sc, 0.02 * sc, cocoaM), 0, 0.335 * sc, 0),
+      at(mesh(new THREE.TorusGeometry(0.1 * sc, 0.03 * sc, 8, 18, Math.PI).rotateZ(-Math.PI / 2), mugRed), 0.19 * sc, 0.17 * sc, 0),
+      at(rr(0.08 * sc, 0.07 * sc, 0.08 * sc, marsh, 0.025), -0.06 * sc, 0.37 * sc, 0.02 * sc), at(rr(0.07 * sc, 0.06 * sc, 0.07 * sc, marsh, 0.02), 0.05 * sc, 0.365 * sc, -0.05 * sc), at(rr(0.06 * sc, 0.06 * sc, 0.06 * sc, marsh, 0.02), 0.04 * sc, 0.37 * sc, 0.06 * sc),
+      ...wisps));
+    bigHat("cocoamug", 1.25);
+    anim.cocoamug = (t) => wisps.forEach((w, i) => { const k = (t * 0.35 + i / 3) % 1; w.position.set(Math.sin(t * 2 + i * 2) * 0.05 * sc, (0.45 + k * 0.5) * sc, 0); (w.material as THREE.MeshBasicMaterial).opacity = 0.4 * Math.sin(k * Math.PI); w.scale.setScalar(0.6 + k); });
+    const snowFur = mat(0xf6f8ff, 0x6a7090, { roughness: 1 }), fluff = (rx: number, ry: number, x: number, y: number, z = -0.07) => at(mesh(new THREE.SphereGeometry(1, 14, 10).scale(rx, ry, 0.09), snowFur), x, y, z);
+    set("santabeard", face(
+      ...[-0.32, -0.16, 0, 0.16, 0.32].map((x, i) => fluff(0.1, 0.1, x, -0.3 - (i % 2) * 0.02)),
+      ...[-0.22, -0.08, 0.08, 0.22].map((x) => fluff(0.1, 0.1, x, -0.43, -0.065)),
+      fluff(0.09, 0.09, 0, -0.54, -0.06), fluff(0.07, 0.16, -0.36, -0.16, -0.05), fluff(0.07, 0.16, 0.36, -0.16, -0.05),
+      at(mesh(new THREE.SphereGeometry(1, 14, 10).scale(0.17, 0.06, 0.07), snowFur), -0.11, -0.17, -0.09).rotateZ(0.28), at(mesh(new THREE.SphereGeometry(1, 14, 10).scale(0.17, 0.06, 0.07), snowFur), 0.11, -0.17, -0.09).rotateZ(-0.28)));
     applyWorn();
   }
   function applyWorn() { for (const [id, o] of Object.entries(accessories)) o.visible = worn.includes(id); }

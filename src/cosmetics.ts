@@ -25,6 +25,8 @@ export interface Item {
   admin?: true;
   /** De temporada: solo se compra mientras dura (src/seasons.ts); quien ya lo tiene se lo queda. */
   season?: SeasonId;
+  /** Regalo exclusivo (código de tarjeta): no se vende ni se ve en la tienda hasta tenerlo. */
+  gift?: true;
   /** Premio de un trofeo: no se vende. */
   reward?: true;
 }
@@ -182,6 +184,11 @@ export const ITEMS: Item[] = [
   { id: "aura-gold", slot: "aura", price: 400, icon: "halo", aura: { ring: true, shell: true, c1: 0xffd86b, c2: 0xfff0b8, mode: "orbit", n: 22, size: 0.19, spin: 0.7 }, name: { es: "Halo dorado", en: "Golden halo" }, blurb: { es: "Brilla como un tesoro, pero sin cegar.", en: "Shines like treasure, never blinding." } },
   { id: "aura-rainbow", slot: "aura", price: 480, icon: "halo", aura: { ring: true, shell: true, c1: 0xffffff, c2: 0xffffff, rainbow: true, mode: "helix", n: 36, size: 0.18, spin: 0.9 }, name: { es: "Arcoíris suave", en: "Soft rainbow" }, blurb: { es: "Todos los colores, despacito.", en: "Every color, nice and slow." } },
   { id: "aura-galaxy", slot: "aura", price: 560, icon: "halo", aura: { ring: true, shell: true, c1: 0x7b8bff, c2: 0xe3d4ff, mode: "stars", n: 44, size: 0.16, spin: 0.3 }, name: { es: "Galaxia", en: "Galaxy" }, blurb: { es: "Un pedacito de cielo nocturno.", en: "A piece of the night sky." } },
+  // ---- Regalo de Navidad (v1.1.0): exclusivos del paquete, solo se consiguen con el código de la tarjeta.
+  { id: "cocoamug", slot: "head", price: 300, icon: "cocoamug", gift: true, name: { es: "Taza de chocolate", en: "Hot cocoa mug" }, blurb: { es: "Humeante, con malvaviscos. Para el intercambio de tazas.", en: "Steaming, with marshmallows. From the mug exchange." } },
+  { id: "santabeard", slot: "face", price: 200, icon: "santabeard", gift: true, name: { es: "Barba de Papá Noel", en: "Santa beard" }, blurb: { es: "Blanca, esponjosa y muy navideña.", en: "White, fluffy and very festive." } },
+  { id: "trail-cocoa", slot: "trail", price: 300, icon: "trail-cocoa", trail: 0xd9a679, shape: "dot", gift: true, name: { es: "Vapor de cocoa", en: "Cocoa steam" }, blurb: { es: "Nubecitas calientes que suben a tu paso.", en: "Warm puffs that rise as you run." } },
+  { id: "title-regalo", slot: "title", price: 300, icon: "crown", tint: ["#ff8a8a", "#ffd87a"], gift: true, name: { es: "Espíritu navideño", en: "Christmas spirit" }, blurb: { es: "Solo para quien canjeó la tarjeta.", en: "Only for those who redeemed the card." } },
   // Temporada de Navidad (1 dic – 6 ene)
   { id: "antlers", slot: "head", price: 150, icon: "antlers", season: "navidad", name: { es: "Cuernos de reno", en: "Reindeer antlers" }, blurb: { es: "Para tirar del trineo a toda velocidad.", en: "Built for pulling the sleigh at full speed." } },
   { id: "elfhat", slot: "head", price: 170, icon: "elfhat", season: "navidad", name: { es: "Gorro de duende", en: "Elf hat" }, blurb: { es: "Con cascabeles que suenan a cada palabra.", en: "Bells that jingle with every word." } },
@@ -235,3 +242,14 @@ export function coinsFor(o: { kind: "level" | "daily" | "time"; stars: number; w
 
 /** Regalo del día: sube con la racha del reto diario (hasta 10 días). */
 export const giftFor = (streak: number) => 15 + Math.min(streak, 10) * 3;
+
+/** Paquetes de regalo que se canjean con un código (el servidor dice cuál es: api/_gift.ts). */
+export const GIFT_PACKS: Record<string, string[]> = {
+  "navidad-2026": [
+    "cocoamug", "santabeard", "trail-cocoa", "title-regalo",                       // exclusivos
+    "antlers", "elfhat", "santahat", "xmaslights", "startopper", "trail-snow",     // toda la Navidad, sin esperar a la temporada
+    "aura-frost", "aura-ember", "skin-snow", "trail-sparkle", "title-estrella", "halo", // sorpresas
+  ],
+};
+/** Lo que llega en un paquete nunca se descuenta como «gastado» al unir progresos. */
+export const GIFT_FREE = new Set(Object.values(GIFT_PACKS).flat());

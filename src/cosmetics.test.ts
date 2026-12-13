@@ -37,6 +37,15 @@ test("títulos y auras traen su dato visual", () => {
   for (const i of ITEMS.filter((x) => x.slot === "aura")) { expect(i.aura?.n).toBeGreaterThan(0); expect(i.aura!.n).toBeLessThanOrEqual(48); }
 });
 
+test("el paquete de regalo trae lo exclusivo y toda la Navidad, y esos artículos no se venden", async () => {
+  const { GIFT_PACKS, GIFT_FREE } = await import("./cosmetics");
+  const pack = GIFT_PACKS["navidad-2026"];
+  for (const id of pack) expect(ITEMS.find((i) => i.id === id), id).toBeDefined();
+  for (const id of ["cocoamug", "santabeard", "trail-cocoa", "title-regalo"]) { expect(pack).toContain(id); expect(ITEMS.find((i) => i.id === id)!.gift).toBe(true); }
+  for (const i of ITEMS.filter((x) => x.season === "navidad")) expect(pack).toContain(i.id);
+  expect(GIFT_FREE.has("cocoamug")).toBe(true);
+});
+
 test("todas las auras se ven igual de bien: anillo, envoltura y partículas suficientes", () => {
   for (const i of ITEMS.filter((x) => x.slot === "aura")) { expect(i.aura?.ring, i.id).toBe(true); expect(i.aura?.shell, i.id).toBe(true); expect(i.aura!.n, i.id).toBeGreaterThanOrEqual(20); expect(i.aura!.size, i.id).toBeGreaterThanOrEqual(0.15); }
 });
