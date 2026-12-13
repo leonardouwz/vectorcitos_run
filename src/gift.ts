@@ -10,6 +10,10 @@ import { art, hubFrame, openHub } from "./hub";
 const PENDING = "vectorcitos-run:gift-pending";
 const tr = (k: Parameters<typeof ui.tr>[0]) => ui.tr(k), esc = (s: string) => ui.esc(s); // por función: hay un ciclo de imports con ui.ts
 const read = () => { try { return localStorage.getItem(PENDING); } catch { return null; } };
+/** Identificador de este dispositivo (para que el servidor cuente los usos del código sin gastar otro si vuelve a canjear). */
+function deviceId() {
+  try { const k = "vectorcitos-run:gift-dev"; let v = localStorage.getItem(k); if (!v) { v = crypto.randomUUID(); localStorage.setItem(k, v); } return v; } catch { return "sin-almacenamiento-" + Math.random().toString(36).slice(2, 12); }
+}
 const clear = () => { try { localStorage.removeItem(PENDING); } catch { /* sin almacenamiento */ } };
 
 /** Al abrir el juego: si el enlace trae `?regalo=CODIGO` se guarda para canjearlo en cuanto haya jugador, y se limpia la dirección. */
@@ -22,11 +26,11 @@ export function captureGift() {
 }
 
 /** Canjea el código: pide al servidor qué paquete es y se lo da al jugador. Devuelve los cosméticos nuevos, o el motivo del fallo. */
-export async function redeem(code: string): Promise<{ ids: string[] } | { error: "invalid" | "expired" | "offline" }> {
+export async function redeem(code: string): Promise<{ ids: string[] } | { error: "invalid" | "expired" | "full" | "offline" }> {
   try {
-    const res = await fetch("/api/gift", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }), signal: AbortSignal.timeout(8000) });
+    const res = await fetch("/api/gift", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, device: deviceId() }), signal: AbortSignal.timeout(8000) });
     const j = (await res.json().catch(() => ({}))) as { pack?: string; error?: string };
-    if (!res.ok || !j.pack || !GIFT_PACKS[j.pack]) return { error: j.error === "expired" ? "expired" : "invalid" };
+    if (!res.ok || !j.pack || !GIFT_PACKS[j.pack]) return { error: j.error === "expired" ? "expired" : j.error === "full" ? "full" : "invalid" };
     const ids = store.redeemPack(j.pack);
     // lo exclusivo se estrena puesto: taza, barba, estela y título
     for (const id of ["cocoamug", "santabeard", "trail-cocoa", "title-regalo"]) if (ids.includes(id)) store.wear(ITEMS.find((i) => i.id === id)!.slot, id);
@@ -62,7 +66,7 @@ export function openRedeem(prefill = "") {
     go.disabled = true; msg.textContent = tr("giftWorking");
     const r = await redeem(code);
     go.disabled = false;
-    if ("error" in r) { sfx.error(); msg.textContent = tr(r.error === "expired" ? "giftExpired" : r.error === "offline" ? "giftOffline" : "giftBad"); input.focus(); return; }
+    if ("error" in r) { sfx.error(); msg.textContent = tr(r.error === "expired" ? "giftExpired" : r.error === "full" ? "giftFull" : r.error === "offline" ? "giftOffline" : "giftBad"); input.focus(); return; }
     clear(); d.close();
     if (r.ids.length) reveal(r.ids); else ui.toast(`${gl("gift")} ${tr("giftHave")}`);
   };
