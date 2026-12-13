@@ -25,7 +25,10 @@ const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FALLO'} ${m}`); if (!c) bad+
   await p.waitForSelector('.gift-dlg', { timeout: 60000 });
   ok((await p.inputValue('#g-code')) === CODE, 'el código del QR llega escrito');
   await p.click('#g-go');
-  await p.waitForSelector('.gift-grid', { timeout: 30000 });
+  await p.waitForSelector('#g-box', { timeout: 30000 }); await p.waitForTimeout(600);
+  await p.screenshot({ path: `gift-box-${W}.png` });
+  await p.click('#g-box'); await p.waitForTimeout(1000); await p.screenshot({ path: `gift-burst-${W}.png` });
+  await p.waitForSelector('.gift-grid:not([hidden])', { timeout: 30000 }); await p.waitForTimeout(2500); await p.screenshot({ path: `gift-mid-${W}.png` });
   const n = await p.locator('.gift-card').count();
   ok(n === 16, `el regalo trae 16 cosas (${n})`);
   await p.waitForSelector('#g-shop:not([disabled])', { timeout: 30000 });
@@ -53,7 +56,10 @@ const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FALLO'} ${m}`); if (!c) bad+
   ok(true, 'un código malo dice que no es válido');
   await p2.screenshot({ path: `gift-bad-${W}.png` });
   await p2.fill('#g-code', ' nav-wv9a-mlbg '); await p2.click('#g-go');
-  await p2.waitForSelector('.gift-grid', { timeout: 30000 });
+  await p2.waitForSelector('#g-box', { timeout: 30000 }); await p2.click('#g-box');
+  await p2.waitForSelector('.gift-grid:not([hidden])', { timeout: 30000 });
+  await p2.waitForSelector('#g-skip:not([hidden])', { timeout: 10000 }); await p2.click('#g-skip'); // saltar la animación abre todo de golpe
+  ok(await p2.locator('.gift-card.open').count() === 16, 'Saltar abre las 16 de golpe');
   ok(await p2.locator('.gift-card').count() === 16, 'a mano, con minúsculas y espacios, también canjea');
   // 5) canjear otra vez no duplica
   await p2.waitForSelector('#g-shop:not([disabled])', { timeout: 30000 }); await p2.click('#g-shop');

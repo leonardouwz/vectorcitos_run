@@ -579,6 +579,8 @@ export function updateHud() {
 let googleOn = false, googleChecked = false;
 
 /** Dónde queda el escenario libre: la cámara deja a Vectorcito en su centro, sin que el panel lo tape. */
+/** Vuelve a centrar a Vectorcito en el escenario libre (tras una ventana que lo movió). */
+export function hubFrame() { frame(); }
 function frame() {
   const stage = document.querySelector<HTMLElement>(".h-stage");
   if (!stage) return;
