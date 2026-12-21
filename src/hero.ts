@@ -25,6 +25,9 @@ const S = MODEL_H / MODEL_BOX_H;
 const FROM_MODEL = (y: number) => (y + 0.952) * S; // altura del modelo original → mundo
 const MODEL: Anchors = { headTop: FROM_MODEL(0.455), faceY: FROM_MODEL(-0.09), faceZ: -0.5, eyeDX: 0.25, bodyW: 0.72 * S, bodyD: 0.41 * S, chestY: FROM_MODEL(-0.36), backTop: FROM_MODEL(0.3), sc: 1.3 };
 
+const HULL_BINS = 96;
+/** Sombreros que tapan la parte de arriba de la cabeza: la antena se esconde para que no los atraviese. */
+const HIDES_ANTENNA = new Set(["party", "tophat", "wizard", "propeller", "chef", "cowboy", "beanie", "pirate", "hardhat", "basecap", "beret", "strawhat", "viking", "gradcap", "pilotcap", "cocoamug", "elfhat", "santahat", "startopper"]);
 const HUE = { value: 0 };
 const SAT = { value: 1 }; // 1 = color normal, ~0 = cromado
 const BRIGHT = { value: 1 }; // <1 = más oscuro (obsidiana) // giro de color (radianes) compartido por todo el cuerpo
@@ -86,6 +89,9 @@ export function createHero(scene: THREE.Scene, envTex: THREE.Texture | null = nu
   let glowOn = false;
   let bodyMaterial: THREE.MeshStandardMaterial | null = null;
   let bodyMat: { setMetal(on: boolean): void } | null = null;
+  /** Contorno del cuerpo (sin brazos ni piernas): radio máximo por ángulo a una altura. Lo usan los aros para no atravesarlo. */
+  let antennaBone: THREE.Bone | null = null, bulbGlow: THREE.Mesh | null = null;
+  let hullAt: ((y: number, band: number) => Float32Array | null) | null = null;
 
   // ---------- Modelo generado: se parte en cuerpo, brazos y piernas para poder moverlos
   void (async () => {
@@ -102,17 +108,22 @@ export function createHero(scene: THREE.Scene, envTex: THREE.Texture | null = nu
   })();
 
   function useModel(mesh: THREE.Mesh) {
-    const geo = mesh.geometry, pos = geo.attributes.position, idx = geo.index!.array;
-    const buckets: Record<string, number[]> = { body: [], legL: [], legR: [], armL: [], armR: [] };
-    // Cada triángulo va a una parte según dónde está (medidas del modelo original)
-    for (let t = 0; t < idx.length; t += 3) {
-      const a = idx[t], b = idx[t + 1], c = idx[t + 2];
-      const x = (pos.getX(a) + pos.getX(b) + pos.getX(c)) / 3, y = (pos.getY(a) + pos.getY(b) + pos.getY(c)) / 3;
-      const side = x < 0 ? "L" : "R";
-      if (y < -0.8) buckets["leg" + side].push(a, b, c);
-      else if (Math.abs(x) > 0.7 && y > -0.45 && y < 0.22) buckets["arm" + side].push(a, b, c);
-      else buckets.body.push(a, b, c);
+    // Esqueleto: un solo modelo con 5 huesos (cuerpo, 2 piernas, 2 brazos). Cada vértice tiene un peso que pasa
+    // suave de 0 (pegado al cuerpo) a 1 (sigue al hueso) cerca de la unión, así al moverse la pierna se dobla
+    // en vez de quebrarse y dejar ver el hueco del corte (antes se separaban triángulos con un corte seco).
+    const geo = mesh.geometry.clone(), pos = geo.attributes.position;
+    const ss = (e0: number, e1: number, v: number) => { const t = Math.min(1, Math.max(0, (v - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+    const skinIndex = new Uint16Array(pos.count * 4), skinWeight = new Float32Array(pos.count * 4);
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), side = x < 0 ? 0 : 1;
+      const leg = Math.abs(x) < 0.5 ? ss(-0.775, -0.86, y) : 0;                                // 1 = pierna (debajo del cuerpo)
+      const arm = y > -0.45 && y < 0.25 ? ss(0.665, 0.72, Math.abs(x)) : 0;                     // 1 = brazo (a los lados)
+      const ant = y > 0.47 && Math.hypot(x, pos.getZ(i)) < 0.16 ? 1 : 0;                         // 1 = antena
+      const w = Math.max(leg, arm, ant), bone = ant ? 5 : leg >= arm ? 1 + side : 3 + side;   // 1-2 piernas, 3-4 brazos, 5 antena
+      skinIndex[i * 4] = 0; skinIndex[i * 4 + 1] = bone; skinWeight[i * 4] = 1 - w; skinWeight[i * 4 + 1] = w;
     }
+    geo.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(skinIndex, 4));
+    geo.setAttribute("skinWeight", new THREE.Float32BufferAttribute(skinWeight, 4));
     const material = (mesh.material as THREE.MeshStandardMaterial).clone();
     material.emissive = new THREE.Color(0xffffff);
     material.emissiveMap = material.map;
@@ -124,22 +135,20 @@ export function createHero(scene: THREE.Scene, envTex: THREE.Texture | null = nu
 
     bodyMat.setMetal(metal);
     const root = new THREE.Group();
-    const pivot = (ids: number[], px: number, py: number) => {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute("position", pos); g.setAttribute("normal", geo.attributes.normal); g.setAttribute("uv", geo.attributes.uv);
-      g.setIndex(ids);
-      const m = new THREE.Mesh(g, material);
-      m.position.set(-px, -py, 0);
-      const grp = new THREE.Group();
-      grp.position.set(px, py, 0);
-      grp.add(m);
-      root.add(grp);
-      return grp;
-    };
-    const main = new THREE.Mesh((() => { const g = new THREE.BufferGeometry(); g.setAttribute("position", pos); g.setAttribute("normal", geo.attributes.normal); g.setAttribute("uv", geo.attributes.uv); g.setIndex(buckets.body); return g; })(), material);
-    root.add(main);
-    const nLegL = pivot(buckets.legL, -0.3, -0.8), nLegR = pivot(buckets.legR, 0.3, -0.8);
-    const nArmL = pivot(buckets.armL, -0.74, -0.1), nArmR = pivot(buckets.armR, 0.74, -0.1);
+    const rootBone = new THREE.Bone();
+    const joint = (px: number, py: number) => { const j = new THREE.Bone(); j.position.set(px, py, 0); rootBone.add(j); return j; };
+    const nLegL = joint(-0.28, -0.79), nLegR = joint(0.28, -0.79), nArmL = joint(-0.7, -0.08), nArmR = joint(0.7, -0.08);
+    const skinned = new THREE.SkinnedMesh(geo, material);
+    skinned.add(rootBone);
+    skinned.updateMatrixWorld(true);
+    antennaBone = joint(0, 0.46);
+    // brillo de la bolita de la antena: late suave y se enciende al acertar rápido (combo)
+    bulbGlow = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff1a0, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false }));
+    bulbGlow.position.set(0, 0.42, 0);
+    antennaBone.add(bulbGlow);
+    skinned.bind(new THREE.Skeleton([rootBone, nLegL, nLegR, nArmL, nArmR, antennaBone]));
+    skinned.frustumCulled = false; // la caja del modelo no sigue a los huesos
+    root.add(skinned);
 
     // párpado: tapa los ojos un instante para parpadear
     const lid = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.2), new THREE.MeshStandardMaterial({ color: 0x0c0e2e, roughness: 0.6 }));
@@ -155,6 +164,24 @@ export function createHero(scene: THREE.Scene, envTex: THREE.Texture | null = nu
     modelBase = root;
     legL = nLegL; legR = nLegR; armL = nArmL; armR = nArmR; lids = lid;
     anchors = MODEL;
+    // Contorno del cuerpo en coordenadas de `body` (el modelo va girado 180° y escalado)
+    const pts: number[] = [];
+    for (let i = 0; i < pos.count; i++) if (skinWeight[i * 4 + 1] < 0.01) pts.push(-pos.getX(i) * S, (pos.getY(i) + 0.952) * S, -pos.getZ(i) * S);
+    const cache = new Map<string, Float32Array | null>();
+    hullAt = (y, band) => {
+      const key = y.toFixed(3) + band.toFixed(3);
+      if (cache.has(key)) return cache.get(key)!;
+      const r = new Float32Array(HULL_BINS);
+      for (let i = 0; i < pts.length; i += 3) {
+        if (Math.abs(pts[i + 1] - y) > band) continue;
+        const b = Math.round(((Math.atan2(pts[i + 2], pts[i]) / (Math.PI * 2)) + 1) * HULL_BINS) % HULL_BINS, d = Math.hypot(pts[i], pts[i + 2]);
+        if (d > r[b]) r[b] = d;
+      }
+      let out: Float32Array | null = r.some((v) => v > 0) ? new Float32Array(HULL_BINS) : null;
+      if (out) for (let b = 0; b < HULL_BINS; b++) { let m = 0; for (let k = -2; k <= 2; k++) m = Math.max(m, r[(b + k + HULL_BINS) % HULL_BINS]); out[b] = m; } // un poco de margen entre ángulos
+      if (out && out.some((v) => v === 0)) out = null; // altura sin cuerpo alrededor (encima de la cabeza): no se ajusta
+      cache.set(key, out); return out;
+    };
     rebuildAccessories();
   }
 
@@ -248,7 +275,8 @@ export function createHero(scene: THREE.Scene, envTex: THREE.Texture | null = nu
     const bloom = (a: number, col: number) => { const f = new THREE.Group(); f.add(ball(0.17 * sc, mat(col, col)), at(ball(0.07 * sc, GOLD), 0, 0.1 * sc, 0)); f.position.set(Math.sin(a) * A.bodyW * 1.06 * sc, 0.03, Math.cos(a) * A.bodyD * 1.06 * sc); return f; };
     set("flowers", grp([0, A.headTop - 0.1, 0], leafRing, ...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => bloom((k * Math.PI) / 4 + 0.2, [0xff5fa8, 0xffd54a, 0xffffff, 0xff8a5f][k % 4]))));
 
-    // Cara (origen: centro de los ojos, sobre el frente de la pantalla)
+    // Cara (origen: centro de los ojos, sobre el frente de la pantalla). Ojo: el frente mira a -z, así que las piezas planas
+    // (círculos, formas) se giran 180° para que se vean de frente (antes las pecas y los cristales no se veían).
     const lens = (m: THREE.Material, w: number, h: number) => [-1, 1].map((s) => at(mesh(new RoundedBoxGeometry(w, h, 0.04, 3, 0.04), m), s * A.eyeDX * sc, 0, -0.045));
     set("glasses", face(...[-1, 1].map((s) => at(mesh(new THREE.TorusGeometry(0.13, 0.025, 8, 24), BLACK), s * A.eyeDX * sc, 0, -0.03)), at(box(0.1, 0.03, 0.03, BLACK), 0, 0.02, -0.03)));
     set("shades", face(...lens(BLACK, 0.3, 0.2), at(box(0.12, 0.04, 0.04, BLACK), 0, 0.04, -0.045)));
@@ -259,13 +287,13 @@ export function createHero(scene: THREE.Scene, envTex: THREE.Texture | null = nu
     const heart = new THREE.Shape(); heart.moveTo(0, -0.1); heart.bezierCurveTo(-0.22, 0.02, -0.14, 0.18, 0, 0.08); heart.bezierCurveTo(0.14, 0.18, 0.22, 0.02, 0, -0.1);
     const hg = new THREE.ExtrudeGeometry(heart, { depth: 0.04, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.01, bevelSegments: 2 });
     const pinkM = mat(0xff4fa3, 0xff2d85), lensM = new THREE.MeshStandardMaterial({ color: 0x8a1c6a, transparent: true, opacity: 0.55, roughness: 0.1 });
-    set("heartglasses", face(...[-1, 1].flatMap((s) => [at(mesh(hg.clone().scale(1.35 * sc, 1.35 * sc, 1), pinkM), s * A.eyeDX * sc, -0.01, -0.06), at(mesh(new THREE.ShapeGeometry(heart).scale(1.2 * sc, 1.2 * sc, 1), lensM), s * A.eyeDX * sc, -0.01, -0.075)]), at(box(0.12, 0.03, 0.03, pinkM), 0, 0.03, -0.05)));
+    set("heartglasses", face(...[-1, 1].flatMap((s) => [at(mesh(hg.clone().scale(1.35 * sc, 1.35 * sc, 1), pinkM), s * A.eyeDX * sc, -0.01, -0.06), at(mesh(new THREE.ShapeGeometry(heart).scale(1.2 * sc, 1.2 * sc, 1).rotateY(Math.PI), lensM), s * A.eyeDX * sc, -0.01, -0.075)]), at(box(0.12, 0.03, 0.03, pinkM), 0, 0.03, -0.05)));
     // Gafas de estrella
     const star = new THREE.Shape();
     for (let k = 0; k < 10; k++) { const r = k % 2 ? 0.07 : 0.17, a = (k * Math.PI) / 5 + Math.PI / 2; star[k ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r); }
     const starGeo = new THREE.ExtrudeGeometry(star, { depth: 0.04, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.01, bevelSegments: 2 });
     const yellowM = mat(0xffd54a, 0xcc9a00), darkLens = new THREE.MeshStandardMaterial({ color: 0x14143a, roughness: 0.15, metalness: 0.4 });
-    set("starshades", face(...[-1, 1].flatMap((sd) => [at(mesh(starGeo.clone().scale(1.35 * sc, 1.35 * sc, 1), yellowM), sd * A.eyeDX * sc, 0, -0.07), at(mesh(new THREE.ShapeGeometry(star).scale(1.15 * sc, 1.15 * sc, 1), darkLens), sd * A.eyeDX * sc, 0, -0.09)]), at(box(0.12, 0.03, 0.03, yellowM), 0, 0.05, -0.06)));
+    set("starshades", face(...[-1, 1].flatMap((sd) => [at(mesh(starGeo.clone().scale(1.35 * sc, 1.35 * sc, 1), yellowM), sd * A.eyeDX * sc, 0, -0.07), at(mesh(new THREE.ShapeGeometry(star).scale(1.15 * sc, 1.15 * sc, 1).rotateY(Math.PI), darkLens), sd * A.eyeDX * sc, 0, -0.09)]), at(box(0.12, 0.03, 0.03, yellowM), 0, 0.05, -0.06)));
     // Gafas 3D: marco blanco y cristales rojo y cian
     const cardM = mat(0xf4f4ff, 0x9999bb), redL = new THREE.MeshStandardMaterial({ color: 0xff3b3b, transparent: true, opacity: 0.6, roughness: 0.2 }), cyanL = new THREE.MeshStandardMaterial({ color: 0x35e0ff, transparent: true, opacity: 0.6, roughness: 0.2 });
     set("glasses3d", face(at(mesh(new RoundedBoxGeometry(A.eyeDX * 2 * sc + 0.5, 0.3, 0.04, 2, 0.03), cardM), 0, 0, -0.045), at(mesh(new RoundedBoxGeometry(0.3 * sc + 0.08, 0.2, 0.03, 2, 0.03), redL), -A.eyeDX * sc, 0, -0.075), at(mesh(new RoundedBoxGeometry(0.3 * sc + 0.08, 0.2, 0.03, 2, 0.03), cyanL), A.eyeDX * sc, 0, -0.075)));
@@ -302,7 +330,7 @@ export function createHero(scene: THREE.Scene, envTex: THREE.Texture | null = nu
       g.position.set(s * 0.3 * sc, 0, 0); g.visible = true; return g;
     };
     const hb = mesh(new THREE.TorusGeometry(0.4 * sc, 0.045 * sc, 8, 28, Math.PI), antlerM);
-    set("antlers", head(at(hb, 0, -0.32 * sc, 0), antler(-1), antler(1), at(ball(0.07 * sc, mat(0xff3030, 0xff2020)), 0, -0.05 * sc, -0.47 * sc)));
+    set("antlers", head(at(hb, 0, -0.32 * sc, 0), antler(-1), antler(1), at(ball(0.07 * sc, mat(0xff3030, 0xff2020)), 0, -0.05 * sc, -(A.bodyD + 0.06) / (A.sc * 1.45))));
     // Gorro de duende: cono verde largo con campana, borde rojo en picos y cascabeles
     const elfG = mat(0x1fa04a, 0x0a3a18, { roughness: 0.7 }), elfR = mat(0xd81e2c, 0x5a0710);
     const elfCone = new THREE.Group();
@@ -481,6 +509,7 @@ export function createHero(scene: THREE.Scene, envTex: THREE.Texture | null = nu
 
     // ---- v1.0.7: 36 accesorios nuevos (12 de cabeza, 12 de cara y 12 de cuerpo)
     const rr = (w: number, h: number, d: number, m: THREE.Material, r = 0.03) => mesh(new RoundedBoxGeometry(w, h, d, 3, r), m);
+    const fit = <T extends THREE.Object3D>(o: T) => { o.userData.fit = true; return o; }; // fitToBody() lo pega al contorno del cuerpo
     const R = 0.46 * sc; // radio de la cabeza donde se apoyan los sombreros (como el gorro de lana)
     const bigHat = (id: string, k = 1.45) => { accessories[id].scale.multiplyScalar(k); accessories[id].position.y -= 0.04; };
     const halfSph = (r: number, m: THREE.Material) => mesh(new THREE.SphereGeometry(r, 26, 14, 0, Math.PI * 2, 0, Math.PI / 2), m);
@@ -490,7 +519,7 @@ export function createHero(scene: THREE.Scene, envTex: THREE.Texture | null = nu
       at(cyl(0.07 * sc, 0.07 * sc, 0.07, METAL(0xc8d0e0)).rotateX(Math.PI / 2), 0, 0.2 * sc, -R * 0.97), at(ball(0.045 * sc, mat(0xffffff, 0xfff3b0)), 0, 0.2 * sc, -R * 1.03)));
     bigHat("hardhat");
     const brimCap = mesh(new THREE.CylinderGeometry(R * 0.95, R * 0.95, 0.045, 26, 1, false, Math.PI * 0.5, Math.PI), mat(0x103a9a, 0x081a4a)); brimCap.position.set(0, 0.02, -R * 0.55); brimCap.rotation.x = -0.18;
-    set("basecap", head(at(halfSph(R, mat(0x1e63e6, 0x0a2a7a)), 0, 0, 0), brimCap, at(ball(0.05 * sc, mat(0xffffff, 0xaab4ff)), 0, R * 1.0, 0), at(mesh(new THREE.CircleGeometry(0.1 * sc, 18), WHITE), 0, 0.2 * sc, -R * 0.99),
+    set("basecap", head(at(halfSph(R, mat(0x1e63e6, 0x0a2a7a)), 0, 0, 0), brimCap, at(ball(0.05 * sc, mat(0xffffff, 0xaab4ff)), 0, R * 1.0, 0), at(mesh(new THREE.CircleGeometry(0.1 * sc, 18).rotateY(Math.PI), WHITE), 0, 0.2 * sc, -R * 0.99),
       ringAt(R * 1.0, 0.012, 0.01, mat(0xffffff, 0x99a0cc))));
     bigHat("basecap");
     set("beret", head(at(mesh(new THREE.SphereGeometry(R * 1.15, 26, 14).scale(1, 0.42, 1), mat(0xb71c1c, 0x5a0a0a, { roughness: 0.9 })), 0.06, 0.1, 0), at(cyl(0.025 * sc, 0.025 * sc, 0.09, mat(0x7a1010, 0x3a0808)), 0.06, 0.32 * sc, 0), ringAt(R * 0.96, 0.03, 0.03, mat(0x7a1010, 0x3a0808))));
@@ -502,24 +531,25 @@ export function createHero(scene: THREE.Scene, envTex: THREE.Texture | null = nu
     set("viking", head(at(halfSph(R, METAL(0xb8bfd0)), 0, 0, 0), ringAt(R * 1.0, 0.035, 0.02, METAL(0x8a96c8)), at(box(0.06 * sc, 0.3 * sc, 0.04, METAL(0x8a96c8)), 0, 0.15 * sc, -R * 0.99), horn(-1), horn(1),
       ...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => at(ball(0.022 * sc, GOLD), Math.cos((k / 8) * Math.PI * 2 + 0.3) * R * 1.0, 0.02, Math.sin((k / 8) * Math.PI * 2 + 0.3) * R * 1.0))));
     bigHat("viking");
-    set("laurel", head(ringAt(R * 1.0, 0.02, 0.04, mat(0x2e7d32, 0x0f3a12)), ...Array.from({ length: 18 }, (_, k) => { const a = (k / 18) * Math.PI * 2; if (Math.abs(Math.sin(a - 0)) < 0.12 && Math.cos(a) < 0) return new THREE.Group(); const l = mesh(new THREE.SphereGeometry(1, 10, 6).scale(0.1 * sc, 0.022, 0.055 * sc), mat(0x43a047, 0x143a16)); l.position.set(Math.sin(a) * R * 1.02, 0.05 + (k % 2) * 0.03, Math.cos(a) * R * 1.02); l.rotation.y = a + Math.PI / 2; l.rotation.z = (k % 2 ? 1 : -1) * 0.35; return l; }),
-      at(ball(0.05 * sc, GOLD), 0, 0.04, R * 1.02), at(box(0.04, 0.14, 0.02, GOLD), -0.04, -0.06, R * 1.02).rotateZ(0.3), at(box(0.04, 0.14, 0.02, GOLD), 0.04, -0.06, R * 1.02).rotateZ(-0.3)));
+    set("laurel", head(fit(ringAt(R * 1.0, 0.02, -0.08, mat(0x2e7d32, 0x0f3a12))), ...Array.from({ length: 18 }, (_, k) => { const a = (k / 18) * Math.PI * 2; if (Math.abs(Math.sin(a - 0)) < 0.12 && Math.cos(a) < 0) return new THREE.Group(); const l = mesh(new THREE.SphereGeometry(1, 10, 6).scale(0.1 * sc, 0.022, 0.055 * sc), mat(0x43a047, 0x143a16)); l.position.set(Math.sin(a) * R * 1.02, -0.07 + (k % 2) * 0.03, Math.cos(a) * R * 1.02); l.rotation.y = a + Math.PI / 2; l.rotation.z = (k % 2 ? 1 : -1) * 0.35; return l; }),
+      at(ball(0.05 * sc, GOLD), 0, -0.08, R * 1.02), at(box(0.04, 0.14, 0.02, GOLD), -0.04, -0.18, R * 1.02).rotateZ(0.3), at(box(0.04, 0.14, 0.02, GOLD), 0.04, -0.18, R * 1.02).rotateZ(-0.3)));
     bigHat("laurel", 1.45);
-    const bearEar = (sd: number) => at(grp([0, 0, 0], at(ball(0.17 * sc, mat(0x8a5a2b, 0x3a2410)), 0, 0, 0), at(mesh(new THREE.SphereGeometry(0.1 * sc, 14, 10).scale(1, 1, 0.6), mat(0xe0b88a, 0x8a6a40)), 0, 0, -0.1 * sc)), sd * R * 0.8, R * 0.7, 0);
+    const bearEar = (sd: number) => at(grp([0, 0, 0], at(ball(0.17 * sc, mat(0x8a5a2b, 0x3a2410)), 0, 0, 0), at(mesh(new THREE.SphereGeometry(0.1 * sc, 14, 10).scale(1, 1, 0.6), mat(0xe0b88a, 0x8a6a40)), 0, 0, -0.1 * sc)), sd * R * 0.8, 0.1 * sc, 0);
     const be1 = bearEar(-1), be2 = bearEar(1); be1.visible = be2.visible = true;
-    set("bearears", head(at(mesh(new THREE.TorusGeometry(R * 0.95, 0.03, 8, 30, Math.PI).rotateX(Math.PI / 2).rotateY(Math.PI), mat(0x6a4220, 0x2a1408)), 0, 0.0, 0), be1, be2));
+    set("bearears", head(fit(at(mesh(new THREE.TorusGeometry(R * 0.95, 0.03, 8, 30, Math.PI).rotateX(Math.PI / 2).rotateY(Math.PI), mat(0x6a4220, 0x2a1408)), 0, -0.1, 0)), be1, be2));
     bigHat("bearears", 1.4);
-    const dhorn = (sd: number) => { const g = new THREE.Group(); const a = mesh(new THREE.ConeGeometry(0.09 * sc, 0.3 * sc, 14), mat(0xd81e2c, 0x6a0810, { metalness: 0.2, roughness: 0.3 })); a.position.y = 0.15 * sc; const b2 = mesh(new THREE.ConeGeometry(0.06 * sc, 0.22 * sc, 14), mat(0xd81e2c, 0x6a0810)); b2.position.set(-sd * 0.07 * sc, 0.34 * sc, 0); b2.rotation.z = sd * 0.8; g.add(a, b2); g.position.set(sd * R * 0.6, R * 0.55, 0); g.rotation.z = -sd * 0.25; return g; };
+    const dhorn = (sd: number) => { const g = new THREE.Group(); const a = mesh(new THREE.ConeGeometry(0.09 * sc, 0.3 * sc, 14), mat(0xd81e2c, 0x6a0810, { metalness: 0.2, roughness: 0.3 })); a.position.y = 0.15 * sc; const b2 = mesh(new THREE.ConeGeometry(0.06 * sc, 0.22 * sc, 14), mat(0xd81e2c, 0x6a0810)); b2.position.set(-sd * 0.07 * sc, 0.34 * sc, 0); b2.rotation.z = sd * 0.8; g.add(a, b2); g.position.set(sd * R * 0.6, 0.02, 0); g.rotation.z = -sd * 0.25; return g; };
     const dh1 = dhorn(-1), dh2 = dhorn(1); dh1.visible = dh2.visible = true;
-    set("devilhorns", head(dh1, dh2, ringAt(R * 0.62, 0.012, R * 0.4, mat(0x6a0810, 0x2a0408))));
+    set("devilhorns", head(dh1, dh2, fit(ringAt(R * 0.95, 0.02, -0.1, mat(0x6a0810, 0x2a0408)))));
     bigHat("devilhorns", 1.4);
-    const spike = (x: number, h: number) => at(mesh(new THREE.ConeGeometry(0.035 * sc, h * sc, 8), METAL(0xffd54a)), x * sc, (0.07 + h / 2) * sc, -R * 0.99 + Math.abs(x) * 0.12);
-    set("tiara", head(at(mesh(new THREE.TorusGeometry(R * 0.98, 0.03, 8, 30, Math.PI * 0.62).rotateX(Math.PI / 2).rotateY(Math.PI * 0.69), METAL(0xffd54a)), 0, 0.03, 0), spike(-0.3, 0.14), spike(-0.15, 0.22), spike(0, 0.3), spike(0.15, 0.22), spike(0.3, 0.14),
-      at(mesh(new THREE.OctahedronGeometry(0.07 * sc), mat(0xff6fb5, 0xff2d85)), 0, 0.22 * sc, -R * 0.99), ...[-0.3, -0.15, 0.15, 0.3].map((x) => at(ball(0.025 * sc, WHITE), x * sc, 0.06, -R * 0.99 + Math.abs(x) * 0.12))));
+    const TZ = -(A.bodyD + 0.035) / (A.sc * 1.45); // frente de la cabeza, en las medidas de la tiara
+    const spike = (x: number, h: number) => at(mesh(new THREE.ConeGeometry(0.035 * sc, h * sc, 8), METAL(0xffd54a)), x * sc, (0.07 + h / 2) * sc, TZ + Math.abs(x) * 0.12);
+    set("tiara", head(fit(at(mesh(new THREE.TorusGeometry(R * 0.98, 0.03, 8, 30, Math.PI * 0.62).rotateX(Math.PI / 2).rotateY(Math.PI * 0.69), METAL(0xffd54a)), 0, -0.06, 0)), spike(-0.3, 0.14), spike(-0.15, 0.22), spike(0, 0.3), spike(0.15, 0.22), spike(0.3, 0.14),
+      at(mesh(new THREE.OctahedronGeometry(0.07 * sc), mat(0xff6fb5, 0xff2d85)), 0, 0.22 * sc, TZ - 0.02), ...[-0.3, -0.15, 0.15, 0.3].map((x) => at(ball(0.025 * sc, WHITE), x * sc, 0.06, TZ + Math.abs(x) * 0.12))));
     bigHat("tiara", 1.45);
-    const antenna = (sd: number) => { const g = new THREE.Group(); g.add(at(cyl(0.012, 0.012, 0.42 * sc, mat(0x9bd78a, 0x2a5a20)), 0, 0.21 * sc, 0), at(ball(0.07 * sc, mat(0x7dff6b, 0x3aff2a)), 0, 0.45 * sc, 0)); g.position.set(sd * R * 0.45, R * 0.9, 0); g.rotation.z = -sd * 0.35; g.visible = true; return g; };
+    const antenna = (sd: number) => { const g = new THREE.Group(); g.add(at(cyl(0.012, 0.012, 0.42 * sc, mat(0x9bd78a, 0x2a5a20)), 0, 0.21 * sc, 0), at(ball(0.07 * sc, mat(0x7dff6b, 0x3aff2a)), 0, 0.45 * sc, 0)); g.position.set(sd * R * 0.45, 0.0, 0); g.rotation.z = -sd * 0.35; g.visible = true; return g; };
     const an1 = antenna(-1), an2 = antenna(1);
-    set("alienantenna", head(at(mesh(new THREE.TorusGeometry(R * 0.95, 0.025, 8, 30, Math.PI).rotateX(Math.PI / 2).rotateY(Math.PI), mat(0x2a2a55, 0x14143a)), 0, 0.0, 0), an1, an2));
+    set("alienantenna", head(fit(at(mesh(new THREE.TorusGeometry(R * 0.95, 0.025, 8, 30, Math.PI).rotateX(Math.PI / 2).rotateY(Math.PI), mat(0x2a2a55, 0x14143a)), 0, -0.1, 0)), an1, an2));
     anim.alienantenna = (t, sp) => { an1.rotation.z = 0.35 + Math.sin(t * 3) * 0.12 + Math.min(sp / 40, 0.2); an2.rotation.z = -0.35 - Math.sin(t * 3 + 1) * 0.12 - Math.min(sp / 40, 0.2); };
     bigHat("alienantenna", 1.4);
     const tassel = new THREE.Group(); tassel.add(at(cyl(0.012, 0.012, 0.3 * sc, GOLD), 0, -0.15 * sc, 0), at(ball(0.04 * sc, GOLD), 0, -0.32 * sc, 0), at(cyl(0.04 * sc, 0.025 * sc, 0.1 * sc, GOLD), 0, -0.4 * sc, 0)); tassel.position.set(0.4 * sc, 0.28 * sc, 0.1 * sc);
@@ -528,7 +558,7 @@ export function createHero(scene: THREE.Scene, envTex: THREE.Texture | null = nu
     bigHat("gradcap", 1.35);
     const flap = (sd: number) => at(mesh(new THREE.SphereGeometry(0.17 * sc, 14, 10).scale(0.6, 1.1, 1), mat(0x6a4220, 0x2a1408, { roughness: 0.9 })), sd * R * 0.98, -0.16 * sc, 0);
     set("pilotcap", head(at(halfSph(R, mat(0x7a4a20, 0x2a1408, { roughness: 0.85 })), 0, 0, 0), flap(-1), flap(1), ringAt(R * 1.0, 0.03, 0.01, mat(0x5a3a1a, 0x2a1408)),
-      ...[-1, 1].map((sd) => at(mesh(new THREE.TorusGeometry(0.11 * sc, 0.028 * sc, 8, 20), METAL(0xc8d0e0)), sd * 0.17 * sc, 0.17 * sc, -R * 0.98)), ...[-1, 1].map((sd) => at(mesh(new THREE.CircleGeometry(0.1 * sc, 18), new THREE.MeshStandardMaterial({ color: 0x35e0ff, transparent: true, opacity: 0.55, roughness: 0.1 })), sd * 0.17 * sc, 0.17 * sc, -R * 0.995))));
+      ...[-1, 1].map((sd) => at(mesh(new THREE.TorusGeometry(0.11 * sc, 0.028 * sc, 8, 20), METAL(0xc8d0e0)), sd * 0.17 * sc, 0.17 * sc, -R * 0.98)), ...[-1, 1].map((sd) => at(mesh(new THREE.CircleGeometry(0.1 * sc, 18).rotateY(Math.PI), new THREE.MeshStandardMaterial({ color: 0x35e0ff, transparent: true, opacity: 0.55, roughness: 0.1 })), sd * 0.17 * sc, 0.17 * sc, -R * 0.995))));
     bigHat("pilotcap", 1.4);
     // -- Cara (origen: centro de los ojos)
     const E = A.eyeDX * sc;
@@ -550,14 +580,14 @@ export function createHero(scene: THREE.Scene, envTex: THREE.Texture | null = nu
       at(mesh(new THREE.TorusGeometry(0.14, 0.014, 6, 24, Math.PI).rotateZ(Math.PI), METAL(0xc8d0e0)), sd * E, 0.02, -0.07), at(box(0.28, 0.014, 0.014, METAL(0xc8d0e0)), sd * E, 0.02, -0.07)];
     set("halfmoon", face(...half(-1), ...half(1), at(box(0.1, 0.014, 0.014, METAL(0xc8d0e0)), 0, 0.02, -0.07)));
     const blushM = new THREE.MeshBasicMaterial({ color: 0xff6fa8, transparent: true, opacity: 0.6 });
-    set("blush", face(...[-1, 1].flatMap((sd) => [at(mesh(new THREE.CircleGeometry(0.1, 20).scale(1.2, 0.8, 1), blushM), sd * 0.33, -0.14, -0.045),
+    set("blush", face(...[-1, 1].flatMap((sd) => [at(mesh(new THREE.CircleGeometry(0.1, 20).scale(1.2, 0.8, 1).rotateY(Math.PI), blushM), sd * 0.33, -0.14, -0.045),
       ...[-0.04, 0, 0.04].map((o) => at(box(0.012, 0.06, 0.006, new THREE.MeshBasicMaterial({ color: 0xffd0e4 })), sd * 0.33 + o, -0.14, -0.05).rotateZ(0.5))])));
     const bandM = mat(0xf0c9a0, 0x8a6a40);
     set("bandage", face(at(rr(0.3, 0.09, 0.03, bandM, 0.04), 0.32, -0.15, -0.05).rotateZ(0.6), at(rr(0.3, 0.09, 0.03, bandM, 0.04), 0.32, -0.15, -0.052).rotateZ(-0.6), at(box(0.1, 0.1, 0.034, mat(0xfff3e0, 0xb8a888)), 0.32, -0.15, -0.058),
       ...[-0.05, 0.05].map((d) => at(ball(0.012, mat(0xc89a70)), 0.32 + d, -0.15 + d * 0.3, -0.077))));
     set("clownnose", face(at(ball(0.085, mat(0xe53935, 0xaa1010, { roughness: 0.3 })), 0, -0.1, -0.09), at(ball(0.022, mat(0xffffff, 0xffffff)), -0.03, -0.07, -0.16)));
     const fr = [[-0.42, -0.1], [-0.36, -0.15], [-0.3, -0.09], [-0.25, -0.15], [-0.2, -0.1], [0.2, -0.1], [0.25, -0.15], [0.3, -0.09], [0.36, -0.15], [0.42, -0.1], [-0.07, -0.08], [0.07, -0.08]];
-    set("freckles", face(...fr.map(([x, y], k) => at(mesh(new THREE.CircleGeometry(0.024 + (k % 3) * 0.006, 10), new THREE.MeshBasicMaterial({ color: 0xff9a52 })), x, y, -0.07))));
+    set("freckles", face(...fr.map(([x, y], k) => at(mesh(new THREE.CircleGeometry(0.024 + (k % 3) * 0.006, 10).rotateY(Math.PI), new THREE.MeshBasicMaterial({ color: 0xff9a52 })), x, y, -0.07))));
     set("vrheadset", face(at(rr(0.92, 0.34, 0.16, mat(0xf2f4ff, 0x9aa0cc, { roughness: 0.35 }), 0.07), 0, 0, -0.08), at(rr(0.8, 0.24, 0.03, mat(0x0b0e2e, 0x05061c, { roughness: 0.2, metalness: 0.3 }), 0.05), 0, 0, -0.165), at(box(0.7, 0.02, 0.01, new THREE.MeshBasicMaterial({ color: 0x35e0ff })), 0, 0.09, -0.185), at(box(0.7, 0.02, 0.01, new THREE.MeshBasicMaterial({ color: 0xff6fd8 })), 0, -0.09, -0.185),
       at(ball(0.025, mat(0x7dff6b, 0x3aff2a)), 0.38, 0.13, -0.16), at(box(0.08, 0.2, 0.1, mat(0xf2f4ff, 0x9aa0cc)), 0.5, 0, 0), at(box(0.08, 0.2, 0.1, mat(0xf2f4ff, 0x9aa0cc)), -0.5, 0, 0)));
     // -- Cuerpo (origen: pecho)
@@ -590,8 +620,8 @@ export function createHero(scene: THREE.Scene, envTex: THREE.Texture | null = nu
     const tailG = new THREE.Group(); tailG.add(at(mesh(new THREE.SphereGeometry(1, 18, 12).scale(0.14 * sc, 0.4 * sc, 0.14 * sc), mat(0xe8651a, 0x6a2a00, { roughness: 1 })), 0, 0.3 * sc, 0), at(mesh(new THREE.SphereGeometry(1, 14, 10).scale(0.1 * sc, 0.14 * sc, 0.1 * sc), mat(0xfff3e8, 0x8a8068, { roughness: 1 })), 0, 0.68 * sc, 0)); tailG.rotation.z = -0.3;
     set("foxtail", grp([0, A.chestY - 0.4, (A.bodyD + 0.05) * sc], tailG));
     anim.foxtail = (t, sp) => { tailG.rotation.z = -0.3 + Math.sin(t * 4) * 0.25; tailG.rotation.x = 0.25 + Math.min(sp / 30, 0.4); };
-    set("neckphones", grp([0, A.chestY + 0.1, 0], at(mesh(new THREE.TorusGeometry(1, 0.03, 8, 40, Math.PI * 1.15).rotateX(Math.PI / 2).rotateY(Math.PI * 0.43).scale(bw * 0.95, 1, bd * 0.95), mat(0x2a2a55, 0x14143a)), 0, 0.0, 0),
-      ...[-1, 1].flatMap((sd) => [at(cyl(0.14 * sc, 0.14 * sc, 0.11 * sc, mat(0x1c1c3a, 0x0a0a20)).rotateZ(Math.PI / 2), sd * (bw * 0.98 + 0.0), -0.12, 0), at(cyl(0.09 * sc, 0.09 * sc, 0.03, new THREE.MeshBasicMaterial({ color: 0xff6fd8 })).rotateZ(Math.PI / 2), sd * (bw * 0.98 + 0.07), -0.12, 0)])));
+    set("neckphones", grp([0, A.chestY - 0.12, 0], (() => { const n = mesh(new THREE.TorusGeometry(1, 0.03, 8, 40, Math.PI * 1.15).rotateX(Math.PI / 2).rotateY(Math.PI * 0.43), mat(0x2a2a55, 0x14143a)); n.scale.set(bw * 0.95, 1, bd * 0.95); return n; })(),
+      ...[-1, 1].flatMap((sd) => [at(cyl(0.14 * sc, 0.14 * sc, 0.11 * sc, mat(0x1c1c3a, 0x0a0a20)).rotateZ(Math.PI / 2), sd * (bw * 0.98 + 0.0), -0.04, 0), at(cyl(0.09 * sc, 0.09 * sc, 0.03, new THREE.MeshBasicMaterial({ color: 0xff6fd8 })).rotateZ(Math.PI / 2), sd * (bw * 0.98 + 0.07), -0.04, 0)])));
     set("tuxedo", grp([0, A.chestY - 0.12, 0], bodyRing(0.0, 0.13, mat(0x14143a, 0x0a0a20)), at(box(0.2, 0.4, 0.03, mat(0xf8f9ff, 0xa0a4cc)), 0, -0.03, ZF), at(box(0.12, 0.42, 0.03, mat(0x0b0b1c)), -0.17, -0.02, ZF - 0.01).rotateZ(0.12), at(box(0.12, 0.42, 0.03, mat(0x0b0b1c)), 0.17, -0.02, ZF - 0.01).rotateZ(-0.12),
       at(ball(0.04, mat(0xd81e2c, 0xaa1010)), 0, 0.15, ZF - 0.03), ...[0.08, -0.04, -0.16].map((y) => at(ball(0.022, GOLD), 0, y, ZF - 0.03))));
     // ---- Regalo de Navidad (v1.1.0): taza de chocolate y barba de Papá Noel (exclusivos del paquete)
@@ -612,9 +642,86 @@ export function createHero(scene: THREE.Scene, envTex: THREE.Texture | null = nu
       ...[-0.22, -0.08, 0.08, 0.22].map((x) => fluff(0.1, 0.1, x, -0.43, -0.065)),
       fluff(0.09, 0.09, 0, -0.54, -0.06), fluff(0.07, 0.16, -0.36, -0.16, -0.05), fluff(0.07, 0.16, 0.36, -0.16, -0.05),
       at(mesh(new THREE.SphereGeometry(1, 14, 10).scale(0.17, 0.06, 0.07), snowFur), -0.11, -0.17, -0.09).rotateZ(0.28), at(mesh(new THREE.SphereGeometry(1, 14, 10).scale(0.17, 0.06, 0.07), snowFur), 0.11, -0.17, -0.09).rotateZ(-0.28)));
+    // Patillas: las gafas llegan hasta los lados de la cabeza y siguen hacia atrás (antes eran solo un frente flotando)
+    const hFace = hullAt?.(A.faceY, 0.05);
+    const sideX = ((hFace ? hFace[0] : 0.76) + 0.02) / A.sc, frontZ = (-((hFace ? hFace[(HULL_BINS * 3) / 4] : 0.47) + 0.015) - A.faceZ) / A.sc;
+    const temples = (id: string, m: THREE.Material, y = 0.02, x0 = 0.28) => add(id, ...[-1, 1].flatMap((sd) => [
+      at(box(sideX - x0, 0.03, 0.025, m), sd * (x0 + sideX) / 2, y, frontZ - 0.005),
+      at(box(0.03, 0.03, 0.42, m), sd * sideX, y, frontZ + 0.2),
+      at(ball(0.022, m), sd * sideX, y, frontZ)]));
+    temples("glasses", BLACK); temples("shades", BLACK, 0.04); temples("heartglasses", pinkM, 0.03); temples("starshades", yellowM, 0.05); temples("glasses3d", cardM, 0.06, 0.4);
+    temples("aviators", mat(0xc8a040, 0x6a5010, { metalness: 0.7, roughness: 0.3 }));
+    fitToBody();
     applyWorn();
   }
-  function applyWorn() { for (const [id, o] of Object.entries(accessories)) o.visible = worn.includes(id); }
+
+  /** Ajusta los aros (cuellos, cinturones, bufanda, luces…) al contorno real del cuerpo en vez de a una elipse:
+   *  el cuerpo es una caja redondeada y una elipse se le mete en las esquinas. También mueve lo que va colgado del aro. */
+  function fitToBody() {
+    if (!hullAt) return;
+    const rel = (o: THREE.Object3D, withScale = true) => { // matriz del objeto relativa a `body`
+      const m = new THREE.Matrix4(), t = new THREE.Matrix4();
+      for (let n: THREE.Object3D | null = o; n && n !== body; n = n.parent) {
+        n.updateMatrix();
+        t.copy(n.matrix);
+        if (n === o && !withScale) t.compose(n.position, n.quaternion, new THREE.Vector3(1, 1, 1));
+        m.premultiply(t);
+      }
+      return m;
+    };
+    const hullR = (h: Float32Array, a: number) => { const f = ((a / (Math.PI * 2)) + 1) * HULL_BINS, b0 = Math.floor(f) % HULL_BINS, b1 = (b0 + 1) % HULL_BINS, k = f - Math.floor(f); return h[b0] * (1 - k) + h[b1] * k; };
+    const v = new THREE.Vector3(), c = new THREE.Vector3();
+    for (const acc of Object.values(accessories)) {
+      const rings: { r: THREE.Mesh; sx: number; sz: number; gap: number; g0: number }[] = [];
+      acc.traverse((o) => {
+        const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry & { parameters?: { radius?: number } };
+        if (!g || g.type !== "TorusGeometry" || (g.parameters?.radius !== 1 && !o.userData.fit)) return;
+        g.computeBoundingBox(); if (g.boundingBox!.max.y - g.boundingBox!.min.y > 0.4) return; // solo aros horizontales
+        rings.push({ r: o as THREE.Mesh, sx: o.scale.x, sz: o.scale.z, gap: 0, g0: g.parameters?.radius ?? 1 });
+      });
+      if (!rings.length) continue;
+      const M = rel(rings[0].r); c.set(0, 0, 0).applyMatrix4(M);
+      const center = { x: c.x, z: c.z };
+      for (const ring of rings) {
+        const r = ring.r;
+        const Ms = rel(r), Mn = rel(r, false), inv = Mn.clone().invert(), pa = r.geometry.attributes.position;
+        c.set(0, 0, 0).applyMatrix4(Ms);
+        // el aro viejo quedaba aplastado de lado por su escala: se mantiene ese grosor
+        const k = Math.min(1, (ring.sx + ring.sz) / 2), g0 = (r.geometry as THREE.BufferGeometry & { parameters: { radius: number } }).parameters.radius;
+        let tube = 0; for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i); tube = Math.max(tube, Math.hypot(v.x, v.z) - g0); }
+        const tubeW = tube * k * new THREE.Vector3().setFromMatrixScale(Mn).x;
+        const h = hullAt(c.y, tubeW + 0.04); if (!h) continue;
+        ring.gap = tubeW + 0.012;
+        const out = new Float32Array(pa.count * 3);
+        for (let i = 0; i < pa.count; i++) {
+          v.fromBufferAttribute(pa, i);
+          const cl = new THREE.Vector3(v.x, 0, v.z).setLength(g0), off = v.clone().sub(cl).multiply(new THREE.Vector3(k, 1, k));
+          const P = cl.clone().applyMatrix4(Ms), a = Math.atan2(P.z - center.z, P.x - center.x), R = hullR(h, a) + tubeW + 0.012;
+          const D = off.applyMatrix3(new THREE.Matrix3().setFromMatrix4(Mn));
+          const W = new THREE.Vector3(center.x + Math.cos(a) * R, P.y, center.z + Math.sin(a) * R).add(D).applyMatrix4(inv);
+          out[i * 3] = W.x; out[i * 3 + 1] = W.y; out[i * 3 + 2] = W.z;
+        }
+        r.geometry = r.geometry.clone(); r.geometry.setAttribute("position", new THREE.BufferAttribute(out, 3)); r.geometry.computeVertexNormals(); r.geometry.computeBoundingSphere();
+        r.scale.set(1, 1, 1);
+      }
+      // lo que cuelga del aro (flores, focos, broches…): se mueve hacia fuera o dentro igual que su aro
+      const { sx, sz, gap, g0 } = rings[0], s0 = acc.scale.x, Macc = rel(acc);
+      for (const ch of acc.children) {
+        if (rings.some((x) => x.r === ch)) continue;
+        const x = ch.position.x, z = ch.position.z, rr = Math.hypot(x, z); if (rr < 0.05) continue;
+        const a0 = Math.atan2(z, x), ell = g0 / Math.hypot(Math.cos(a0) / sx, Math.sin(a0) / sz); // radio de la elipse vieja en ese ángulo
+        if (Math.abs(rr - ell) > ell * 0.35) continue;
+        const P = ch.position.clone().applyMatrix4(Macc), h = hullAt(P.y, 0.06); if (!h) continue;
+        const newR = (hullR(h, Math.atan2(P.z - center.z, P.x - center.x)) + gap) / s0 + (rr - ell);
+        ch.position.x = Math.cos(a0) * newR; ch.position.z = Math.sin(a0) * newR;
+      }
+    }
+  }
+  function applyWorn() {
+    for (const [id, o] of Object.entries(accessories)) o.visible = worn.includes(id);
+    // con sombrero cerrado la antena se esconde debajo (antes lo atravesaba)
+    antennaBone?.scale.setScalar(worn.some((id) => HIDES_ANTENNA.has(id)) ? 0.001 : 1);
+  }
   rebuildAccessories();
 
   // ---------- Movimiento
@@ -671,6 +778,8 @@ export function createHero(scene: THREE.Scene, envTex: THREE.Texture | null = nu
       const closed = blink < 0.12 && blink > 0;
       if (blink <= 0) blink = 2 + Math.random() * 2.5;
       if (lids) lids.scale.y = closed || s.sad > 0.5 ? 1 : 0.001;
+      if (bulbGlow) { const k = 0.18 + Math.sin(s.time * 4) * 0.07 + Math.min(s.boost, 1) * 0.5; (bulbGlow.material as THREE.MeshBasicMaterial).opacity = k; bulbGlow.scale.setScalar(1 + k * 0.6); }
+      if (antennaBone && !s.reduce) { antennaBone.rotation.z = Math.sin(s.T * 1.6 + 0.6) * 0.12; antennaBone.rotation.x = -Math.min(s.speed / 40, 0.25) + Math.sin(s.T * 3.2) * 0.05; } // la antena se balancea al correr
       if (!hasModel) {
         antenna.rotation.z = Math.sin(s.time * 5) * 0.25 + swing * 0.15;
         (bulb.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.6 + Math.sin(s.time * 6) * 0.3 + s.boost;
