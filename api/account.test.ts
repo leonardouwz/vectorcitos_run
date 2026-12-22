@@ -137,3 +137,11 @@ test("cuenta nueva: lo del dispositivo se sube entero; otro dispositivo vacío l
   const r4 = await (await call({ op: "sync", snapshot: {} }, r2.session)).json();
   expect(r4.snapshot).toEqual(r1.snapshot);
 });
+
+test("quitarse un cosmético se respeta al sincronizar (la nube no lo vuelve a poner)", () => {
+  const server = snap({ owned: ["cocoamug", "santabeard", "beret"], worn: { head: "cocoamug", face: "santabeard" } });
+  const local = snap({ owned: ["cocoamug", "santabeard", "beret"], worn: { head: "beret", face: "" } });
+  const m = mergeSnapshots(server, local);
+  expect(m.worn).toEqual({ head: "beret", face: "" });
+  expect(cleanSnapshot(JSON.parse(JSON.stringify(m)))?.worn).toEqual({ head: "beret", face: "" });
+});

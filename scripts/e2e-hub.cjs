@@ -105,7 +105,9 @@ const ok = (c, m) => { if (!c) fails.push(m); console.log(c ? 'ok  ' : 'FAIL', m
   ok(d.owned.Ana?.includes('propeller') && d.coins.Ana === 490 && d.worn.Ana?.head === 'propeller', 'comprar: inventario, monedas y puesto');
   // el contador del HUD sube o baja contando (en equipos lentos tarda más cuadros)
   ok(await p.waitForFunction(() => document.getElementById('h-coins').textContent === '490', null, { timeout: 15000 }).then(() => true, () => false), 'comprar: el HUD se actualiza');
-  await p.click('#h-act');
+  // en teléfono/tablet el recuadro de lo puesto no se muestra: se quita con la X del panel de lo puesto
+  if (await p.isVisible('#h-act')) await p.click('#h-act');
+  else { await p.click('.h-wornbtn'); await p.click('.h-wornx[data-off=head]'); await p.click('[data-id=propeller]'); }
   await p.waitForTimeout(200);
   d = await st();
   ok(!d.worn.Ana?.head, 'quitar funciona');

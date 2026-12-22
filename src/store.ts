@@ -134,11 +134,11 @@ export const store = {
   },
   get worn(): Partial<Record<Slot, string>> {
     const w = data.worn[data.current] ?? {};
-    return Object.fromEntries(Object.entries(w).filter(([, id]) => !ITEMS.find((i) => i.id === id)?.admin || isAdmin())) as Partial<Record<Slot, string>>;
+    return Object.fromEntries(Object.entries(w).filter(([, id]) => id && (!ITEMS.find((i) => i.id === id)?.admin || isAdmin()))) as Partial<Record<Slot, string>>;
   },
   wear(slot: Slot, id: string | null) {
     const w = (data.worn[data.current] ??= {});
-    if (id && this.owns(id)) w[slot] = id; else delete w[slot];
+    if (id && this.owns(id)) w[slot] = id; else w[slot] = ""; // "" (y no borrar): así la cuenta sabe que se lo quitó y no lo vuelve a poner al sincronizar
     save();
   },
   /** Regalo diario: una vez por día (UTC). Devuelve las monedas o 0 si ya se recogió. */

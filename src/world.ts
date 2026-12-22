@@ -2,6 +2,7 @@
 // Todo avanza hacia la cámara a la velocidad de Vectorcito, que en realidad no se mueve.
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { FINGER_COLORS } from "./keys";
 
 export type Theme = "menu" | "veryEasy" | "easy" | "medium" | "hard" | "extreme" | "practice";
@@ -14,6 +15,8 @@ interface Look {
   sunSize: number; sunY: number; stripes: boolean;
   fog: [number, number];
   stars: boolean; sea: boolean; mountains: boolean; towers: boolean; keycaps: boolean; clouds: boolean; aurora: boolean;
+  /** Pradera: matas de pasto, flores y rocas junto al camino (dan sensación de avance en el suelo liso). */
+  meadow?: boolean;
   towerColor: number; towerH: number;
 }
 
@@ -21,7 +24,7 @@ const LOOKS: Record<Theme, Look> = {
   // Menú: noche de neón
   menu: { top: 0x050429, horizon: 0x101a5c, accent: 0x17ff93, ground: 0x050429, sun: [0x17ff93, 0x0b6b48], sunSize: 40, sunY: 14, stripes: true, fog: [25, 95], stars: true, sea: false, mountains: false, towers: true, keycaps: false, clouds: false, aurora: false, towerColor: 0x1a1a40, towerH: 1 },
   // Muy fácil: mañana clara en una pradera junto al mar
-  veryEasy: { top: 0x2a6fd6, horizon: 0xbfe8ff, accent: 0x7dff8a, ground: 0x1f6b3a, sun: [0xffffe0, 0xffe27a], sunSize: 44, sunY: 30, stripes: false, fog: [35, 130], stars: false, sea: false, mountains: true, towers: false, keycaps: false, clouds: true, aurora: false, towerColor: 0x1a1a40, towerH: 1 },
+  veryEasy: { top: 0x2a6fd6, horizon: 0xbfe8ff, accent: 0x7dff8a, ground: 0x1f6b3a, sun: [0xffffe0, 0xffe27a], sunSize: 44, sunY: 30, stripes: false, fog: [35, 130], stars: false, sea: false, mountains: true, towers: false, keycaps: false, clouds: true, aurora: false, towerColor: 0x1a1a40, towerH: 1 , meadow: true },
   // Fácil: atardecer en el mar
   easy: { top: 0x1c1468, horizon: 0xff8a5c, accent: 0xffd36b, ground: 0x0e2a6b, sun: [0xfff0a0, 0xff7a45], sunSize: 56, sunY: 14, stripes: false, fog: [30, 120], stars: false, sea: true, mountains: false, towers: false, keycaps: false, clouds: true, aurora: false, towerColor: 0x1a1a40, towerH: 1 },
   // Intermedio: montañas nevadas y aurora
@@ -115,7 +118,7 @@ ${colorspace}
     vertexShader: "varying vec3 vW; varying float vD; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mv = viewMatrix * w; vD = -mv.z; gl_Position = projectionMatrix * mv; }",
     fragmentShader: `uniform vec3 ground; uniform vec3 line; uniform vec3 fogC; uniform float fogN; uniform float fogF; uniform float off; varying vec3 vW; varying float vD;
       void main(){
-        vec2 p = vec2(vW.x, vW.z + off) / 2.0;
+        vec2 p = vec2(vW.x, vW.z - off) / 2.0; // el suelo avanza hacia la cámara, igual que el decorado (antes iba al revés y parecía correr en el sitio)
         vec2 w = max(fwidth(p), vec2(0.0001));
         vec2 g = abs(fract(p - 0.5) - 0.5) / w;
         float l = 1.0 - min(min(g.x, g.y), 1.0);
@@ -180,6 +183,38 @@ ${colorspace}
   islandGroup.add(islands, grass);
   root.add(islandGroup);
 
+  // ---- Pradera (muy fácil): matas de pasto, flores y rocas cerca del camino, para que se note que avanza
+  const NG = Math.round((low ? 70 : 130) * k), GSTEP = 1.1;
+  const GRASS_COLS = [0x3fbf5a, 0x58d66a, 0x2e9b4a, 0x7be07a], FLOWER_COLS = [0xffffff, 0xffd54a, 0xff7ab8, 0xb48cff];
+  const meadowData = Array.from({ length: NG }, (_, i) => ({ side: i % 2 ? 1 : -1, z: -(i >> 1) * GSTEP * 2 + rnd(-1, 1), x: rnd(2.2, 13), s: rnd(0.8, 1.6), r: rnd(0, 6), kind: Math.random() < 0.18 ? 1 : Math.random() < 0.12 ? 2 : 0, c: Math.floor(rnd(0, 4)) }));
+  // cada mata son tres hojas finas abiertas en abanico
+  const blade = (rz: number, ry: number) => new THREE.ConeGeometry(0.07, 0.6, 4, 1).translate(0, 0.3, 0).rotateZ(rz).rotateY(ry);
+  const tuftGeo = mergeGeometries([blade(0, 0), blade(0.45, 0.4), blade(-0.4, -0.3), blade(0.3, 2.2), blade(-0.35, 1.6)])!;
+  const tufts = new THREE.InstancedMesh(tuftGeo, new THREE.MeshStandardMaterial({ roughness: 0.8, flatShading: true, emissive: 0x0d2a10 }), NG);
+  const blooms = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.11, 0), new THREE.MeshStandardMaterial({ roughness: 0.6, flatShading: true, emissive: 0x222222 }), NG);
+  const rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.3, 0), new THREE.MeshStandardMaterial({ color: 0x9aa4b8, roughness: 0.95, flatShading: true }), NG);
+  meadowData.forEach((d, i) => { tufts.setColorAt(i, new THREE.Color(GRASS_COLS[d.c])); blooms.setColorAt(i, new THREE.Color(FLOWER_COLS[d.c])); });
+  tufts.frustumCulled = blooms.frustumCulled = rocks.frustumCulled = false;
+  const meadowGroup = new THREE.Group();
+  meadowGroup.add(tufts, blooms, rocks);
+  root.add(meadowGroup);
+  const hide = new THREE.Matrix4().makeScale(0, 0, 0);
+  function placeMeadow() {
+    meadowData.forEach((d, i) => {
+      const x = d.side * d.x * towerSpread;
+      q.setFromEuler(e.set(0, d.r, 0));
+      // mata de pasto: tres hojas abiertas
+      m4.compose(v3.set(x, -0.12, d.z), q, s3.set(d.s, d.s * (d.kind === 2 ? 0.2 : 1), d.s));
+      tufts.setMatrixAt(i, d.kind === 2 ? hide : m4);
+      m4.compose(v3.set(x + 0.05, 0.5 * d.s, d.z), q, s3.setScalar(d.kind === 1 ? d.s * 1.3 : 0));
+      blooms.setMatrixAt(i, m4);
+      m4.compose(v3.set(x, 0.02, d.z), q, s3.set(d.s * 1.2, d.s * 0.7, d.s));
+      rocks.setMatrixAt(i, d.kind === 2 ? m4 : hide);
+    });
+    tufts.instanceMatrix.needsUpdate = blooms.instanceMatrix.needsUpdate = rocks.instanceMatrix.needsUpdate = true;
+  }
+  placeMeadow();
+
   // ---- Nubes (fácil)
   const NC = Math.round((low ? 8 : 14) * k);
   const cloudData = Array.from({ length: NC }, () => ({ x: rnd(-70, 70), y: rnd(20, 36), z: rnd(-150, -30), s: rnd(3, 6) }));
@@ -229,6 +264,7 @@ ${colorspace}
     mountGroup.visible = look.mountains;
     islandGroup.visible = look.sea;
     clouds.visible = look.clouds;
+    meadowGroup.visible = !!look.meadow;
     keycaps.visible = look.keycaps;
     (towers.material as THREE.MeshStandardMaterial).color.set(look.towerColor);
     (strips.material as THREE.MeshBasicMaterial).color.set(look.accent);
@@ -246,6 +282,7 @@ ${colorspace}
     { data: mountData, z0: mountData.map((d) => d.z), P: NM * MSTEP, ahead: 30 },
     { data: islandData, z0: islandData.map((d) => d.z), P: NI * ISTEP, ahead: 14 },
     { data: keyData, z0: keyData.map((d) => d.z), P: 120, ahead: 10 },
+    { data: meadowData, z0: meadowData.map((d) => d.z), P: NG * GSTEP, ahead: 10 },
   ];
 
   return {
@@ -268,6 +305,7 @@ ${colorspace}
       seaZ = Math.round(cz / SEA_CELL) * SEA_CELL;
       sea.position.z = seaZ - SEA_AHEAD;
       for (const st of streams) st.data.forEach((d, i) => { d.z = z === null ? st.z0[i] : st.z0[i] + st.P * Math.floor((cz + st.ahead - st.z0[i]) / st.P); });
+      if (look.meadow) placeMeadow();
     },
     /** `run`: distancia que avanza el mundo en este cuadro. */
     update(dt: number, run: number, time: number, speed: number, playing: boolean) {
@@ -334,6 +372,11 @@ ${colorspace}
           }
         });
         clouds.instanceMatrix.needsUpdate = true;
+      }
+
+      if (look.meadow) {
+        meadowData.forEach((d) => { d.z += run; if (d.z > 10) d.z -= NG * GSTEP; });
+        placeMeadow();
       }
 
       if (look.keycaps) {

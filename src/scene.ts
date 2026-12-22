@@ -13,6 +13,9 @@ import { createHero } from "./hero";
 import { createParticles } from "./trails";
 import { createWorld, type Theme } from "./world";
 
+/** Hacia dónde mira la cámara de la tienda según lo que se elige. */
+export type ShopFocus = "spin" | "head" | "face" | "front" | "back";
+
 export function createScene(canvas: HTMLCanvasElement) {
   // En teléfonos se cuida la batería: sin brillo de neón y con menos detalle.
   const prof = profile(), low = !prof.neon, lite = prof.lite;
@@ -70,7 +73,7 @@ export function createScene(canvas: HTMLCanvasElement) {
   type Mode = "menu" | "play" | "shop" | "hub" | "atlas";
   let followed = false, atlasLift = 0, prevMode: Mode = "menu"; // atlasLift: cuánto se sube la vista para dejar libre la parte de abajo
   let hubSpin = false; // en la tienda, Vectorcito gira para verse por todos lados
-  let hubCx = 0.4, hubCy = 0.3; // centro del escenario libre, como fracción de la pantalla
+  let hubCx = 0.4, hubCy = 0.3, hubH = 0, hubAng = 0, hubFocus: ShopFocus = "spin"; // centro del escenario libre, como fracción de la pantalla
   let mode: Mode = "menu";
   let kbdOn = false; // ¿hay teclado de colores en pantalla? Cambia dónde se ve a Vectorcito.
   let progress = 0, speed = 3, boost = 0, shake = 0, jump = 0, celebrate = 0, hop = 0, sad = 0, flash = 0, travelled = 0;
@@ -187,12 +190,21 @@ export function createScene(canvas: HTMLCanvasElement) {
     } else if (mode === "hub") {
       // Vectorcito se ve en el escenario libre: a la izquierda del panel en pantallas anchas; arriba del panel en verticales.
       const wide = camera.aspect > 1.05;
-      const a = hubSpin ? time * 0.45 : Math.sin(time * 0.25) * 0.35;
-      const d = wide ? 8.4 : 9.6;
-      const want = new THREE.Vector3(Math.sin(a) * d, wide ? 2.2 : 2.6, Math.cos(a) * d);
+      // Tienda: la vista depende de lo que se mira. Cabeza y el resto giran; cara se queda de frente (con un vaivén);
+      // en cuerpo, lo de la espalda (alas, mochila…) se ve por detrás y lo del pecho (medalla, corbata…) por delante.
+      const shop = hubSpin, F = hubFocus;
+      if (!shop) hubAng = Math.sin(time * 0.25) * 0.35;
+      else if (F === "spin" || F === "head") hubAng += dt * 0.45;
+      else { const goal = (F === "back" ? 0 : Math.PI) + Math.sin(time * 0.7) * 0.22, diff = Math.atan2(Math.sin(goal - hubAng), Math.cos(goal - hubAng)); hubAng += diff * (1 - Math.exp(-dt * 3)); }
+      const a = hubAng;
+      // tamaño: en la tienda Vectorcito llena la mitad del escenario libre (en el teléfono, más cerca si se oculta el panel)
+      const frameH = F === "face" ? 1.5 : F === "head" ? 2.1 : 3, lookY = F === "face" ? 1.7 : F === "head" ? 1.85 : 1.2;
+      // más lejos de 6,8 los edificios se meten entre la cámara y Vectorcito
+      const d = shop && hubH > 0 ? THREE.MathUtils.clamp(frameH / (2 * Math.tan((camera.fov * Math.PI) / 360) * (F === "face" || F === "head" ? 0.42 : 0.62) * hubH), 3.8, 6.8) : wide ? 8.4 : 9.6;
+      const want = new THREE.Vector3(Math.sin(a) * d, shop ? lookY + d * 0.13 : wide ? 2.2 : 2.6, Math.cos(a) * d);
       const right = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a));
       // Se mira un poco al lado de Vectorcito para que él caiga justo en el centro del escenario libre (hubCx, hubCy: fracciones de pantalla)
-      const target = new THREE.Vector3(0, 1.15, 0), k = 2 * Math.tan((camera.fov * Math.PI) / 360) * d;
+      const target = new THREE.Vector3(0, shop ? lookY : 1.15, 0), k = 2 * Math.tan((camera.fov * Math.PI) / 360) * d;
       if (wide) target.addScaledVector(right, (0.5 - hubCx) * k * camera.aspect);
       else target.y -= (0.5 - hubCy) * k;
       // al llegar desde otra vista la cámara se desliza en vez de saltar
@@ -263,7 +275,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     now: () => ({ theme: themeNow, mode }),
     mode(m: Mode) { mode = m; progress = 0; },
     /** Menú principal: gira o no, y dónde queda el centro del escenario libre (fracciones de la pantalla). */
-    hub(spin: boolean, cx: number, cy: number) { hubSpin = spin; hubCx = cx; hubCy = cy; },
+    hub(spin: boolean, cx: number, cy: number, focus: ShopFocus = "spin", h = 0) { hubSpin = spin; hubCx = cx; hubCy = cy; hubFocus = focus; hubH = h; },
     /** Mapa 3D (src/atlas3d.ts). `lift`: cuánto se sube la vista para dejar libre la parte de abajo. */
     atlas: Object.assign(atlas, { lift(v: number) { atlasLift = v; } }),
     /** Muestra lo que lleva puesto el jugador: accesorios, color y estela. */
