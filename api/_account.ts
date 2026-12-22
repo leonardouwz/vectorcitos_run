@@ -44,7 +44,8 @@ export function mergeSnapshots(remote: Snapshot, local: Snapshot): Snapshot {
   const paid: Record<string, number> = { ...remote.paid };
   for (const [id, n] of Object.entries(local.paid ?? {})) paid[id] = Math.max(paid[id] ?? 0, n);
   const earned = Math.max(remote.coins + sum(remote.paid), local.coins + sum(local.paid));
-  const worn = Object.fromEntries(Object.entries({ ...remote.worn, ...local.worn }).filter(([, id]) => owned.includes(id)));
+  // "" = hueco vaciado a propósito: gana sobre lo que tenga la nube (antes al quitarse algo, la nube lo volvía a poner)
+  const worn = Object.fromEntries(Object.entries({ ...remote.worn, ...local.worn }).filter(([, id]) => id === "" || owned.includes(id)));
   return {
     name: remote.name || local.name, profile, history: history.slice(-200), time: Math.max(remote.time, local.time),
     daily: { streak: dailyWin.streak, last: dailyWin.last, days }, coins: Math.max(0, earned - sum(paid)), paid, owned, worn,
@@ -73,7 +74,7 @@ export function cleanSnapshot(x: unknown): Snapshot | null {
   for (const [k, v] of Object.entries((d.days as object) ?? {}).slice(0, 60)) { const b = best(v); if (b && /^\d{4}-\d{2}-\d{2}$/.test(k)) days[k] = b; }
   const owned = (Array.isArray(o.owned) ? o.owned : []).filter((v): v is string => typeof v === "string" && /^[\w-]{1,40}$/.test(v)).slice(0, 400);
   const worn: Record<string, string> = {};
-  for (const [k, v] of Object.entries((o.worn as object) ?? {}).slice(0, 10)) if (typeof v === "string" && /^[\w-]{1,40}$/.test(v)) worn[str(k, 10)] = v;
+  for (const [k, v] of Object.entries((o.worn as object) ?? {}).slice(0, 10)) if (typeof v === "string" && /^[\w-]{0,40}$/.test(v)) worn[str(k, 10)] = v;
   const paid: Record<string, number> = {};
   for (const [k, v] of Object.entries((o.paid as object) ?? {}).slice(0, 400)) if (/^[\w-]{1,40}$/.test(k)) paid[k] = num(v, 1e6);
   const trophies = (Array.isArray(o.trophies) ? o.trophies : []).filter((v): v is string => typeof v === "string" && /^[\w-]{1,40}$/.test(v)).slice(0, 300);

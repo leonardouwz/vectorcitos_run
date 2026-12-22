@@ -177,7 +177,7 @@ svg.gl { stroke: currentColor; stroke-width: 2.1; }
   .h-view { padding: 6px 14px 14px; gap: 12px; }
   .h-nav { flex-direction: row; align-self: stretch; margin: 0; padding: 6px max(8px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); border-radius: 0; border: 0; border-top: 1px solid var(--stroke); background: var(--glass-strong); box-shadow: none; gap: 2px; }
   .h-tab { flex: 1; min-height: 58px; padding: 6px 2px; } .h-tab .gl { width: 24px; height: 24px; }
-  [data-tab="shop"] .h-panel { height: min(54vh, 500px); }
+  [data-tab="shop"] .h-panel { height: min(45vh, 460px); }
   .h-pill { height: 36px; padding: 0 12px; } .h-who { padding-right: 12px; }
   .h-node { width: 58px; height: 58px; } .h-path { gap: 20px; }
   .h-sheet { left: 0; right: 0; top: auto; bottom: 0; width: auto; transform: none; border-radius: var(--r-xl) var(--r-xl) 0 0; border-bottom: 0; animation: h-sheet .28s var(--ease); }
@@ -481,7 +481,7 @@ html[data-px="onelayer"] .h-label { will-change: auto; }
   /* barra de pestañas: centrada y con ancho máximo (en tablet los iconos quedaban perdidos en el ancho) */
   .h-nav { justify-content: center; } .h-tab { flex: 1 1 0; max-width: 124px; }
   /* Tienda: más alto, banda de temporada y detalle compactos */
-  [data-tab="shop"] .h-panel { height: min(60vh, 560px); }
+  [data-tab="shop"] .h-panel { height: min(45vh, 460px); }
   .h-season { margin-bottom: 6px; padding: 7px 12px; font-size: .78rem; white-space: nowrap; overflow: hidden; } .h-season .ic { width: 20px; height: 20px; flex: none; }
   .h-detail { min-height: 64px; padding: 8px 10px; gap: 10px; } .h-detailtext small { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
   .h-detail .h-btn { min-height: 40px; padding: 0 14px; }
@@ -633,3 +633,27 @@ html[data-px="onelayer"] .h-label { will-change: auto; }
 .gift-dlg.reveal .gift-actions:has(#g-skip:not([hidden])):has(#g-shop[hidden]) #g-skip { grid-column: 1 / -1; }
 @media (max-width: 699px) { .gift-dlg.reveal .gift-grid { grid-template-columns: repeat(5, 1fr); gap: 6px; } .gift-dlg.reveal .gift-face b { font-size: .5rem; } .gb-scene { height: 200px; } }
 .gift-dlg.reveal .gift-actions { grid-template-columns: 1fr; } .gift-dlg.reveal .gift-actions > * { grid-column: auto !important; }
+
+/* ----- Lo que lleva puesto: circulitos con su icono y una X para quitarlo */
+.h-worn { grid-area: nav; align-self: end; justify-self: center; z-index: 3; display: flex; flex-direction: column; align-items: center; }
+.h-worn[hidden] { display: none; }
+.h-wornbtn { display: none; }
+.h-wornlist { list-style: none; margin: 0; padding: 8px; display: flex; flex-direction: column; gap: 10px; background: var(--glass); backdrop-filter: blur(16px); border: 1px solid var(--stroke); border-radius: 999px; box-shadow: var(--shadow); }
+.h-wornit { position: relative; animation: h-in .3s var(--ease) both; }
+.h-wornart { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; padding: 6px; background: rgb(255 255 255 / .06); border: 2px solid var(--stroke-2); color: var(--text); cursor: pointer; transition: transform .18s var(--ease), border-color .18s; }
+.h-wornart:hover, .h-wornart:focus-visible { transform: scale(1.08); border-color: currentColor; }
+.h-wornit.rare .h-wornart { border-color: #4da3ff; } .h-wornit.epic .h-wornart { border-color: #b46bff; } .h-wornit.legendary .h-wornart { border-color: #ffc83a; }
+.h-wornart img, .h-wornart svg:not(.gl) { width: 100%; height: 100%; object-fit: contain; }
+.h-wornart .swatch, .h-wornart .orb { width: 26px; height: 26px; }
+.h-wornx { position: absolute; top: -4px; right: -6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; padding: 0; background: #2a2d55; border: 1px solid var(--stroke-2); color: var(--text); cursor: pointer; }
+.h-wornx .gl { width: 12px; height: 12px; }
+.h-wornx:hover, .h-wornx:focus-visible { background: #ff4d6d; }
+/* Teléfono: un botón pequeño arriba a la izquierda del escenario abre la lista */
+@media (max-aspect-ratio: 21/20) {
+  .h-worn { grid-area: stage; align-self: start; justify-self: start; margin: 4px 0 0 max(12px, env(safe-area-inset-left)); }
+  .h-wornbtn { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 12px; border-radius: 999px; background: var(--glass-strong); border: 1px solid var(--stroke); color: var(--text); font: 600 .85rem var(--sans); cursor: pointer; }
+  .h-wornbtn .gl { width: 18px; height: 18px; }
+  .h-wornlist { display: none; margin-top: 8px; padding: 6px; gap: 8px; max-height: calc(100% - 50px); overflow-y: auto; }
+  .h-worn.open .h-wornlist { display: flex; }
+  .h-wornart { width: 42px; height: 42px; }
+}

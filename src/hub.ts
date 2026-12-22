@@ -2,6 +2,7 @@
 // delante del escenario 3D. Las pestañas cambian solo el panel: la carcasa y el personaje no se redibujan.
 //   · Pantallas anchas: carril de navegación a la izquierda, Vectorcito en el centro y el panel a la derecha.
 //   · Teléfonos y pantallas verticales: HUD arriba, Vectorcito en el escenario, panel abajo y barra de pestañas al pulgar.
+import type { ShopFocus } from "./scene";
 import { LEVELS, type Diff, type Level } from "./content";
 import type { Anchor } from "./atlas3d";
 import { UNLOCK_STARS, WORLD_ORDER } from "./worlds";
@@ -40,7 +41,7 @@ const TABS: { id: HubTab; label: Key; glyph: Glyph }[] = [
 
 let cur: HubTab = "play";
 let shopTab: Slot = "head";
-let preview: string | null = null;
+let preview: string | null = null, previewOff = false; // previewOff: recién quitado, sigue elegido (para volver a ponerlo) pero no se viste
 export const setWorldTab = (d: Diff) => { mapWorld = d; };
 
 
@@ -394,7 +395,10 @@ function shopView(): { html: string; mount: (r: HTMLElement) => void } {
       else r.querySelectorAll<HTMLElement>(".h-item").forEach((c) => { const on = c.dataset.id === sel?.id; c.classList.toggle("sel", on); c.setAttribute("aria-pressed", String(on)); });
       r.querySelectorAll<HTMLElement>("[data-s]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.s === shopTab)));
       updateHud();
-      ui.getWorld().dress(sel && !store.owns(sel.id) ? { ...worn, [sel.slot]: sel.id } : worn); // probárselo antes de comprarlo
+      paintWorn();
+      shopFocus = shopTab === "head" ? "head" : shopTab === "face" ? "face" : shopTab === "body" && sel ? (BODY_BACK.has(sel.id) ? "back" : BODY_FRONT.has(sel.id) ? "front" : "spin") : "spin";
+      frame();
+      ui.getWorld().dress(sel && !previewOff ? { ...worn, [sel.slot]: sel.id } : worn); // probárselo al tocarlo (comprado o no): antes con otro puesto no se veía hasta pulsar «Poner»
     };
     paint();
     // onclick (y no addEventListener): #h-view es el mismo elemento en cada visita; con addEventListener cada visita sumaba otro manejador
@@ -403,11 +407,11 @@ function shopView(): { html: string; mount: (r: HTMLElement) => void } {
       const t = e.target as HTMLElement;
       const tab = t.closest<HTMLElement>("[data-s]"), card = t.closest<HTMLElement>(".h-item"), act = t.closest<HTMLElement>("#h-act");
       if (tab) { sfx.click(); shopTab = tab.dataset.s as Slot; preview = null; paint(); swap(q("#h-items")); q("#h-items").scrollTop = 0; }
-      else if (card) { sfx.click(); preview = card.dataset.id!; paint(false); }
+      else if (card) { sfx.click(); preview = card.dataset.id!; previewOff = false; paint(false); }
       else if (act && !(act as HTMLButtonElement).disabled) {
         const { worn, sel } = current();
         if (!sel) return;
-        if (store.owns(sel.id)) { sfx.click(); store.wear(sel.slot, worn[sel.slot] === sel.id ? null : sel.id); }
+        if (store.owns(sel.id)) { sfx.click(); const off = worn[sel.slot] === sel.id; store.wear(sel.slot, off ? null : sel.id); preview = sel.id; previewOff = off; }
         else if (store.buy(sel.id)) {
           const rar = rarityOfItem(sel), w = ui.getWorld();
           if (rar === "legendary") { sfx.fanfare(); w.win(); } else if (rar === "epic") { sfx.fanfare(); w.word(); } else { sfx.star(rar === "rare" ? 2 : 1); w.word(); }
@@ -585,8 +589,12 @@ function frame() {
   const stage = document.querySelector<HTMLElement>(".h-stage");
   if (!stage) return;
   const r = stage.getBoundingClientRect();
-  ui.getWorld().hub(cur === "shop", (r.left + r.width / 2) / innerWidth, (r.top + r.height / 2) / innerHeight);
+  ui.getWorld().hub(cur === "shop", (r.left + r.width / 2) / innerWidth, (r.top + r.height / 2) / innerHeight, cur === "shop" ? shopFocus : "spin", r.height / innerHeight);
 }
+/** Lo que se lleva en la espalda se mira por detrás; lo del pecho, por delante. */
+const BODY_BACK = new Set(["wings", "batwings", "jetpack", "backpack", "cape", "parachute", "guitar", "foxtail", "balloons"]);
+const BODY_FRONT = new Set(["medal", "tie", "bow", "devbadge", "tuxedo", "labcoat", "vest", "champbelt", "armor"]);
+let shopFocus: ShopFocus = "spin";
 
 function render(animate = false) {
   const shell = document.querySelector<HTMLElement>(".shell");
@@ -609,7 +617,26 @@ function render(animate = false) {
   updateHud();
   moveInd();
   if (cur !== "shop") ui.getWorld().dress(store.worn);
+  paintWorn();
   frame();
+}
+
+/** Lo que lleva puesto: un circulito por cosmético (a la izquierda, bajo el menú; en el teléfono, tras un botón).
+ *  Tocarlo lleva a su sección de la tienda; la X lo quita. */
+function paintWorn() {
+  const box = document.getElementById("h-worn");
+  if (!box) return;
+  const worn = store.worn, items = SLOTS.map((sl) => ITEMS.find((i) => i.id === worn[sl] && i.slot === sl)).filter((i): i is (typeof ITEMS)[number] => !!i);
+  box.hidden = cur === "play" || !items.length;
+  const open = box.classList.contains("open");
+  box.innerHTML = `<button class="h-wornbtn" aria-expanded="${open}" aria-controls="h-wornlist" aria-label="${tr("wornTitle")}">${gl("shop")}<b>${items.length}</b></button>
+    <ul class="h-wornlist" id="h-wornlist">${items.map((i) => `<li class="h-wornit ${rarityOfItem(i)}"><button class="h-wornart" data-go="${i.slot}" title="${esc(i.name[store.lang])}" aria-label="${esc(fmtS(tr("wornGo"), { n: i.name[store.lang] }))}">${i.slot === "title" ? gl("title") : art(i)}</button><button class="h-wornx" data-off="${i.slot}" aria-label="${esc(fmtS(tr("wornRemove"), { n: i.name[store.lang] }))}">${gl("close")}</button></li>`).join("")}</ul>`;
+  box.onclick = (e) => {
+    const t = e.target as HTMLElement, goB = t.closest<HTMLElement>("[data-go]"), off = t.closest<HTMLElement>("[data-off]");
+    if (t.closest(".h-wornbtn")) { sfx.click(); box.classList.toggle("open"); box.querySelector(".h-wornbtn")!.setAttribute("aria-expanded", String(box.classList.contains("open"))); return; }
+    if (off) { sfx.click(); store.wear(off.dataset.off as Slot, null); preview = null; if (cur === "shop") render(); else { ui.getWorld().dress(store.worn); paintWorn(); } return; }
+    if (goB) { sfx.click(); shopTab = goB.dataset.go as Slot; preview = null; box.classList.remove("open"); if (cur === "shop") render(true); else go("shop"); }
+  };
 }
 
 /** Redibuja la carcasa entera (cambio de idioma). */
@@ -626,6 +653,7 @@ function shellHtml(nav = true) {
     </header>
     ${nav ? `<nav class="h-nav" aria-label="Menú"><span class="h-ind" aria-hidden="true"></span>${TABS.map((t) => `<button class="h-tab" data-t="${t.id}">${gl(t.glyph)}<span>${tr(t.label)}</span></button>`).join("")}</nav>` : ""}
     <div class="h-stage" aria-hidden="true"></div>
+    <aside class="h-worn" id="h-worn" aria-label="${tr("wornTitle")}"></aside>
     <section class="h-panel" id="h-panel"><header class="h-paneltitle"><h2 id="h-title"></h2><button class="h-collapse" id="h-collapse" aria-label="${tr("collapse")}">${gl("chevron")}</button></header><div class="h-view" id="h-view"></div></section>
   </div>`;
 }
