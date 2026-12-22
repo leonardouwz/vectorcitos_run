@@ -377,7 +377,7 @@ function shopView(): { html: string; mount: (r: HTMLElement) => void } {
       : !forSale(sel) ? `<button class="h-btn ghost" id="h-act" disabled>${gl("lock")} ${lockText(sel)}</button>`
       : miss <= 0 ? `<button class="h-btn primary" id="h-act">${tr("buy")} · ${gl("coin")} ${sel.price}</button>`
       : `<button class="h-btn ghost" id="h-act" disabled>${gl("coin")} ${sel.price} · −${miss}</button>`;
-    return `<div class="h-detail ${rarityOfItem(sel)}"><span class="h-itemart big">${art(sel)}</span>
+    return `<div class="h-detail ${rarityOfItem(sel)}${on ? " worn" : ""}"><span class="h-itemart big">${art(sel)}</span>
       <div class="h-detailtext"><em>${RARITY_NAMES[rarityOfItem(sel)][store.lang]}</em><b>${sel.name[store.lang]}</b><small>${sel.blurb[store.lang]}</small></div>${act}</div>`;
   };
   const season = activeSeason();

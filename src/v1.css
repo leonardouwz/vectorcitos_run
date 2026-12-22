@@ -486,6 +486,11 @@ html[data-px="onelayer"] .h-label { will-change: auto; }
   .h-detail { min-height: 64px; padding: 8px 10px; gap: 10px; } .h-detailtext small { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
   .h-detail .h-btn { min-height: 40px; padding: 0 14px; }
   .h-item { min-height: 92px; }
+  /* Tienda en teléfono/tablet: sin fila vacía de título (la flecha va junto a la banda de temporada) para que la cuadrícula tenga sitio */
+  [data-tab="shop"] .h-paneltitle { min-height: 0; padding: 0; }
+  [data-tab="shop"] .h-view { padding-top: 10px; }
+  [data-tab="shop"] .h-view > :first-child { margin-right: 52px; }
+  .shell[data-collapsed="true"] .h-paneltitle { min-height: 54px; }
 }
 /* Objetivos táctiles de al menos 36-40 px (los detectó scripts/ui-audit.cjs) */
 .h-collapse { width: 44px; height: 44px; } .h-select { height: 40px; } .h-label { min-height: 40px; }
@@ -657,3 +662,6 @@ html[data-px="onelayer"] .h-label { will-change: auto; }
   .h-worn.open .h-wornlist { display: flex; }
   .h-wornart { width: 42px; height: 42px; }
 }
+
+/* Teléfono y tablet: el recuadro del cosmético que ya llevas puesto tapaba el personaje; para quitarlo está el panel de lo puesto (X) */
+@media (max-width: 1024px), (pointer: coarse) { .h-detail.worn, .h-detail.empty { display: none; } }

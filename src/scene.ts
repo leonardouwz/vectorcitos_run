@@ -200,7 +200,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       // tamaño: en la tienda Vectorcito llena la mitad del escenario libre (en el teléfono, más cerca si se oculta el panel)
       const frameH = F === "face" ? 1.5 : F === "head" ? 2.1 : 3, lookY = F === "face" ? 1.7 : F === "head" ? 1.85 : 1.2;
       // más lejos de 6,8 los edificios se meten entre la cámara y Vectorcito
-      const d = shop && hubH > 0 ? THREE.MathUtils.clamp(frameH / (2 * Math.tan((camera.fov * Math.PI) / 360) * (F === "face" || F === "head" ? 0.34 : 0.5) * hubH), 4.6, 6.8) : wide ? 8.4 : 9.6;
+      const d = shop && hubH > 0 ? THREE.MathUtils.clamp(frameH / (2 * Math.tan((camera.fov * Math.PI) / 360) * (F === "face" || F === "head" ? 0.42 : 0.62) * hubH), 3.8, 6.8) : wide ? 8.4 : 9.6;
       const want = new THREE.Vector3(Math.sin(a) * d, shop ? lookY + d * 0.13 : wide ? 2.2 : 2.6, Math.cos(a) * d);
       const right = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a));
       // Se mira un poco al lado de Vectorcito para que él caiga justo en el centro del escenario libre (hubCx, hubCy: fracciones de pantalla)
