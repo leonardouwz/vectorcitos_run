@@ -665,3 +665,6 @@ html[data-px="onelayer"] .h-label { will-change: auto; }
 
 /* Teléfono y tablet: el recuadro del cosmético que ya llevas puesto tapaba el personaje; para quitarlo está el panel de lo puesto (X) */
 @media (max-width: 1024px), (pointer: coarse) { .h-detail.worn, .h-detail.empty { display: none; } }
+
+/* El título del nivel se lee también sobre nubes claras */
+.r-title b { text-shadow: 0 1px 6px rgba(5, 4, 41, .75); }

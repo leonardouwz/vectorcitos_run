@@ -55,4 +55,21 @@ export const PRODUCTION: Entry[] = [
   { version: "1.0.1", date: "2026-12-12", es: "Arreglo importante en la tienda: tras entrar varias veces, comprar o poner un cosmético se cancelaba solo (parecía que desaparecía y que el botón no funcionaba). Y todas las auras ahora se ven igual: anillo en el suelo, envoltura de luz y partículas.", en: "Important shop fix: after opening it a few times, buying or equipping a cosmetic cancelled itself (it looked like it vanished and the button did nothing). All auras now look consistent too: ground ring, light shell and particles." },
   { version: "1.1.0", date: "2026-12-13", es: "Regalo de Navidad: canjea el código de tu tarjeta (por QR o en Ajustes), abre una caja de regalo en 3D con confeti y recibe una taza de chocolate, la barba de Papá Noel, la estela Vapor de cocoa, un título exclusivo, toda la Navidad desbloqueada y varias sorpresas.", en: "Christmas gift: redeem the code on your card (by QR or in Settings), open a 3D gift box with confetti and get a hot cocoa mug, a Santa beard, the Cocoa steam trail, an exclusive title, all the Christmas items unlocked and a few surprises." },
   { version: "1.1.1", date: "2026-12-22", es: "Correcciones de Vectorcito y escenarios: las patitas y los brazos se doblan con un esqueleto en vez de quebrarse; los cosméticos ya no atraviesan el cuerpo (cuellos, cinturones, bufanda y luces siguen su forma real, la antena se esconde bajo los sombreros, diademas pegadas a la cabeza, gafas con patillas, pecas y cristales que antes no se veían); el suelo de todos los mapas avanza hacia la cámara (antes iba al revés y parecía correr en el sitio) y la pradera de Muy fácil tiene pasto, flores y rocas; la antena se balancea y brilla. Además: quitarse un cosmético ya se guarda en la cuenta, la tienda siempre te lo prueba al tocarlo, panel con lo que llevas puesto (tocar para ir a su sección, X para quitar), la cámara de la tienda enfoca según el tipo, y cosméticos rehechos o ajustados (hélice, casco de obra, audífonos, tiara, armadura, chaleco, bata, esmoquin, collar, bufanda, alas y más).", en: "Vectorcito and scenery fixes: legs and arms bend with a skeleton instead of breaking; cosmetics no longer clip through the body (collars, belts, scarf and lights follow its real shape, the antenna hides under hats, headbands sit on the head, glasses have temples, freckles and lenses that were invisible now show); the ground on every map moves toward the camera (it used to scroll backwards and looked like running in place) and the Very easy meadow has grass, flowers and rocks; the antenna sways and glows. Also: taking a cosmetic off is now saved to your account, the shop always lets you try one on by tapping it, a panel shows what you are wearing (tap to open its section, X to take it off), the shop camera frames each type, and reworked or refitted cosmetics (propeller cap, hard hat, headphones, tiara, armor, vest, lab coat, tuxedo, collar, scarf, wings and more)." },
+  {
+    version: "1.2.0", date: "2026-12-24",
+    es: "Mapas detallados: al jugar en Muy fácil ya se recorre un camino con cinco lugares (pueblo, río con puente, granja con molino, ruinas de teclas gigantes y bosque) que se cargan por partes y se van turnando mientras avanza el nivel.",
+    en: "Detailed maps: playing Very easy now follows a path through five places (village, river with a bridge, farm with a windmill, giant-key ruins and forest) that load in pieces and take turns as the level moves on.",
+    news: {
+      es: [
+        "Mapas detallados: Muy fácil es el primero. Vectorcito ahora corre por un camino que cruza un pueblo, un río, una granja, un bosque… y unas ruinas que nadie sabe quién dejó ahí.",
+        "El mapa se carga por partes y los lugares se turnan mientras avanzas.",
+        "Tu progreso, tus monedas y tus cosméticos siguen igual.",
+      ],
+      en: [
+        "Detailed maps: Very easy goes first. Vectorcito now runs along a path through a village, a river, a farm, a forest… and some ruins nobody knows who left behind.",
+        "The map loads in pieces and the places take turns as you move on.",
+        "Your progress, coins and cosmetics stay the same.",
+      ],
+    },
+  },
 ];

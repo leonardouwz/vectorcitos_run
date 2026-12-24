@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { createChunks } from "./chunks";
 import { FINGER_COLORS } from "./keys";
 
 export type Theme = "menu" | "veryEasy" | "easy" | "medium" | "hard" | "extreme" | "practice";
@@ -17,6 +18,11 @@ interface Look {
   stars: boolean; sea: boolean; mountains: boolean; towers: boolean; keycaps: boolean; clouds: boolean; aurora: boolean;
   /** Pradera: matas de pasto, flores y rocas junto al camino (dan sensación de avance en el suelo liso). */
   meadow?: boolean;
+  /** Mapa detallado: al jugar, el decorado sale de los tramos de src/chunks.ts. */
+  detailed?: boolean;
+  grid?: number;                      // fuerza de la rejilla del suelo (0,6 si no se dice)
+  hills?: [number, number];           // color de las montañas y de su cima
+  cloud?: number;
   towerColor: number; towerH: number;
 }
 
@@ -24,7 +30,7 @@ const LOOKS: Record<Theme, Look> = {
   // Menú: noche de neón
   menu: { top: 0x050429, horizon: 0x101a5c, accent: 0x17ff93, ground: 0x050429, sun: [0x17ff93, 0x0b6b48], sunSize: 40, sunY: 14, stripes: true, fog: [25, 95], stars: true, sea: false, mountains: false, towers: true, keycaps: false, clouds: false, aurora: false, towerColor: 0x1a1a40, towerH: 1 },
   // Muy fácil: mañana clara en una pradera junto al mar
-  veryEasy: { top: 0x2a6fd6, horizon: 0xbfe8ff, accent: 0x7dff8a, ground: 0x1f6b3a, sun: [0xffffe0, 0xffe27a], sunSize: 44, sunY: 30, stripes: false, fog: [35, 130], stars: false, sea: false, mountains: true, towers: false, keycaps: false, clouds: true, aurora: false, towerColor: 0x1a1a40, towerH: 1 , meadow: true },
+  veryEasy: { top: 0x2a6fd6, horizon: 0xbfe8ff, accent: 0x7dff8a, ground: 0x2a7f45, sun: [0xffffe0, 0xffe27a], sunSize: 44, sunY: 30, stripes: false, fog: [35, 130], stars: false, sea: false, mountains: true, towers: false, keycaps: false, clouds: true, aurora: false, towerColor: 0x1a1a40, towerH: 1, meadow: true, detailed: true, grid: 0.16, hills: [0x4f9f8a, 0xf4fbff], cloud: 0xc9dcf0 },
   // Fácil: atardecer en el mar
   easy: { top: 0x1c1468, horizon: 0xff8a5c, accent: 0xffd36b, ground: 0x0e2a6b, sun: [0xfff0a0, 0xff7a45], sunSize: 56, sunY: 14, stripes: false, fog: [30, 120], stars: false, sea: true, mountains: false, towers: false, keycaps: false, clouds: true, aurora: false, towerColor: 0x1a1a40, towerH: 1 },
   // Intermedio: montañas nevadas y aurora
@@ -114,15 +120,15 @@ ${colorspace}
   // La rejilla se dibuja en el propio suelo (shader): líneas suaves que se desvanecen con la distancia, sin parpadeo ni rayas ni en pantallas de alta densidad.
   const floorMat = new THREE.ShaderMaterial({
     fog: false,
-    uniforms: { ground: { value: new THREE.Color() }, line: { value: new THREE.Color() }, fogC: { value: new THREE.Color() }, fogN: { value: 25 }, fogF: { value: 95 }, off: { value: 0 } },
+    uniforms: { ground: { value: new THREE.Color() }, line: { value: new THREE.Color() }, fogC: { value: new THREE.Color() }, fogN: { value: 25 }, fogF: { value: 95 }, off: { value: 0 }, grid: { value: 0.6 } },
     vertexShader: "varying vec3 vW; varying float vD; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mv = viewMatrix * w; vD = -mv.z; gl_Position = projectionMatrix * mv; }",
-    fragmentShader: `uniform vec3 ground; uniform vec3 line; uniform vec3 fogC; uniform float fogN; uniform float fogF; uniform float off; varying vec3 vW; varying float vD;
+    fragmentShader: `uniform vec3 ground; uniform vec3 line; uniform vec3 fogC; uniform float fogN; uniform float fogF; uniform float off; uniform float grid; varying vec3 vW; varying float vD;
       void main(){
         vec2 p = vec2(vW.x, vW.z - off) / 2.0; // el suelo avanza hacia la cámara, igual que el decorado (antes iba al revés y parecía correr en el sitio)
         vec2 w = max(fwidth(p), vec2(0.0001));
         vec2 g = abs(fract(p - 0.5) - 0.5) / w;
         float l = 1.0 - min(min(g.x, g.y), 1.0);
-        l *= 0.6 * (1.0 - smoothstep(fogN * 0.5, fogF, vD)) * (1.0 - smoothstep(0.35, 0.9, max(w.x, w.y)));
+        l *= grid * (1.0 - smoothstep(fogN * 0.5, fogF, vD)) * (1.0 - smoothstep(0.35, 0.9, max(w.x, w.y)));
         vec3 col = mix(ground, line, l);
         col = mix(col, fogC, smoothstep(fogN, fogF, vD));
         gl_FragColor = vec4(col, 1.0);
@@ -215,6 +221,9 @@ ${colorspace}
   }
   placeMeadow();
 
+  // ---- Tramos detallados (muy fácil): solo al jugar; el mapa de niveles sigue con la pradera sencilla
+  const chunks = createChunks(root, !!opts.lite);
+
   // ---- Nubes (fácil)
   const NC = Math.round((low ? 8 : 14) * k);
   const cloudData = Array.from({ length: NC }, () => ({ x: rnd(-70, 70), y: rnd(20, 36), z: rnd(-150, -30), s: rnd(3, 6) }));
@@ -260,6 +269,11 @@ ${colorspace}
     sea.visible = look.sea;
     floorMat.uniforms.line.value.set(look.accent);
     floorMat.uniforms.ground.value.set(look.ground);
+    floorMat.uniforms.grid.value = look.grid ?? 0.6;
+    (mountains.material as THREE.MeshStandardMaterial).color.set(look.hills?.[0] ?? 0x1c2f6b);
+    (snow.material as THREE.MeshStandardMaterial).color.set(look.hills?.[1] ?? 0xeaf2ff);
+    (clouds.material as THREE.MeshBasicMaterial).color.set(look.cloud ?? 0xffc9b0);
+    chunks.reset();
     towerGroup.visible = look.towers;
     mountGroup.visible = look.mountains;
     islandGroup.visible = look.sea;
@@ -309,6 +323,10 @@ ${colorspace}
     },
     /** `run`: distancia que avanza el mundo en este cuadro. */
     update(dt: number, run: number, time: number, speed: number, playing: boolean) {
+      const detailed = !!look.detailed && !following;
+      chunks.group.visible = detailed;
+      meadowGroup.visible = !!look.meadow && !detailed;
+      if (detailed) chunks.update(run, time);
       floorMat.uniforms.off.value = (floorMat.uniforms.off.value + run) % 2;
       const fg = scene.fog as THREE.Fog | null;
       if (fg) { floorMat.uniforms.fogC.value.copy(fg.color); floorMat.uniforms.fogN.value = fg.near; floorMat.uniforms.fogF.value = fg.far; }
@@ -353,9 +371,10 @@ ${colorspace}
         mountData.forEach((d) => { d.z += run; if (d.z > 30) d.z -= NM * MSTEP; });
         mountData.forEach((d, i) => {
           q.setFromEuler(e.set(0, d.r, 0));
-          m4.compose(v3.set(d.side * d.x, d.h / 2 - 0.5, d.z), q, s3.set(d.w, d.h, d.w));
+          const x = d.side * (d.x + (detailed ? 28 : 0)); // con tramos, las montañas van detrás de las colinas
+          m4.compose(v3.set(x, d.h / 2 - 0.5, d.z), q, s3.set(d.w, d.h, d.w));
           mountains.setMatrixAt(i, m4);
-          m4.compose(v3.set(d.side * d.x, d.h * 0.78 - 0.5, d.z), q, s3.set(d.w * 0.34, d.h * 0.36, d.w * 0.34));
+          m4.compose(v3.set(x, d.h * 0.78 - 0.5, d.z), q, s3.set(d.w * 0.34, d.h * 0.36, d.w * 0.34));
           snow.setMatrixAt(i, m4);
         });
         mountains.instanceMatrix.needsUpdate = snow.instanceMatrix.needsUpdate = true;
@@ -374,7 +393,7 @@ ${colorspace}
         clouds.instanceMatrix.needsUpdate = true;
       }
 
-      if (look.meadow) {
+      if (meadowGroup.visible) {
         meadowData.forEach((d) => { d.z += run; if (d.z > 10) d.z -= NG * GSTEP; });
         placeMeadow();
       }
