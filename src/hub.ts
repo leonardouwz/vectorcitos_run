@@ -5,6 +5,7 @@
 import type { ShopFocus } from "./scene";
 import { LEVELS, type Diff, type Level } from "./content";
 import type { Anchor } from "./atlas3d";
+import { placeOf } from "./chunks";
 import { UNLOCK_STARS, WORLD_ORDER } from "./worlds";
 import { ITEMS, SLOTS, SLOT_NAMES, RARITY_NAMES, rarityOfItem, type Slot } from "./cosmetics";
 import { dateKey } from "./modes";
@@ -78,7 +79,7 @@ function levelAnchors(d: Diff) {
   const nowId = d === "practice" ? -1 : firstOpen(d)?.id;
   return worldLevels(d).map((l): Anchor => {
     const b = store.best(l.id), open = store.unlocked(l.id);
-    return { id: String(l.id), state: b ? "done" : !open ? "locked" : l.id === nowId ? "now" : "open", n: l.n, stars: b?.stars ?? 0, accent: WORLD_ACCENT[d] };
+    return { id: String(l.id), state: b ? "done" : !open ? "locked" : l.id === nowId ? "now" : "open", n: l.n, stars: b?.stars ?? 0, city: d, accent: WORLD_ACCENT[d] };
   });
 }
 
@@ -115,7 +116,7 @@ function mountMap(shell: HTMLElement) {
 
   function closeWin() { selLevel = null; win.hidden = true; dock.classList.remove("covered"); atlas.select(-1); }
   function showCities(focus?: number) {
-    closeWin(); mapWorld = null; levels = [];
+    closeWin(); mapWorld = null; levels = []; delete stage.dataset.land;
     w.theme("menu");
     const idx = focus ?? Math.max(0, WORLD_ORDER.indexOf(continueTarget().level.diff));
     atlas.show("cities", cityAnchors(), idx); atlas.lift(0.12);
@@ -126,7 +127,7 @@ function mountMap(shell: HTMLElement) {
   }
   function enterWorld(d: Diff) {
     if (!store.worldOpen(d)) { sfx.error(); ui.toast(`${gl("lock")} ${tr("worldNeeds").replace("{n}", String(UNLOCK_STARS[d] - store.totalStars))}`); return; }
-    closeWin(); mapWorld = d; levels = worldLevels(d); cityEls = []; labels.innerHTML = "";
+    closeWin(); mapWorld = d; stage.dataset.land = d; levels = worldLevels(d); cityEls = []; labels.innerHTML = "";
     w.theme(d);
     const an = levelAnchors(d), now = an.findIndex((x) => x.state === "now"), idx = now >= 0 ? now : Math.max(0, an.map((x) => x.state).lastIndexOf("done"));
     atlas.show("levels", an, idx); atlas.lift(0.1);
@@ -137,7 +138,7 @@ function mountMap(shell: HTMLElement) {
     if (!store.unlocked(l.id)) { sfx.error(); ui.toast(tr("prevFirst")); atlas.focus(i); return; }
     sfx.click(); selLevel = l; atlas.select(i); atlas.focus(i); atlas.hero(i);
     const b = store.best(l.id);
-    win.innerHTML = `<div class="h-wincard"><header><div><em>${tr(l.diff)}</em><h3>${ui.lvlName(l)}</h3></div><button class="h-iconbtn" id="h-winx" aria-label="${tr("closeBtn")}">${gl("close")}</button></header>
+    win.innerHTML = `<div class="h-wincard"><header><div><em>${tr(l.diff)}${l.diff === "veryEasy" ? ` · ${tr("places").split("|")[placeOf(i)]}` : ""}</em><h3>${ui.lvlName(l)}</h3></div><button class="h-iconbtn" id="h-winx" aria-label="${tr("closeBtn")}">${gl("close")}</button></header>
       <blockquote class="h-quote">${esc(l.text[store.lang])}</blockquote>
       <div class="h-best"><span>${tr("best")}</span>${b ? `${stars3(b.stars)}<b>${b.wpm} ${tr("wpm")}</b>` : `<b>${tr("none")}</b>`}</div>
       <div class="h-record" id="h-rec" hidden></div>

@@ -35,7 +35,7 @@ export function createScene(canvas: HTMLCanvasElement) {
   scene.add(rim);
 
   const world = createWorld(scene, { low, lite });
-  const atlas = createAtlas(scene, camera, lite ? 10 : 16);
+  const atlas = createAtlas(scene, camera, lite ? 10 : 16, lite);
   const envTex = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; // reflejos para el cromado
   const hero = createHero(scene, envTex);
   const icon = { on: false, bg: 0x000000, cam: null as null | { a: number; d: number; y: number; ly: number; lx: number; lz: number } }; // herramienta de iconos (ver `__icon` más abajo); se declara aquí porque el cuadro de dibujo lo lee desde el primer cuadro
@@ -227,6 +227,10 @@ export function createScene(canvas: HTMLCanvasElement) {
       camera.position.set(0, (kbdOn ? 2.3 : 3) + progress * 0.4, 7.5);
       camera.lookAt(0, kbdOn ? 2.6 : 4.4, -6);
     }
+    // iPhone y iPad: el teclado de pantalla tapa la parte de abajo del lienzo. La escena se encuadra en lo que queda a la vista
+    const seen = mode === "play" && window.visualViewport && window.visualViewport.scale === 1 ? window.visualViewport.height : innerHeight;
+    if (innerHeight - seen > 100) { camera.aspect = innerWidth / seen; camera.setViewOffset(innerWidth, seen, 0, 0, innerWidth, innerHeight); }
+    else if (camera.view?.enabled) { camera.clearViewOffset(); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
     prevMode = mode;
     if (shake > 0 && !reduce && mode !== "shop") { // la cámara se sacude con el error
       const m = shake * shake * 0.35;
@@ -270,10 +274,10 @@ export function createScene(canvas: HTMLCanvasElement) {
   return {
     /** Costo de dibujar el último cuadro (para medir rendimiento). */
     stats() { const i = renderer.info; return { pr: +renderer.getPixelRatio().toFixed(2), calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures }; },
-    theme(d: Diff | "menu") { themeNow = d; world.setTheme(d as Theme); },
+    theme(d: Diff | "menu", place = 0) { themeNow = d; world.setTheme(d as Theme, place); },
     /** Tema y modo actuales (para las pruebas). */
     now: () => ({ theme: themeNow, mode }),
-    mode(m: Mode) { mode = m; progress = 0; },
+    mode(m: Mode) { mode = m; progress = 0; world.setProgress(0); },
     /** Menú principal: gira o no, y dónde queda el centro del escenario libre (fracciones de la pantalla). */
     hub(spin: boolean, cx: number, cy: number, focus: ShopFocus = "spin", h = 0) { hubSpin = spin; hubCx = cx; hubCy = cy; hubFocus = focus; hubH = h; },
     /** Mapa 3D (src/atlas3d.ts). `lift`: cuánto se sube la vista para dejar libre la parte de abajo. */
@@ -289,7 +293,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     },
     /** Con teclado de colores abajo, Vectorcito se ve en el espacio libre del medio. */
     layout(kbd: boolean) { kbdOn = kbd; },
-    progress(p: number) { progress = p; },
+    progress(p: number) { progress = p; world.setProgress(p); },
     key() { hop = 1; },
     word() { boost = 1; jump = 1; burst(0x17ff93, 14, 4); },
     error() { shake = 1; sad = 1.2; flash = 1; wave = 1; burst(0xff5050, 18, 4.5); },

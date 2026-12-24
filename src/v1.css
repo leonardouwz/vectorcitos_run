@@ -495,7 +495,7 @@ html[data-px="onelayer"] .h-label { will-change: auto; }
 /* Objetivos táctiles de al menos 36-40 px (los detectó scripts/ui-audit.cjs) */
 .h-collapse { width: 44px; height: 44px; } .h-select { height: 40px; } .h-label { min-height: 40px; }
 @media (max-aspect-ratio: 21/20) { .h-collapse { top: 5px; right: 8px; } .h-label { padding-block: 9px; } }
-#app.map .h-dock.covered, .h-dock.covered { opacity: 0; pointer-events: none; transition: opacity .15s; }
+#app.map .h-dock.covered, .h-dock.covered { opacity: 0; animation: none; pointer-events: none; transition: opacity .15s; }
 /* rótulo de rareza «Común»: antes tomaba el color del borde (17 % de blanco, contraste 1,7:1) */
 .h-detail:not(.rare):not(.epic):not(.legendary) .h-detailtext em { color: var(--text-2); }
 @media (max-height: 520px) and (min-aspect-ratio: 21/20) { .h-who { height: 38px; } }
@@ -668,3 +668,25 @@ html[data-px="onelayer"] .h-label { will-change: auto; }
 
 /* El título del nivel se lee también sobre nubes claras */
 .r-title b { text-shadow: 0 1px 6px rgba(5, 4, 41, .75); }
+
+/* ===== Botón para mostrar u ocultar las teclas de colores (pantallas táctiles) ===== */
+.r-under { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.r-keysbtn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; margin-left: auto; border-radius: 999px; border: 1.5px solid var(--stroke-2); background: var(--glass-strong); color: var(--text); font: 700 .88rem var(--sans); cursor: pointer; }
+.r-keysbtn .gl { width: 20px; height: 20px; } .r-keysbtn[aria-pressed="true"] { border-color: var(--accent); }
+html[data-touch="true"] .play .kbd { padding: .4rem .5rem; gap: .2rem; }
+
+/* ===== «Muy fácil»: letreros de madera y papel, igual que en su pueblo ===== */
+[data-land="veryEasy"] {
+  --ink-1: #14351f; --ink-2: #1d4629; --ink-3: #285a36; --glass: rgb(22 56 33 / .86); --glass-strong: rgb(18 47 28 / .95);
+  --stroke: rgb(255 241 214 / .16); --stroke-2: #b98a55; --text: #fff6e3; --text-2: #dfe8cf; --text-3: #c3d3b4; --wood: #7a4f2e; --wood-2: #a8703f;
+}
+[data-land="veryEasy"] :is(.h-back, .h-crumbtitle, .h-maphint, .h-continue) { background: linear-gradient(180deg, #8a5a35, var(--wood)); border: 2px solid #5b3a20; box-shadow: inset 0 2px 0 rgb(255 226 178 / .28), 0 6px 14px rgb(20 40 15 / .35); color: #fff6e3; backdrop-filter: none; }
+[data-land="veryEasy"] .h-crumbtitle small, [data-land="veryEasy"] .h-continue em { color: #ffe08a; }
+[data-land="veryEasy"] .phrase.r-phrase { border: 3px solid var(--wood-2); box-shadow: 0 0 0 2px #5b3a20, 0 12px 26px rgb(15 35 15 / .4); backdrop-filter: none; }
+[data-land="veryEasy"] .h-wincard { background: #fff4dc; color: #3a2615; border: 4px solid var(--wood-2); box-shadow: 0 0 0 2px #5b3a20, 0 16px 34px rgb(20 40 15 / .45); backdrop-filter: none; }
+[data-land="veryEasy"] .h-wincard::after { background: #fff4dc; border-color: var(--wood-2); border-width: 0 4px 4px 0; bottom: -11px; }
+[data-land="veryEasy"] .h-wincard :is(h3, .h-best b, .h-record b) { color: #3a2615; } [data-land="veryEasy"] .h-wincard em { color: #1a6b3c; }
+[data-land="veryEasy"] .h-wincard .h-quote { background: #fffaf0; color: #3a2615; border-color: #e2c79c; border-left-color: #1c9b57; }
+[data-land="veryEasy"] .h-wincard :is(.h-best, .h-hint, .h-record) { color: #5d4630; } [data-land="veryEasy"] .h-wincard .h-record { background: #fbe9c6; border-color: #e2c79c; }
+[data-land="veryEasy"] .h-wincard .h-iconbtn { background: #f3dfb9; color: #3a2615; border-color: #c9a26d; } [data-land="veryEasy"] .h-wincard .h-surv { color: #8d1f2d; background: #ffe3df; border-color: #d98a86; }
+[data-land="veryEasy"] .h-wincard .h-stars i:not(.on) { color: #c9ab7d; } [data-land="veryEasy"] .h-wincard .h-stars i.on { color: #b87900; }

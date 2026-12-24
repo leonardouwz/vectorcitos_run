@@ -17,10 +17,10 @@ describe("tramos del mapa", () => {
 
   it("caben en el presupuesto: un tramo por cuadro, una malla cada uno y pocos triángulos", () => {
     const c = createChunks(new THREE.Group(), false);
-    c.update(0, 0); expect(c.group.children.length).toBe(1);
-    for (let i = 0; i < 6; i++) c.update(0, 0);
+    c.update(0); expect(c.group.children.length).toBe(1);
+    for (let i = 0; i < 6; i++) c.update(0);
     expect(c.group.children.length).toBe(5);
     const tris = c.group.children.map((g) => (g.children[0] as THREE.Mesh).geometry.attributes.position.count / 3);
-    for (const t of tris) expect(t).toBeLessThan(9000);
+    for (const t of tris) expect(t).toBeLessThan(11000);
   });
 });

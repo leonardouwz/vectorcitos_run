@@ -2,7 +2,7 @@ import { DIFFS, LEVELS, factoryLevels, type CustomLevel, type Diff, type Level }
 import { openHub, openPanelScreen, setWorldTab } from "./hub";
 import { Round, starsFor, summarize, type Summary } from "./engine";
 import { dailyLevels, dateKey, endlessTexts, levelTexts } from "./modes";
-import { device, deviceLabel, physicalKeys } from "./device";
+import { device, deviceLabel } from "./device";
 import { ic } from "./icons";
 import { gl } from "./glyphs";
 import { UNLOCK_STARS, WORLD_ORDER } from "./worlds";
@@ -11,6 +11,7 @@ import { activeSeason, seasonKey } from "./seasons";
 import { COMBO_CAP, comboCoins, comboTier, coinsFor, firstBonus, survivalBonus } from "./cosmetics";
 import { compareScore, decode, encode, verdict, type Challenge } from "./challenge";
 import { highlightKey, keyboardHtml } from "./keys";
+import { placeOf } from "./chunks";
 import { adminLogin, adminLogout, custom, isAdmin, saveLevels } from "./remote";
 import { syncPush } from "./push";
 import { fetchBoard, forget, idOf, submit, type Place } from "./online";
@@ -304,24 +305,25 @@ interface RunCfg {
 }
 
 function run(cfg: RunCfg) {
-  world.theme(cfg.diff);
+  const lv = cfg.levelId === undefined ? undefined : LEVELS.find((l) => l.id === cfg.levelId);
+  world.theme(cfg.diff, lv ? placeOf(lv.n - 1) : 0); // el nivel empieza en el lugar donde está en el mapa
   world.mode("play");
-  world.layout(store.help && physicalKeys());
+  world.layout(store.help);
   music.mood(cfg.diff);
-  show(`<main class="play r-run">
+  show(`<main class="play r-run" data-land="${cfg.diff}">
       <header class="bar r-top">
         <button class="h-iconbtn r-exit" id="exitbtn" aria-label="${tr("exitGame")}" title="${tr("exitGame")}">${gl("close")}</button>
         <div class="r-title"><b>${esc(cfg.title)}</b></div>
         <span class="streak h-pill r-combo" id="streak" hidden></span>
         ${cfg.lives ? `<span class="h-pill r-lives" id="lives" role="img" aria-label="${tr("lives")}: ${cfg.lives}">${ic("heart").repeat(cfg.lives)}</span>` : ""}
-        ${physicalKeys() ? `<button class="h-iconbtn" id="helpbtn" aria-pressed="${store.help}" aria-label="${tr("help")}" title="${tr("help")}">${gl("keyboard")}</button>` : ""}
+        ${!device.touch ? `<button class="h-iconbtn" id="helpbtn" aria-pressed="${store.help}" aria-label="${tr("help")}" title="${tr("help")}">${gl("keyboard")}</button>` : ""}
         <span class="h-pill r-clockpill">${gl("daily")}<span class="clock" id="clock">${cfg.limit ?? 0}s</span></span>
       </header>
       <div class="phrase idle r-phrase" id="phrase"><div id="text"></div><span class="tap" id="tap">${tr(device.touch ? "tapHintTouch" : "tapHint")}</span><span class="cd" id="cd" aria-live="assertive"></span></div>
       <div class="meter r-meter" aria-hidden="true"><i id="meter"></i></div>
-      <p class="hint r-count" id="count"></p>
+      <div class="r-under"><p class="hint r-count" id="count"></p>${device.touch ? `<button class="r-keysbtn" id="helpbtn" aria-pressed="${store.help}">${gl("keyboard")}<span>${tr(store.help ? "keysHide" : "keysShow")}</span></button>` : ""}</div>
       <p class="r-rec" id="rec" hidden></p>
-      <div id="kbdbox">${store.help && physicalKeys() ? keyboardHtml(store.lang) : ""}</div>
+      <div id="kbdbox">${store.help ? keyboardHtml(store.lang) : ""}</div>
       <input id="in" class="ghost-input" aria-label="${tr("typeHint")}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="done" />
       <div class="rotate" aria-hidden="true">${ic("phone")} ${tr("rotate")}</div>
     </main>`, (r) => {
@@ -408,6 +410,7 @@ function run(cfg: RunCfg) {
     helpBtn?.addEventListener("click", () => {
       store.help = !store.help;
       helpBtn.setAttribute("aria-pressed", String(store.help));
+      const txt = helpBtn.querySelector("span"); if (txt) txt.textContent = tr(store.help ? "keysHide" : "keysShow");
       kbdbox.innerHTML = store.help ? keyboardHtml(store.lang) : "";
       world.layout(store.help);
       highlightKey(kbdbox, cur.current, store.lang);

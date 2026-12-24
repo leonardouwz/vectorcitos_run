@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { createChunks } from "./chunks";
+import { createChunks, setWind } from "./chunks";
 import { FINGER_COLORS } from "./keys";
 
 export type Theme = "menu" | "veryEasy" | "easy" | "medium" | "hard" | "extreme" | "practice";
@@ -23,6 +23,7 @@ interface Look {
   grid?: number;                      // fuerza de la rejilla del suelo (0,6 si no se dice)
   hills?: [number, number];           // color de las montañas y de su cima
   cloud?: number;
+  dusk?: [number, number, number];    // cielo, horizonte y sol al final del nivel
   towerColor: number; towerH: number;
 }
 
@@ -30,7 +31,7 @@ const LOOKS: Record<Theme, Look> = {
   // Menú: noche de neón
   menu: { top: 0x050429, horizon: 0x101a5c, accent: 0x17ff93, ground: 0x050429, sun: [0x17ff93, 0x0b6b48], sunSize: 40, sunY: 14, stripes: true, fog: [25, 95], stars: true, sea: false, mountains: false, towers: true, keycaps: false, clouds: false, aurora: false, towerColor: 0x1a1a40, towerH: 1 },
   // Muy fácil: mañana clara en una pradera junto al mar
-  veryEasy: { top: 0x2a6fd6, horizon: 0xbfe8ff, accent: 0x7dff8a, ground: 0x2a7f45, sun: [0xffffe0, 0xffe27a], sunSize: 44, sunY: 30, stripes: false, fog: [35, 130], stars: false, sea: false, mountains: true, towers: false, keycaps: false, clouds: true, aurora: false, towerColor: 0x1a1a40, towerH: 1, meadow: true, detailed: true, grid: 0.16, hills: [0x4f9f8a, 0xf4fbff], cloud: 0xc9dcf0 },
+  veryEasy: { top: 0x2a6fd6, horizon: 0xbfe8ff, accent: 0x7dff8a, ground: 0x2a7f45, sun: [0xffffe0, 0xffe27a], sunSize: 44, sunY: 30, stripes: false, fog: [35, 130], stars: false, sea: false, mountains: true, towers: false, keycaps: false, clouds: true, aurora: false, towerColor: 0x1a1a40, towerH: 1, meadow: true, detailed: true, grid: 0.16, hills: [0x4f9f8a, 0xf4fbff], cloud: 0xc9dcf0, dusk: [0x4a55c0, 0xffc58f, 0xff8a4a] },
   // Fácil: atardecer en el mar
   easy: { top: 0x1c1468, horizon: 0xff8a5c, accent: 0xffd36b, ground: 0x0e2a6b, sun: [0xfff0a0, 0xff7a45], sunSize: 56, sunY: 14, stripes: false, fog: [30, 120], stars: false, sea: true, mountains: false, towers: false, keycaps: false, clouds: true, aurora: false, towerColor: 0x1a1a40, towerH: 1 },
   // Intermedio: montañas nevadas y aurora
@@ -246,7 +247,8 @@ ${colorspace}
   lines.frustumCulled = false;
   root.add(lines);
 
-  let look = LOOKS.menu;
+  let look = LOOKS.menu, golden = 0, goldenNow = 0;
+  const tint = new THREE.Color();
   let trailTint: THREE.Color | null = null; // estela de color (cosmético)
 
   function applyLook() {
@@ -273,7 +275,6 @@ ${colorspace}
     (mountains.material as THREE.MeshStandardMaterial).color.set(look.hills?.[0] ?? 0x1c2f6b);
     (snow.material as THREE.MeshStandardMaterial).color.set(look.hills?.[1] ?? 0xeaf2ff);
     (clouds.material as THREE.MeshBasicMaterial).color.set(look.cloud ?? 0xffc9b0);
-    chunks.reset();
     towerGroup.visible = look.towers;
     mountGroup.visible = look.mountains;
     islandGroup.visible = look.sea;
@@ -302,7 +303,9 @@ ${colorspace}
   return {
     get accent() { return look.accent; },
     /** Cambia de dificultad: cielo, sol, suelo y decorado. */
-    setTheme(t: Theme) { look = LOOKS[t]; applyLook(); },
+    setTheme(t: Theme, place = 0) { look = LOOKS[t]; applyLook(); chunks.reset(place); },
+    /** Avance del nivel (0 a 1): cambia la hora del día en los mapas detallados. */
+    setProgress(p: number) { golden = p; if (p === 0) goldenNow = 0; },
     /** Color de las líneas de velocidad según la estela que lleve el jugador (null = el de la dificultad). */
     setTrail(hex: number | null) { trailTint = hex === null ? null : new THREE.Color(hex); (lines.material as THREE.MeshBasicMaterial).color.set(trailTint ?? new THREE.Color(look.accent)); },
     /**
@@ -323,10 +326,18 @@ ${colorspace}
     },
     /** `run`: distancia que avanza el mundo en este cuadro. */
     update(dt: number, run: number, time: number, speed: number, playing: boolean) {
-      const detailed = !!look.detailed && !following;
-      chunks.group.visible = detailed;
+      const detailed = !!look.detailed;
+      setWind(time);
+      chunks.group.visible = detailed && !following;
       meadowGroup.visible = !!look.meadow && !detailed;
-      if (detailed) chunks.update(run, time);
+      if (detailed && !following) chunks.update(run);
+      if (look.dusk) { // la mañana se vuelve tarde dorada a medida que avanza el nivel (en el mapa siempre es de mañana)
+        const g = following ? 0 : golden; goldenNow += (g - goldenNow) * Math.min(1, dt * 1.5);
+        const mix = (c: THREE.Color, a: number, b: number) => c.set(a).lerp(tint.set(b), goldenNow);
+        mix(skyMat.uniforms.top.value, look.top, look.dusk[0]); mix(skyMat.uniforms.horizon.value, look.horizon, look.dusk[1]);
+        if (scene.fog) mix((scene.fog as THREE.Fog).color, look.horizon, look.dusk[1]);
+        mix((clouds.material as THREE.MeshBasicMaterial).color, look.cloud ?? 0xffc9b0, 0xffc4b8); mix(sunMat.uniforms.b.value, look.sun![1], look.dusk[2]); sun.position.y = look.sunY - goldenNow * 9;
+      }
       floorMat.uniforms.off.value = (floorMat.uniforms.off.value + run) % 2;
       const fg = scene.fog as THREE.Fog | null;
       if (fg) { floorMat.uniforms.fogC.value.copy(fg.color); floorMat.uniforms.fogN.value = fg.near; floorMat.uniforms.fogF.value = fg.far; }

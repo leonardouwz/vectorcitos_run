@@ -4,10 +4,12 @@
 // Es el mismo motor para los dos: una lista de anclas (ciudades o niveles) sobre un camino, una cámara que se
 // desliza por él y un raycaster para tocar cada ancla. Agregar niveles o mundos solo alarga la lista.
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import type { Diff } from "./content";
+import { meadowIsland, meadowSegment, SEG } from "./meadow-map";
 
 export type NodeState = "done" | "open" | "now" | "locked";
-export interface Anchor { id: string; state: NodeState; n?: number; stars?: number; city?: Diff; accent: number }
+export interface Anchor { id: string; state: NodeState; n?: number; stars?: number; /** mundo de la ciudad o del nivel */ city?: Diff; accent: number }
 export type AtlasKind = "cities" | "levels";
 
 const ROAD_Y = 0.1;
@@ -30,12 +32,15 @@ const numberTex = (n: number, col: string) => glyphTexture(`n${n}${col}`, (g) =>
   g.font = "800 84px 'Inter', system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
   g.lineWidth = 12; g.strokeStyle = "rgba(3,6,28,.9)"; g.strokeText(String(n), 64, 70); g.fillStyle = col; g.fillText(String(n), 64, 70);
 });
-const lockTex = () => glyphTexture("lock", (g) => {
-  g.strokeStyle = "#b0b6dd"; g.fillStyle = "#b0b6dd"; g.lineWidth = 12; g.lineCap = "round";
+const lockTex = (col = "#b0b6dd", hole = "#1c2155") => glyphTexture(`lock${col}`, (g) => {
+  g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 12; g.lineCap = "round";
   g.beginPath(); g.arc(64, 54, 22, Math.PI, 0); g.stroke();
   g.beginPath(); g.roundRect(34, 54, 60, 46, 10); g.fill();
-  g.fillStyle = "#1c2155"; g.beginPath(); g.arc(64, 76, 6, 0, Math.PI * 2); g.fill();
+  g.fillStyle = hole; g.beginPath(); g.arc(64, 76, 6, 0, Math.PI * 2); g.fill();
 });
+
+/** Letra grabada en la tecla de un nivel. */
+const keyTex = (txt: string, col: string) => glyphTexture(`k${txt}${col}`, (g) => { g.font = "800 92px 'Inter', system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = col; g.fillText(txt, 64, 70); });
 
 const mat = (color: number, emissive = 0, k = 0.5, extra: THREE.MeshStandardMaterialParameters = {}) =>
   new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: emissive ? k : 0, roughness: 0.55, metalness: 0.15, ...extra });
@@ -99,7 +104,7 @@ function city(d: Diff, locked: boolean, accent: number): THREE.Group {
 }
 
 /** `AHEAD`: cuántos niveles por delante del foco se dibujan (menos en calidad baja). */
-export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera, AHEAD = 16) {
+export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera, AHEAD = 16, lite = false) {
   const root = new THREE.Group(); root.visible = false; scene.add(root);
   const world = new THREE.Group(); root.add(world);
   const ray = new THREE.Raycaster();
@@ -116,7 +121,7 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
   // Vectores de trabajo reutilizados: nada de `new` dentro del cuadro (el recolector de basura provoca tirones en tablets)
   const tmpF = new THREE.Vector3(), tmpDesired = new THREE.Vector3(), tmpLook = new THREE.Vector3(), tmpP = new THREE.Vector3();
   // Geometrías y materiales que comparten todos los niveles
-  const G = { pad: new THREE.CylinderGeometry(1.05, 1.2, 0.34, 32), ring: new THREE.TorusGeometry(1.1, 0.07, 8, 40).rotateX(Math.PI / 2), star: new THREE.OctahedronGeometry(0.2) };
+  const G = { pad: new THREE.CylinderGeometry(1.05, 1.2, 0.34, 32), ring: new THREE.TorusGeometry(1.1, 0.07, 8, 40).rotateX(Math.PI / 2), star: new THREE.OctahedronGeometry(0.2), key: new RoundedBoxGeometry(2.3, 0.5, 2.3, 2, 0.16), cap: new RoundedBoxGeometry(1.8, 0.34, 1.75, 2, 0.13), face: new THREE.PlaneGeometry(1.35, 1.5).rotateX(-Math.PI / 2) };
   Object.values(G).forEach((g) => { g.userData.shared = true; });
   const matCache = new Map<string, THREE.Material>();
   const cached = <M extends THREE.Material>(key: string, make: () => M) => { let m = matCache.get(key) as M | undefined; if (!m) { m = make(); matCache.set(key, m); } return m; };
@@ -148,6 +153,24 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
     return m;
   }
 
+  /** Nivel de «Muy fácil»: una tecla gigante en el camino, con su número grabado. */
+  function keyNode(a: Anchor, i: number): THREE.Group {
+    const g = new THREE.Group(), st = a.state;
+    const [base, cap, ink] = st === "locked" ? [0x77828e, 0xc3cbd0, "#56616c"] : st === "done" ? [0x1c9b57, 0xfff1d6, "#17663b"] : st === "now" ? [0x0fcf78, 0x8dffc6, "#05351e"] : [0x3d7fd6, 0xfff1d6, "#1f4f94"];
+    const body = new THREE.Mesh(G.key, cached(`kb${st}`, () => mat(base, base, 0.25))), top = new THREE.Mesh(G.cap, cached(`kc${st}`, () => mat(cap, cap, st === "now" ? 0.45 : 0.12)));
+    body.position.y = 0.12; top.position.y = 0.36;
+    const map = st === "locked" ? lockTex("#4a5560", "#c3cbd0") : keyTex(String(a.n ?? i + 1), ink);
+    const face = new THREE.Mesh(G.face, new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false })); face.position.y = 0.55; face.userData.tier = 1;
+    g.add(body, top, face);
+    if (st === "done") for (let k = 0; k < 3; k++) {
+      const on = k < (a.stars ?? 0), s = new THREE.Mesh(G.star, cached(`star${on}`, () => new THREE.MeshBasicMaterial({ color: on ? 0xffc857 : 0x3b4070 })));
+      s.position.set((k - 1) * 0.55, 1.5 + (k === 1 ? 0.15 : 0), -0.7); s.name = on ? "star" : ""; s.userData.tier = 2; g.add(s);
+    }
+    if (st === "now") { const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.25, 5, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false })); beam.position.y = 2.9; beam.name = "beam"; beam.userData.tier = 2; g.add(beam); }
+    for (const m of [body, top, face]) { m.userData.i = i; clickables.push(m); }
+    return g;
+  }
+
   function levelNode(a: Anchor, i: number): THREE.Group {
     const g = new THREE.Group();
     const locked = a.state === "locked", done = a.state === "done", now = a.state === "now";
@@ -177,7 +200,7 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
   }
 
   function cityNode(a: Anchor, i: number): THREE.Group {
-    const g = city(a.city ?? "easy", a.state === "locked", a.accent);
+    const g = a.city === "veryEasy" ? new THREE.Group().add(meadowIsland(lite)) : city(a.city ?? "easy", a.state === "locked", a.accent);
     if (a.state === "locked") {
       const l = new THREE.Sprite(new THREE.SpriteMaterial({ map: lockTex(), depthWrite: false, transparent: true }));
       l.scale.set(2.6, 2.6, 1); l.position.y = 4.6; g.add(l);
@@ -189,13 +212,17 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
     return g;
   }
 
+  let meadow = false, decorPath: THREE.Vector3[] = [], decorNext = 0; // decorado de «Muy fácil»: se arma un trozo por cuadro y se guarda para la próxima visita
+  const decor: THREE.Mesh[] = [];
+
   function build(a: Anchor[], k: AtlasKind) {
-    clear(); kind = k; anchors = a;
+    clear(); kind = k; anchors = a; meadow = k === "levels" && a[0]?.city === "veryEasy"; decorNext = 0;
     pos = a.map((_, i) => new THREE.Vector3(lane(i + (k === "cities" ? 2 : 0), amp()), 0, -i * spacing()));
     if (a.length >= 1) {
       const pts = [new THREE.Vector3(pos[0].x, ROAD_Y, spacing() * 0.28), ...pos.map((p) => new THREE.Vector3(p.x, ROAD_Y, p.z)), new THREE.Vector3(pos[pos.length - 1].x * 0.4, ROAD_Y, pos[pos.length - 1].z - spacing() * 2.5)];
       const curve = new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0.5);
       const accent = a[0].accent;
+      if (meadow) decorPath = curve.getPoints(pts.length * 8);
       const L = pts.length - 1, CH = 6, wRoad = k === "cities" ? 2.6 : 1.5;
       // tramo recorrido: se ilumina hasta el último nodo hecho o en curso
       let last = -1; a.forEach((x, i) => { if (x.state === "done" || x.state === "now") last = i; });
@@ -203,13 +230,18 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
       for (let c = 0; c * CH < L; c++) {
         const t0 = (c * CH) / L, t1 = Math.min(1, ((c + 1) * CH) / L);
         const add = (m: THREE.Mesh) => { world.add(m); chunks.push({ mesh: m, a: c * CH - 1, b: (c + 1) * CH - 1 }); };
+        if (meadow) { // camino de tierra; lo ya recorrido lleva una línea dorada
+          add(ribbon(curve, 2.7, 0xa87f4c, 1, t0, t1)); add(ribbon(curve, 2.3, 0xcfa26a, 1, t0, t1, 0.02));
+          if (tLit > t0) add(ribbon(curve, 0.5, 0xffe07a, 1, t0, Math.min(t1, tLit), 0.04));
+          continue;
+        }
         add(ribbon(curve, wRoad, 0x3a4290, 0.7, t0, t1));
         add(ribbon(curve, 0.16, 0xffffff, 0.35, t0, t1, 0.06));
         if (tLit > t0) add(ribbon(curve, wRoad, accent, 0.8, t0, Math.min(t1, tLit), 0.03));
       }
     }
     a.forEach((x, i) => {
-      const n = k === "cities" ? cityNode(x, i) : levelNode(x, i);
+      const n = k === "cities" ? cityNode(x, i) : meadow ? keyNode(x, i) : levelNode(x, i);
       n.position.copy(pos[i]); world.add(n); nodes.push(n);
       if (k === "levels") n.scale.setScalar(0.001); // aparece con un pequeño rebote
       n.userData.born = i * 0.045;
@@ -293,6 +325,11 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
       heroNow.lerp(heroSpot, 1 - Math.exp(-dt * 5)); if (heroNow.distanceTo(heroSpot) < 0.01) heroNow.copy(heroSpot);
       // El camino se dibuja a medida que avanzas: lo que quedó atrás se quita y lo de adelante aparece con más o menos detalle según la cercanía
       const windowed = kind === "levels";
+      if (meadow && decorNext * SEG < anchors.length) { // primero lo que está cerca del foco
+        const n = Math.ceil(anchors.length / SEG), s = (Math.max(0, Math.floor(focusT / SEG) - 1) + decorNext++) % n;
+        const m = (decor[s] ??= meadowSegment(s, spacing(), decorPath, lite));
+        world.add(m); chunks.push({ mesh: m, a: s * SEG - 1, b: (s + 1) * SEG });
+      }
       chunks.forEach((c) => { c.mesh.visible = !windowed || (c.b >= focusN - 3 && c.a <= focusN + AHEAD); });
       nodes.forEach((n, i) => {
         const born = n.userData.born as number, dist = i - focusN;
@@ -311,7 +348,7 @@ export function createAtlas(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
         for (const c of n.userData.anim as THREE.Object3D[]) {
           if (c.name === "pulse") c.scale.setScalar(1 + Math.sin(time * 3) * 0.06);
           else if (c.name === "beam") c.scale.set(1 + Math.sin(time * 2.4) * 0.08, 1, 1 + Math.sin(time * 2.4) * 0.08);
-          else if (c.name === "star") { c.rotation.y = time * 2 + i; c.position.y = 2.35 + Math.sin(time * 2.2 + i) * 0.08; }
+          else if (c.name === "star") { c.rotation.y = time * 2 + i; c.position.y = (meadow ? 1.55 : 2.35) + Math.sin(time * 2.2 + i) * 0.08; }
           else if (c.name === "spin") c.rotation.z = time * 0.8;
         }
         if (kind === "cities") n.rotation.y = Math.sin(time * 0.3 + i) * 0.06;

@@ -57,17 +57,19 @@ export const PRODUCTION: Entry[] = [
   { version: "1.1.1", date: "2026-12-22", es: "Correcciones de Vectorcito y escenarios: las patitas y los brazos se doblan con un esqueleto en vez de quebrarse; los cosméticos ya no atraviesan el cuerpo (cuellos, cinturones, bufanda y luces siguen su forma real, la antena se esconde bajo los sombreros, diademas pegadas a la cabeza, gafas con patillas, pecas y cristales que antes no se veían); el suelo de todos los mapas avanza hacia la cámara (antes iba al revés y parecía correr en el sitio) y la pradera de Muy fácil tiene pasto, flores y rocas; la antena se balancea y brilla. Además: quitarse un cosmético ya se guarda en la cuenta, la tienda siempre te lo prueba al tocarlo, panel con lo que llevas puesto (tocar para ir a su sección, X para quitar), la cámara de la tienda enfoca según el tipo, y cosméticos rehechos o ajustados (hélice, casco de obra, audífonos, tiara, armadura, chaleco, bata, esmoquin, collar, bufanda, alas y más).", en: "Vectorcito and scenery fixes: legs and arms bend with a skeleton instead of breaking; cosmetics no longer clip through the body (collars, belts, scarf and lights follow its real shape, the antenna hides under hats, headbands sit on the head, glasses have temples, freckles and lenses that were invisible now show); the ground on every map moves toward the camera (it used to scroll backwards and looked like running in place) and the Very easy meadow has grass, flowers and rocks; the antenna sways and glows. Also: taking a cosmetic off is now saved to your account, the shop always lets you try one on by tapping it, a panel shows what you are wearing (tap to open its section, X to take it off), the shop camera frames each type, and reworked or refitted cosmetics (propeller cap, hard hat, headphones, tiara, armor, vest, lab coat, tuxedo, collar, scarf, wings and more)." },
   {
     version: "1.2.0", date: "2026-12-24",
-    es: "Mapas detallados: al jugar en Muy fácil ya se recorre un camino con cinco lugares (pueblo, río con puente, granja con molino, ruinas de teclas gigantes y bosque) que se cargan por partes y se van turnando mientras avanza el nivel.",
-    en: "Detailed maps: playing Very easy now follows a path through five places (village, river with a bridge, farm with a windmill, giant-key ruins and forest) that load in pieces and take turns as the level moves on.",
+    es: "Mapas detallados: Muy fácil está rediseñado entero (mundo, camino de niveles, ventana del nivel y partida) con cinco lugares: pueblo, río con puente de teclas, granja, ruinas y bosque, que se cargan por partes y se turnan mientras avanza el nivel. En pantallas táctiles, el teclado de colores empieza oculto y hay un botón para verlo.",
+    en: "Detailed maps: Very easy is fully redesigned (world, level path, level window and gameplay) with five places: village, river with a bridge made of keys, farm, ruins and forest, which load in pieces and take turns as the level moves on. On touch screens the color keyboard starts hidden, with a button to show it.",
     news: {
       es: [
         "Mapas detallados: Muy fácil es el primero. Vectorcito ahora corre por un camino que cruza un pueblo, un río, una granja, un bosque… y unas ruinas que nadie sabe quién dejó ahí.",
-        "El mapa se carga por partes y los lugares se turnan mientras avanzas.",
+        "Cada nivel es una tecla gigante del camino y empieza en el lugar que ves en el mapa. Mientras juegas, la mañana se vuelve tarde.",
+        "En el celular, el teclado de colores empieza oculto: toca «Ver teclas» cuando lo quieras.",
         "Tu progreso, tus monedas y tus cosméticos siguen igual.",
       ],
       en: [
         "Detailed maps: Very easy goes first. Vectorcito now runs along a path through a village, a river, a farm, a forest… and some ruins nobody knows who left behind.",
-        "The map loads in pieces and the places take turns as you move on.",
+        "Each level is a giant key on the path and starts at the place you see on the map. As you play, morning turns into evening.",
+        "On phones, the color keyboard starts hidden: tap “Show keys” whenever you want it.",
         "Your progress, coins and cosmetics stay the same.",
       ],
     },
