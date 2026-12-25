@@ -3,7 +3,9 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { createChunks, LANDS } from "./chunks";
 import { FINGER_COLORS } from "./keys";
+import { setWind } from "./kit";
 
 export type Theme = "menu" | "veryEasy" | "easy" | "medium" | "hard" | "extreme" | "practice";
 
@@ -17,6 +19,14 @@ interface Look {
   stars: boolean; sea: boolean; mountains: boolean; towers: boolean; keycaps: boolean; clouds: boolean; aurora: boolean;
   /** Pradera: matas de pasto, flores y rocas junto al camino (dan sensación de avance en el suelo liso). */
   meadow?: boolean;
+  /** Mapa detallado: al jugar, el decorado sale de los tramos de src/chunks.ts. */
+  detailed?: boolean;
+  grid?: number;                      // fuerza de la rejilla del suelo (0,6 si no se dice)
+  hills?: [number, number];           // color de las montañas y de su cima
+  cloud?: number;
+  dusk?: [number, number, number];    // cielo, horizonte y sol al final del nivel
+  /** El suelo es agua: destellos que se mueven en vez de rejilla (mucho más barato que el oleaje de `sea`). */
+  water?: boolean;
   towerColor: number; towerH: number;
 }
 
@@ -24,15 +34,15 @@ const LOOKS: Record<Theme, Look> = {
   // Menú: noche de neón
   menu: { top: 0x050429, horizon: 0x101a5c, accent: 0x17ff93, ground: 0x050429, sun: [0x17ff93, 0x0b6b48], sunSize: 40, sunY: 14, stripes: true, fog: [25, 95], stars: true, sea: false, mountains: false, towers: true, keycaps: false, clouds: false, aurora: false, towerColor: 0x1a1a40, towerH: 1 },
   // Muy fácil: mañana clara en una pradera junto al mar
-  veryEasy: { top: 0x2a6fd6, horizon: 0xbfe8ff, accent: 0x7dff8a, ground: 0x1f6b3a, sun: [0xffffe0, 0xffe27a], sunSize: 44, sunY: 30, stripes: false, fog: [35, 130], stars: false, sea: false, mountains: true, towers: false, keycaps: false, clouds: true, aurora: false, towerColor: 0x1a1a40, towerH: 1 , meadow: true },
+  veryEasy: { top: 0x2a6fd6, horizon: 0xbfe8ff, accent: 0x7dff8a, ground: 0x2a7f45, sun: [0xffffe0, 0xffe27a], sunSize: 44, sunY: 30, stripes: false, fog: [35, 130], stars: false, sea: false, mountains: true, towers: false, keycaps: false, clouds: true, aurora: false, towerColor: 0x1a1a40, towerH: 1, meadow: true, detailed: true, grid: 0.16, hills: [0x4f9f8a, 0xf4fbff], cloud: 0xc9dcf0, dusk: [0x4a55c0, 0xffc58f, 0xff8a4a] },
   // Fácil: atardecer en el mar
-  easy: { top: 0x1c1468, horizon: 0xff8a5c, accent: 0xffd36b, ground: 0x0e2a6b, sun: [0xfff0a0, 0xff7a45], sunSize: 56, sunY: 14, stripes: false, fog: [30, 120], stars: false, sea: true, mountains: false, towers: false, keycaps: false, clouds: true, aurora: false, towerColor: 0x1a1a40, towerH: 1 },
+  easy: { top: 0x2a2a86, horizon: 0xffa877, accent: 0xffe3b8, ground: 0x1c6f97, sun: [0xfff0a0, 0xff7a45], sunSize: 56, sunY: 16, stripes: false, fog: [35, 130], stars: false, sea: false, water: true, mountains: false, towers: false, keycaps: false, clouds: true, aurora: false, towerColor: 0x1a1a40, towerH: 1, detailed: true, grid: 0.5, cloud: 0xffb9a0, dusk: [0x1a1250, 0xd9577a, 0xff4f5e] },
   // Intermedio: montañas nevadas y aurora
-  medium: { top: 0x02031c, horizon: 0x0e3a6e, accent: 0x6ab7ff, ground: 0x08163a, sun: [0xf2f6ff, 0xaec8ff], sunSize: 22, sunY: 26, stripes: false, fog: [25, 110], stars: true, sea: false, mountains: true, towers: false, keycaps: false, clouds: false, aurora: true, towerColor: 0x1a1a40, towerH: 1 },
+  medium: { top: 0x050a34, horizon: 0x2a5f9e, accent: 0x9fd0ff, ground: 0x456fb8, sun: [0xf2f6ff, 0xaec8ff], sunSize: 22, sunY: 30, stripes: false, fog: [32, 125], stars: true, sea: false, mountains: true, towers: false, keycaps: false, clouds: false, aurora: true, towerColor: 0x1a1a40, towerH: 1, detailed: true, grid: 0, hills: [0x2f4a92, 0xeaf2ff], dusk: [0x1b1456, 0x7a6fd0, 0xffc2dd] },
   // Difícil: ciudad de neón con sol rayado
-  hard: { top: 0x0a0426, horizon: 0x6a0f58, accent: 0xff5fa8, ground: 0x0a0426, sun: [0xffd06b, 0xff2f7a], sunSize: 62, sunY: 20, stripes: true, fog: [25, 100], stars: true, sea: false, mountains: false, towers: true, keycaps: false, clouds: false, aurora: false, towerColor: 0x2a1048, towerH: 1.8 },
+  hard: { top: 0x0a0426, horizon: 0x7a1a66, accent: 0xff5fa8, ground: 0x1c1038, sun: [0xffd06b, 0xff2f7a], sunSize: 62, sunY: 20, stripes: true, fog: [30, 120], stars: true, sea: false, mountains: false, towers: true, keycaps: false, clouds: false, aurora: false, towerColor: 0x2a1048, towerH: 2, detailed: true, grid: 0.4, dusk: [0x030a30, 0x15508f, 0x7a4dff] },
   // Extremo: tierra volcánica bajo un sol rojo
-  extreme: { top: 0x0d0204, horizon: 0x7a1408, accent: 0xff4a3a, ground: 0x140405, sun: [0xffb36b, 0xff2a1a], sunSize: 70, sunY: 12, stripes: true, fog: [20, 90], stars: true, sea: false, mountains: true, towers: false, keycaps: false, clouds: false, aurora: false, towerColor: 0x2a0a0a, towerH: 1 },
+  extreme: { top: 0x1a0508, horizon: 0x8f2412, accent: 0xff4a3a, ground: 0x3a2329, sun: [0xffb36b, 0xff2a1a], sunSize: 70, sunY: 14, stripes: true, fog: [30, 120], stars: true, sea: false, mountains: true, towers: false, keycaps: false, clouds: false, aurora: false, towerColor: 0x2a0a0a, towerH: 1, detailed: true, grid: 0, hills: [0x4a2224, 0xff5a1f], dusk: [0x3a0606, 0xd8451a, 0xffd23a] },
   // Práctica: espacio con teclas flotantes
   practice: { top: 0x040320, horizon: 0x0b3f55, accent: 0xa3ffa3, ground: 0x050429, sun: [0x9fd0ff, 0x3a6cc8], sunSize: 34, sunY: 22, stripes: false, fog: [30, 110], stars: true, sea: false, mountains: false, towers: false, keycaps: true, clouds: false, aurora: false, towerColor: 0x10264a, towerH: 1 },
 };
@@ -114,15 +124,20 @@ ${colorspace}
   // La rejilla se dibuja en el propio suelo (shader): líneas suaves que se desvanecen con la distancia, sin parpadeo ni rayas ni en pantallas de alta densidad.
   const floorMat = new THREE.ShaderMaterial({
     fog: false,
-    uniforms: { ground: { value: new THREE.Color() }, line: { value: new THREE.Color() }, fogC: { value: new THREE.Color() }, fogN: { value: 25 }, fogF: { value: 95 }, off: { value: 0 } },
+    uniforms: { ground: { value: new THREE.Color() }, line: { value: new THREE.Color() }, fogC: { value: new THREE.Color() }, fogN: { value: 25 }, fogF: { value: 95 }, off: { value: 0 }, grid: { value: 0.6 }, water: { value: 0 }, time: { value: 0 } },
     vertexShader: "varying vec3 vW; varying float vD; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mv = viewMatrix * w; vD = -mv.z; gl_Position = projectionMatrix * mv; }",
-    fragmentShader: `uniform vec3 ground; uniform vec3 line; uniform vec3 fogC; uniform float fogN; uniform float fogF; uniform float off; varying vec3 vW; varying float vD;
+    fragmentShader: `uniform vec3 ground; uniform vec3 line; uniform vec3 fogC; uniform float fogN; uniform float fogF; uniform float off; uniform float grid; uniform float water; uniform float time; varying vec3 vW; varying float vD;
       void main(){
         vec2 p = vec2(vW.x, vW.z - off) / 2.0; // el suelo avanza hacia la cámara, igual que el decorado (antes iba al revés y parecía correr en el sitio)
         vec2 w = max(fwidth(p), vec2(0.0001));
         vec2 g = abs(fract(p - 0.5) - 0.5) / w;
         float l = 1.0 - min(min(g.x, g.y), 1.0);
-        l *= 0.6 * (1.0 - smoothstep(fogN * 0.5, fogF, vD)) * (1.0 - smoothstep(0.35, 0.9, max(w.x, w.y)));
+        if (water > 0.5) { // destellos alargados que respiran; el patrón repite cada 2 celdas, igual que el avance del suelo
+          vec2 a = p * 3.14159265;
+          float n = sin(a.y * 4.0 + sin(a.x * 0.7 + time * 0.5) * 1.6) * sin(a.x * 0.9 + sin(a.y * 2.0 + time * 0.7) * 1.2 + time * 0.25);
+          l = smoothstep(0.72, 0.9, n);
+        }
+        l *= grid * (1.0 - smoothstep(fogN * 0.5, fogF, vD)) * (1.0 - smoothstep(0.35, 0.9, max(w.x, w.y)));
         vec3 col = mix(ground, line, l);
         col = mix(col, fogC, smoothstep(fogN, fogF, vD));
         gl_FragColor = vec4(col, 1.0);
@@ -215,6 +230,9 @@ ${colorspace}
   }
   placeMeadow();
 
+  // ---- Tramos detallados (muy fácil): solo al jugar; el mapa de niveles sigue con la pradera sencilla
+  const chunks = createChunks(root, !!opts.lite);
+
   // ---- Nubes (fácil)
   const NC = Math.round((low ? 8 : 14) * k);
   const cloudData = Array.from({ length: NC }, () => ({ x: rnd(-70, 70), y: rnd(20, 36), z: rnd(-150, -30), s: rnd(3, 6) }));
@@ -237,7 +255,8 @@ ${colorspace}
   lines.frustumCulled = false;
   root.add(lines);
 
-  let look = LOOKS.menu;
+  let look = LOOKS.menu, golden = 0, goldenNow = 0;
+  const tint = new THREE.Color();
   let trailTint: THREE.Color | null = null; // estela de color (cosmético)
 
   function applyLook() {
@@ -245,7 +264,7 @@ ${colorspace}
     skyMat.uniforms.horizon.value.set(look.horizon);
     (scene.fog as THREE.Fog).color.set(look.horizon);
     (scene.fog as THREE.Fog).near = look.fog[0];
-    (scene.fog as THREE.Fog).far = look.fog[1];
+    (scene.fog as THREE.Fog).far = look.detailed && opts.low ? 100 : look.fog[1]; // en teléfono y tablet la niebla cierra antes: casi siempre sobra un tramo entero
     if (look.sun) {
       sun.visible = true;
       sunMat.uniforms.a.value.set(look.sun[0]);
@@ -260,6 +279,12 @@ ${colorspace}
     sea.visible = look.sea;
     floorMat.uniforms.line.value.set(look.accent);
     floorMat.uniforms.ground.value.set(look.ground);
+    floorMat.uniforms.grid.value = look.grid ?? 0.6;
+    floorMat.uniforms.water.value = look.water ? 1 : 0;
+    (mountains.material as THREE.MeshStandardMaterial).color.set(look.hills?.[0] ?? 0x1c2f6b);
+    (snow.material as THREE.MeshStandardMaterial).color.set(look.hills?.[1] ?? 0xeaf2ff);
+    (snow.material as THREE.MeshStandardMaterial).emissive.set(look === LOOKS.extreme ? 0xc23a10 : 0x30406a); // las cimas del volcán arden
+    (clouds.material as THREE.MeshBasicMaterial).color.set(look.cloud ?? 0xffc9b0);
     towerGroup.visible = look.towers;
     mountGroup.visible = look.mountains;
     islandGroup.visible = look.sea;
@@ -288,7 +313,9 @@ ${colorspace}
   return {
     get accent() { return look.accent; },
     /** Cambia de dificultad: cielo, sol, suelo y decorado. */
-    setTheme(t: Theme) { look = LOOKS[t]; applyLook(); },
+    setTheme(t: Theme, place = 0) { look = LOOKS[t]; applyLook(); chunks.reset(place, LANDS[t]); },
+    /** Avance del nivel (0 a 1): cambia la hora del día en los mapas detallados. */
+    setProgress(p: number) { golden = p; if (p === 0) goldenNow = 0; },
     /** Color de las líneas de velocidad según la estela que lleve el jugador (null = el de la dificultad). */
     setTrail(hex: number | null) { trailTint = hex === null ? null : new THREE.Color(hex); (lines.material as THREE.MeshBasicMaterial).color.set(trailTint ?? new THREE.Color(look.accent)); },
     /**
@@ -309,7 +336,20 @@ ${colorspace}
     },
     /** `run`: distancia que avanza el mundo en este cuadro. */
     update(dt: number, run: number, time: number, speed: number, playing: boolean) {
+      const detailed = !!look.detailed;
+      setWind(time);
+      chunks.group.visible = detailed && !following;
+      meadowGroup.visible = !!look.meadow && !detailed;
+      if (detailed && !following) chunks.update(run, (scene.fog as THREE.Fog | null)?.far);
+      if (look.dusk) { // la mañana se vuelve tarde dorada a medida que avanza el nivel (en el mapa siempre es de mañana)
+        const g = following ? 0 : golden; goldenNow += (g - goldenNow) * Math.min(1, dt * 1.5);
+        const mix = (c: THREE.Color, a: number, b: number) => c.set(a).lerp(tint.set(b), goldenNow);
+        mix(skyMat.uniforms.top.value, look.top, look.dusk[0]); mix(skyMat.uniforms.horizon.value, look.horizon, look.dusk[1]);
+        if (scene.fog) mix((scene.fog as THREE.Fog).color, look.horizon, look.dusk[1]);
+        mix((clouds.material as THREE.MeshBasicMaterial).color, look.cloud ?? 0xffc9b0, 0xffc4b8); mix(sunMat.uniforms.b.value, look.sun![1], look.dusk[2]); sun.position.y = look.sunY - goldenNow * 9;
+      }
       floorMat.uniforms.off.value = (floorMat.uniforms.off.value + run) % 2;
+      floorMat.uniforms.time.value = time;
       const fg = scene.fog as THREE.Fog | null;
       if (fg) { floorMat.uniforms.fogC.value.copy(fg.color); floorMat.uniforms.fogN.value = fg.near; floorMat.uniforms.fogF.value = fg.far; }
 
@@ -337,7 +377,7 @@ ${colorspace}
         towerData.forEach((d) => { d.z += run; if (d.z > 10) d.z -= NT * TSTEP; });
         towerData.forEach((d, i) => {
           const h = d.h * towerH;
-          const x = d.side * d.x * towerSpread;
+          const x = d.side * (d.x * towerSpread + (detailed ? 14 : 0)); // con tramos, las torres quedan de fondo
           m4.compose(v3.set(x, h / 2, d.z), q.identity(), s3.set(d.w, h, d.w));
           towers.setMatrixAt(i, m4);
           // franja de neón en la esquina que mira a la pista y luz en la azotea
@@ -353,9 +393,10 @@ ${colorspace}
         mountData.forEach((d) => { d.z += run; if (d.z > 30) d.z -= NM * MSTEP; });
         mountData.forEach((d, i) => {
           q.setFromEuler(e.set(0, d.r, 0));
-          m4.compose(v3.set(d.side * d.x, d.h / 2 - 0.5, d.z), q, s3.set(d.w, d.h, d.w));
+          const x = d.side * (d.x + (detailed ? 28 : 0)); // con tramos, las montañas van detrás de las colinas
+          m4.compose(v3.set(x, d.h / 2 - 0.5, d.z), q, s3.set(d.w, d.h, d.w));
           mountains.setMatrixAt(i, m4);
-          m4.compose(v3.set(d.side * d.x, d.h * 0.78 - 0.5, d.z), q, s3.set(d.w * 0.34, d.h * 0.36, d.w * 0.34));
+          m4.compose(v3.set(x, d.h * 0.78 - 0.5, d.z), q, s3.set(d.w * 0.34, d.h * 0.36, d.w * 0.34));
           snow.setMatrixAt(i, m4);
         });
         mountains.instanceMatrix.needsUpdate = snow.instanceMatrix.needsUpdate = true;
@@ -374,7 +415,7 @@ ${colorspace}
         clouds.instanceMatrix.needsUpdate = true;
       }
 
-      if (look.meadow) {
+      if (meadowGroup.visible) {
         meadowData.forEach((d) => { d.z += run; if (d.z > 10) d.z -= NG * GSTEP; });
         placeMeadow();
       }

@@ -55,4 +55,25 @@ export const PRODUCTION: Entry[] = [
   { version: "1.0.1", date: "2026-12-12", es: "Arreglo importante en la tienda: tras entrar varias veces, comprar o poner un cosmético se cancelaba solo (parecía que desaparecía y que el botón no funcionaba). Y todas las auras ahora se ven igual: anillo en el suelo, envoltura de luz y partículas.", en: "Important shop fix: after opening it a few times, buying or equipping a cosmetic cancelled itself (it looked like it vanished and the button did nothing). All auras now look consistent too: ground ring, light shell and particles." },
   { version: "1.1.0", date: "2026-12-13", es: "Regalo de Navidad: canjea el código de tu tarjeta (por QR o en Ajustes), abre una caja de regalo en 3D con confeti y recibe una taza de chocolate, la barba de Papá Noel, la estela Vapor de cocoa, un título exclusivo, toda la Navidad desbloqueada y varias sorpresas.", en: "Christmas gift: redeem the code on your card (by QR or in Settings), open a 3D gift box with confetti and get a hot cocoa mug, a Santa beard, the Cocoa steam trail, an exclusive title, all the Christmas items unlocked and a few surprises." },
   { version: "1.1.1", date: "2026-12-22", es: "Correcciones de Vectorcito y escenarios: las patitas y los brazos se doblan con un esqueleto en vez de quebrarse; los cosméticos ya no atraviesan el cuerpo (cuellos, cinturones, bufanda y luces siguen su forma real, la antena se esconde bajo los sombreros, diademas pegadas a la cabeza, gafas con patillas, pecas y cristales que antes no se veían); el suelo de todos los mapas avanza hacia la cámara (antes iba al revés y parecía correr en el sitio) y la pradera de Muy fácil tiene pasto, flores y rocas; la antena se balancea y brilla. Además: quitarse un cosmético ya se guarda en la cuenta, la tienda siempre te lo prueba al tocarlo, panel con lo que llevas puesto (tocar para ir a su sección, X para quitar), la cámara de la tienda enfoca según el tipo, y cosméticos rehechos o ajustados (hélice, casco de obra, audífonos, tiara, armadura, chaleco, bata, esmoquin, collar, bufanda, alas y más).", en: "Vectorcito and scenery fixes: legs and arms bend with a skeleton instead of breaking; cosmetics no longer clip through the body (collars, belts, scarf and lights follow its real shape, the antenna hides under hats, headbands sit on the head, glasses have temples, freckles and lenses that were invisible now show); the ground on every map moves toward the camera (it used to scroll backwards and looked like running in place) and the Very easy meadow has grass, flowers and rocks; the antenna sways and glows. Also: taking a cosmetic off is now saved to your account, the shop always lets you try one on by tapping it, a panel shows what you are wearing (tap to open its section, X to take it off), the shop camera frames each type, and reworked or refitted cosmetics (propeller cap, hard hat, headphones, tiara, armor, vest, lab coat, tuxedo, collar, scarf, wings and more)." },
+  {
+    version: "1.2.0", date: "2026-12-25",
+    es: "Mapas detallados: los cinco mapas están rediseñados enteros (mundo, camino de niveles, ventana del nivel y partida) con cinco lugares cada uno: la pradera de Muy fácil, la costa de Fácil, la nieve de Intermedio, la ciudad de neón de Difícil y el volcán de Extremo. Los lugares se cargan por partes y se turnan mientras avanza el nivel. En pantallas táctiles, el teclado de colores empieza oculto, hay un botón para verlo y Vectorcito se ve entero con las teclas abiertas.",
+    en: "Detailed maps: all five maps are fully redesigned (world, level path, level window and gameplay) with five places each: the Very easy meadow, the Easy coast, the Medium snow, the Hard neon city and the Extreme volcano. Places load in pieces and take turns as the level moves on. On touch screens the color keyboard starts hidden, with a button to show it, and Vectorcito stays fully visible with the keys open.",
+    news: {
+      es: [
+        "Mapas detallados: los cinco mapas son nuevos. Corre por la pradera, la costa, la nieve, la ciudad de neón y el volcán.",
+        "Cada mapa tiene cinco lugares: un barco pirata, una cueva de cristal, una sala de arcade, un cementerio de dragones…",
+        "Cada nivel es una tecla gigante del camino y empieza en el lugar que ves en el mapa. Mientras juegas, el cielo va cambiando.",
+        "En el celular, el teclado de colores empieza oculto: toca «Ver teclas» cuando lo quieras.",
+        "Tu progreso, tus monedas y tus cosméticos siguen igual.",
+      ],
+      en: [
+        "Detailed maps: all five maps are new. Run through the meadow, the coast, the snow, the neon city and the volcano.",
+        "Each map has five places: a pirate ship, a crystal cave, an arcade, a dragon graveyard…",
+        "Each level is a giant key on the path and starts at the place you see on the map. As you play, the sky changes.",
+        "On phones, the color keyboard starts hidden: tap “Show keys” whenever you want it.",
+        "Your progress, coins and cosmetics stay the same.",
+      ],
+    },
+  },
 ];

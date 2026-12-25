@@ -9,6 +9,7 @@ import { isAdmin } from "./remote";
 export interface Best { stars: number; wpm: number; acc: number }
 export interface Run extends Best { id: number; ts: number; errors: number; secs: number; miss: Record<string, number> }
 const MAX_RUNS = 200;
+const TOUCH = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
 export interface Online { pid: string; on: boolean; room: string }
 export interface DayResult { stars: number; wpm: number; acc: number }
 export interface Daily { streak: number; last: string; days: Record<string, DayResult> }
@@ -23,6 +24,8 @@ interface Data {
   daily: Record<string, Daily>;
   online: Record<string, Online>;
   help: boolean;
+  /** En pantalla táctil el teclado de colores empieza oculto; se guarda aparte de la preferencia del computador. */
+  helpTouch?: boolean;
   guideSeen: Record<string, boolean>;
   coins: Record<string, number>;
   owned: Record<string, string[]>;
@@ -105,8 +108,8 @@ export const store = {
   },
   /** Ajustes del ranking en línea. El código privado (pid) nunca sale del dispositivo, salvo para firmar las marcas. */
   /** Teclado con colores de dedos durante el juego. */
-  get help() { return data.help; },
-  set help(v: boolean) { data.help = v; save(); },
+  get help() { return TOUCH ? !!data.helpTouch : data.help; },
+  set help(v: boolean) { if (TOUCH) data.helpTouch = v; else data.help = v; save(); },
   get coins() { return isAdmin() ? 999999 : data.coins[data.current] ?? 0; },
   /** Lo que se muestra: el modo desarrollador tiene monedas infinitas. */
   get coinsText() { return isAdmin() ? "∞" : String(this.coins); },
