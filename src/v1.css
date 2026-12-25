@@ -673,20 +673,47 @@ html[data-px="onelayer"] .h-label { will-change: auto; }
 .r-under { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .r-keysbtn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; margin-left: auto; border-radius: 999px; border: 1.5px solid var(--stroke-2); background: var(--glass-strong); color: var(--text); font: 700 .88rem var(--sans); cursor: pointer; }
 .r-keysbtn .gl { width: 20px; height: 20px; } .r-keysbtn[aria-pressed="true"] { border-color: var(--accent); }
-html[data-touch="true"] .play .kbd { padding: .4rem .5rem; gap: .2rem; }
+/* Con las teclas abiertas en pantallas táctiles todo se aprieta: así queda una franja donde Vectorcito se ve entero */
+html[data-touch="true"] .play .kbd { padding: .35rem .5rem; gap: 2px; margin: 0; } html[data-touch="true"] .play .kr { gap: 3px; } html[data-kind="phone"] .play .k { height: 1.75em; border-bottom-width: 2px; } html[data-kind="phone"] .play .k.space { height: 1.1em; }
+html[data-kind="phone"] .r-run:has(.kbd) { gap: 6px; } html[data-kind="phone"] .r-run:has(.kbd) .r-phrase { padding: .6rem 1rem; } html[data-kind="phone"] .screen:has(.play .kbd) { padding-bottom: 6px; } html[data-kind="phone"] .r-run:has(.kbd) #text { max-height: 3.2em; overflow: hidden; }
 
-/* ===== «Muy fácil»: letreros de madera y papel, igual que en su pueblo ===== */
-[data-land="veryEasy"] {
-  --ink-1: #14351f; --ink-2: #1d4629; --ink-3: #285a36; --glass: rgb(22 56 33 / .86); --glass-strong: rgb(18 47 28 / .95);
-  --stroke: rgb(255 241 214 / .16); --stroke-2: #b98a55; --text: #fff6e3; --text-2: #dfe8cf; --text-3: #c3d3b4; --wood: #7a4f2e; --wood-2: #a8703f;
+/* ===== Cada mapa viste sus letreros y su tarjeta con el material de su tierra. Aquí solo van los colores; las reglas de abajo son las mismas para todos. ===== */
+[data-land="veryEasy"] { /* madera y papel */
+  --ink-1: #14351f; --ink-2: #1d4629; --ink-3: #285a36; --glass: rgb(22 56 33 / .86); --glass-strong: rgb(18 47 28 / .95); --stroke: rgb(255 241 214 / .16); --stroke-2: #b98a55; --text: #fff6e3; --text-2: #dfe8cf; --text-3: #c3d3b4;
+  --sign: linear-gradient(180deg, #8a5a35, #7a4f2e); --rim: #5b3a20; --shine: rgb(255 226 178 / .28); --sign-ink: #fff6e3; --sign-em: #ffe08a; --frame: #a8703f;
+  --card: #fff4dc; --card-ink: #3a2615; --card-soft: #5d4630; --card-em: #1a6b3c; --note: #fffaf0; --note-rim: #e2c79c; --note-bar: #1c9b57; --chip: #f3dfb9; --surv: #8d1f2d; --surv-bg: #ffe3df; --surv-rim: #d98a86; --star: #b87900; --star-off: #c9ab7d;
 }
-[data-land="veryEasy"] :is(.h-back, .h-crumbtitle, .h-maphint, .h-continue) { background: linear-gradient(180deg, #8a5a35, var(--wood)); border: 2px solid #5b3a20; box-shadow: inset 0 2px 0 rgb(255 226 178 / .28), 0 6px 14px rgb(20 40 15 / .35); color: #fff6e3; backdrop-filter: none; }
-[data-land="veryEasy"] .h-crumbtitle small, [data-land="veryEasy"] .h-continue em { color: #ffe08a; }
-[data-land="veryEasy"] .phrase.r-phrase { border: 3px solid var(--wood-2); box-shadow: 0 0 0 2px #5b3a20, 0 12px 26px rgb(15 35 15 / .4); backdrop-filter: none; }
-[data-land="veryEasy"] .h-wincard { background: #fff4dc; color: #3a2615; border: 4px solid var(--wood-2); box-shadow: 0 0 0 2px #5b3a20, 0 16px 34px rgb(20 40 15 / .45); backdrop-filter: none; }
-[data-land="veryEasy"] .h-wincard::after { background: #fff4dc; border-color: var(--wood-2); border-width: 0 4px 4px 0; bottom: -11px; }
-[data-land="veryEasy"] .h-wincard :is(h3, .h-best b, .h-record b) { color: #3a2615; } [data-land="veryEasy"] .h-wincard em { color: #1a6b3c; }
-[data-land="veryEasy"] .h-wincard .h-quote { background: #fffaf0; color: #3a2615; border-color: #e2c79c; border-left-color: #1c9b57; }
-[data-land="veryEasy"] .h-wincard :is(.h-best, .h-hint, .h-record) { color: #5d4630; } [data-land="veryEasy"] .h-wincard .h-record { background: #fbe9c6; border-color: #e2c79c; }
-[data-land="veryEasy"] .h-wincard .h-iconbtn { background: #f3dfb9; color: #3a2615; border-color: #c9a26d; } [data-land="veryEasy"] .h-wincard .h-surv { color: #8d1f2d; background: #ffe3df; border-color: #d98a86; }
-[data-land="veryEasy"] .h-wincard .h-stars i:not(.on) { color: #c9ab7d; } [data-land="veryEasy"] .h-wincard .h-stars i.on { color: #b87900; }
+[data-land="easy"] { /* tablas pintadas de azul mar y vela */
+  --ink-1: #0b2f45; --ink-2: #113e59; --ink-3: #1a5272; --glass: rgb(11 47 69 / .88); --glass-strong: rgb(9 39 58 / .95); --stroke: rgb(255 241 214 / .16); --stroke-2: #6fb6cf; --text: #fff8ea; --text-2: #d5e8ee; --text-3: #b5d2dc;
+  --sign: linear-gradient(180deg, #1c6684, #14506a); --rim: #0b3042; --shine: rgb(190 240 255 / .3); --sign-ink: #fff8ea; --sign-em: #ffdc8a; --frame: #c98a4b;
+  --card: #fff8ea; --card-ink: #12384c; --card-soft: #46606d; --card-em: #a8371f; --note: #ffffff; --note-rim: #d9cbb0; --note-bar: #e0603c; --chip: #e9f1f0; --surv: #8d1f2d; --surv-bg: #ffe6e0; --surv-rim: #dd9184; --star: #b87900; --star-off: #c9bda6;
+}
+[data-land="medium"] { /* hielo */
+  --ink-1: #14245a; --ink-2: #1c3170; --ink-3: #284188; --glass: rgb(20 36 90 / .88); --glass-strong: rgb(16 30 76 / .95); --stroke: rgb(220 236 255 / .18); --stroke-2: #8fb4f0; --text: #f4f8ff; --text-2: #d3e0fb; --text-3: #b3c5ec;
+  --sign: linear-gradient(180deg, #3f5fae, #2f4a92); --rim: #dceaff; --shine: rgb(255 255 255 / .35); --sign-ink: #ffffff; --sign-em: #ffe59a; --frame: #9cc4f5;
+  --card: #f3f8ff; --card-ink: #16245a; --card-soft: #47568a; --card-em: #1f55b8; --note: #ffffff; --note-rim: #c2d5f3; --note-bar: #3f8fe0; --chip: #dfeafb; --surv: #8a1c3c; --surv-bg: #ffe5ec; --surv-rim: #dc93a8; --star: #b07400; --star-off: #b3c2de;
+}
+[data-land="hard"] { /* letrero de neón */
+  --ink-1: #170a35; --ink-2: #211049; --ink-3: #30195f; --glass: rgb(23 10 53 / .88); --glass-strong: rgb(18 8 43 / .95); --stroke: rgb(255 150 220 / .2); --stroke-2: #ff5fb0; --text: #fff2fc; --text-2: #e3cdf3; --text-3: #c5abdd;
+  --sign: linear-gradient(180deg, #2a1358, #1b0b3f); --rim: #ff5fb0; --shine: rgb(255 170 225 / .25); --sign-ink: #fff2fc; --sign-em: #5ff0ff; --frame: #35dff2;
+  --card: #1c0d40; --card-ink: #fff2fc; --card-soft: #d5bdea; --card-em: #5ff0ff; --note: #2a1657; --note-rim: #54338f; --note-bar: #ff5fb0; --chip: #331b66; --surv: #ffc4d3; --surv-bg: #4a1238; --surv-rim: #a83a6c; --star: #ffd25e; --star-off: #6b4d96;
+}
+[data-land="extreme"] { /* piedra y brasas */
+  --ink-1: #2a1518; --ink-2: #381c1f; --ink-3: #4b272a; --glass: rgb(42 21 24 / .9); --glass-strong: rgb(34 17 20 / .95); --stroke: rgb(255 190 150 / .2); --stroke-2: #d9693a; --text: #fff3e8; --text-2: #efd2c3; --text-3: #d6b1a1;
+  --sign: linear-gradient(180deg, #54343a, #3b2228); --rim: #1c0e12; --shine: rgb(255 180 120 / .3); --sign-ink: #fff3e8; --sign-em: #ffc451; --frame: #ff7a35;
+  --card: #2f191d; --card-ink: #fff3e8; --card-soft: #e3c0b0; --card-em: #ffb055; --note: #40242a; --note-rim: #6d3f40; --note-bar: #ff7a35; --chip: #4d2b30; --surv: #ffd0c4; --surv-bg: #5a1718; --surv-rim: #b84a3a; --star: #ffcb52; --star-off: #82575a;
+}
+[data-land]:not([data-land="practice"]) {
+  & :is(.h-back, .h-crumbtitle, .h-maphint, .h-continue) { background: var(--sign); border: 2px solid var(--rim); box-shadow: inset 0 2px 0 var(--shine), 0 6px 14px rgb(10 10 25 / .35); color: var(--sign-ink); backdrop-filter: none; }
+  & :is(.h-crumbtitle small, .h-continue em) { color: var(--sign-em); }
+  & .phrase.r-phrase { border: 3px solid var(--frame); box-shadow: 0 0 0 2px var(--rim), 0 12px 26px rgb(10 10 25 / .4); backdrop-filter: none; }
+  & .h-wincard { background: var(--card); color: var(--card-ink); border: 4px solid var(--frame); box-shadow: 0 0 0 2px var(--rim), 0 16px 34px rgb(10 10 25 / .45); backdrop-filter: none; }
+  & .h-wincard::after { background: var(--card); border-color: var(--frame); border-width: 0 4px 4px 0; bottom: -11px; }
+  & .h-wincard :is(h3, .h-best b, .h-record b) { color: var(--card-ink); } & .h-wincard em { color: var(--card-em); }
+  & .h-wincard .h-quote { background: var(--note); color: var(--card-ink); border-color: var(--note-rim); border-left-color: var(--note-bar); }
+  & .h-wincard :is(.h-best, .h-hint, .h-record) { color: var(--card-soft); } & .h-wincard .h-record { background: var(--chip); border-color: var(--note-rim); }
+  & .h-wincard .h-iconbtn { background: var(--chip); color: var(--card-ink); border-color: var(--note-rim); } & .h-wincard .h-surv { color: var(--surv); background: var(--surv-bg); border-color: var(--surv-rim); }
+  & .h-wincard .h-stars i:not(.on) { color: var(--star-off); } & .h-wincard .h-stars i.on { color: var(--star); }
+}
+/* En el teléfono una frase muy larga no empuja la tarjeta encima del título del mapa */
+html[data-kind="phone"] .h-wincard .h-quote > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }

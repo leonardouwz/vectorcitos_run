@@ -5,7 +5,7 @@
 import type { ShopFocus } from "./scene";
 import { LEVELS, type Diff, type Level } from "./content";
 import type { Anchor } from "./atlas3d";
-import { placeOf } from "./chunks";
+import { placeName } from "./chunks";
 import { UNLOCK_STARS, WORLD_ORDER } from "./worlds";
 import { ITEMS, SLOTS, SLOT_NAMES, RARITY_NAMES, rarityOfItem, type Slot } from "./cosmetics";
 import { dateKey } from "./modes";
@@ -138,8 +138,8 @@ function mountMap(shell: HTMLElement) {
     if (!store.unlocked(l.id)) { sfx.error(); ui.toast(tr("prevFirst")); atlas.focus(i); return; }
     sfx.click(); selLevel = l; atlas.select(i); atlas.focus(i); atlas.hero(i);
     const b = store.best(l.id);
-    win.innerHTML = `<div class="h-wincard"><header><div><em>${tr(l.diff)}${l.diff === "veryEasy" ? ` · ${tr("places").split("|")[placeOf(i)]}` : ""}</em><h3>${ui.lvlName(l)}</h3></div><button class="h-iconbtn" id="h-winx" aria-label="${tr("closeBtn")}">${gl("close")}</button></header>
-      <blockquote class="h-quote">${esc(l.text[store.lang])}</blockquote>
+    win.innerHTML = `<div class="h-wincard"><header><div><em>${tr(l.diff)}${placeName(l.diff, i, store.lang) ? ` · ${placeName(l.diff, i, store.lang)}` : ""}</em><h3>${ui.lvlName(l)}</h3></div><button class="h-iconbtn" id="h-winx" aria-label="${tr("closeBtn")}">${gl("close")}</button></header>
+      <blockquote class="h-quote"><span>${esc(l.text[store.lang])}</span></blockquote>
       <div class="h-best"><span>${tr("best")}</span>${b ? `${stars3(b.stars)}<b>${b.wpm} ${tr("wpm")}</b>` : `<b>${tr("none")}</b>`}</div>
       <div class="h-record" id="h-rec" hidden></div>
       <div class="h-winbtns"><button class="h-cta" id="h-wingo" data-autofocus>${gl("play")} ${tr("play")}</button>

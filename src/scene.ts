@@ -76,6 +76,7 @@ export function createScene(canvas: HTMLCanvasElement) {
   let hubCx = 0.4, hubCy = 0.3, hubH = 0, hubAng = 0, hubFocus: ShopFocus = "spin"; // centro del escenario libre, como fracción de la pantalla
   let mode: Mode = "menu";
   let kbdOn = false; // ¿hay teclado de colores en pantalla? Cambia dónde se ve a Vectorcito.
+  let free: { top: number; bottom: number } | null = null; // franja libre entre la frase y ese teclado (px de pantalla): ahí tiene que verse Vectorcito entero
   let progress = 0, speed = 3, boost = 0, shake = 0, jump = 0, celebrate = 0, hop = 0, sad = 0, flash = 0, travelled = 0;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -94,7 +95,12 @@ export function createScene(canvas: HTMLCanvasElement) {
   const maxPR = Math.min(devicePixelRatio, prof.maxPR);
   let pr = maxPR, frames = 0, acc = 0, slow = 0, lastDir = 0, flips = 0; // flips: veces que cambió de sentido (subir/bajar)
   let lastStep: { from: number; avgBefore: number } | null = null, drsLocked = false; // bucle de control: se verifica el efecto de cada bajada
+  let place = "", settle = 0; // escena que se está midiendo y segundos que se le dan para terminar de armarse
   const adapt = (dt: number) => {
+    // Escena nueva: lo medido en la anterior ya no vale, y armarla da cuadros lentos que harían creer que bajar la resolución no sirvió (y la dejarían arriba para siempre)
+    const now = `${mode}|${atlas.kind}|${world.accent}`;
+    if (now !== place) { place = now; settle = 1.2; lastStep = null; drsLocked = false; frames = 0; acc = 0; }
+    if (settle > 0) { settle -= dt; return; }
     acc += dt;
     if (++frames < 90 && acc < 2) return; // cada 90 cuadros o cada 2 segundos, lo que llegue primero (así un equipo muy lento también reacciona rápido)
     const avg = acc / frames; frames = 0; acc = 0;
@@ -229,7 +235,11 @@ export function createScene(canvas: HTMLCanvasElement) {
     }
     // iPhone y iPad: el teclado de pantalla tapa la parte de abajo del lienzo. La escena se encuadra en lo que queda a la vista
     const seen = mode === "play" && window.visualViewport && window.visualViewport.scale === 1 ? window.visualViewport.height : innerHeight;
-    if (innerHeight - seen > 100) { camera.aspect = innerWidth / seen; camera.setViewOffset(innerWidth, seen, 0, 0, innerWidth, innerHeight); }
+    if (mode === "play" && kbdOn && free) { // con las teclas abiertas: tan lejos como haga falta para que quepa, y centrado en la franja libre
+      const d = THREE.MathUtils.clamp((seen * 3) / (2 * Math.tan((camera.fov * Math.PI) / 360) * Math.max(40, (free.bottom - free.top) * 0.86)), 7.5, 22);
+      camera.position.set(0, 1.5 + d * 0.13, d); camera.lookAt(0, 1.4, 0);
+      camera.aspect = innerWidth / seen; camera.setViewOffset(innerWidth, seen, 0, seen / 2 - (free.top + free.bottom) / 2, innerWidth, innerHeight);
+    } else if (innerHeight - seen > 100) { camera.aspect = innerWidth / seen; camera.setViewOffset(innerWidth, seen, 0, 0, innerWidth, innerHeight); }
     else if (camera.view?.enabled) { camera.clearViewOffset(); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
     prevMode = mode;
     if (shake > 0 && !reduce && mode !== "shop") { // la cámara se sacude con el error
@@ -291,8 +301,8 @@ export function createScene(canvas: HTMLCanvasElement) {
       fx.set(item?.id ?? null, item?.shape ?? "dot");
       world.setTrail(typeof item?.trail === "number" ? item.trail : null);
     },
-    /** Con teclado de colores abajo, Vectorcito se ve en el espacio libre del medio. */
-    layout(kbd: boolean) { kbdOn = kbd; },
+    /** Con teclado de colores abajo, Vectorcito se ve en el espacio libre del medio (`gap`: dónde empieza y acaba, en px). */
+    layout(kbd: boolean, gap: { top: number; bottom: number } | null = null) { kbdOn = kbd; free = gap; },
     progress(p: number) { progress = p; world.setProgress(p); },
     key() { hop = 1; },
     word() { boost = 1; jump = 1; burst(0x17ff93, 14, 4); },

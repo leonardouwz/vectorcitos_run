@@ -339,6 +339,9 @@ function run(cfg: RunCfg) {
     runCombo = { coins: 0, max: 1, words: 0 };
     const timers: number[] = [];
 
+    /** En el teléfono, con las teclas abiertas, solo se ven dos líneas de la frase (v1.css): la que se escribe y la siguiente. */
+    const followLine = () => { const c = chars[cur.pos]; if (c) textEl.scrollTop = c.offsetTop - chars[0].offsetTop; };
+
     const load = (text: string) => {
       cur = new Round(text);
       rounds.push(cur);
@@ -347,6 +350,7 @@ function run(cfg: RunCfg) {
         `<span class="wd">${[...w].map((c) => `<span class="ch">${esc(c)}</span>`).join("")}</span>`).join('<span class="ch sp"> </span>');
       chars = [...textEl.querySelectorAll<HTMLElement>(".ch")];
       chars[0].classList.add("now");
+      followLine();
       phrase.setAttribute("aria-label", text);
       highlightKey(kbdbox, cur.current, store.lang);
     };
@@ -404,7 +408,16 @@ function run(cfg: RunCfg) {
     const focus = () => input.focus({ preventScroll: true });
     addEventListener("keydown", onKey);
     r.addEventListener("pointerdown", focus);
-    cleanup = () => { leaving = true; timers.forEach((t) => { clearTimeout(t); clearInterval(t); }); removeEventListener("keydown", onKey); };
+    cleanup = () => { leaving = true; sizes.disconnect(); timers.forEach((t) => { clearTimeout(t); clearInterval(t); }); removeEventListener("keydown", onKey); };
+
+    // Con las teclas abiertas, la cámara encuadra a Vectorcito en la franja que queda entre la frase y el teclado
+    const fit = () => {
+      followLine();
+      const kbd = kbdbox.querySelector(".kbd"), top = r.querySelector(".r-under")!.getBoundingClientRect().bottom, bottom = kbd?.getBoundingClientRect().top ?? 0;
+      world.layout(!!kbd, kbd && bottom - top > 40 ? { top, bottom } : null);
+    };
+    const sizes = new ResizeObserver(fit);
+    for (const el of [document.getElementById("app")!, phrase, kbdbox]) sizes.observe(el);
 
     const helpBtn = r.querySelector<HTMLElement>("#helpbtn");
     helpBtn?.addEventListener("click", () => {
@@ -412,7 +425,7 @@ function run(cfg: RunCfg) {
       helpBtn.setAttribute("aria-pressed", String(store.help));
       const txt = helpBtn.querySelector("span"); if (txt) txt.textContent = tr(store.help ? "keysHide" : "keysShow");
       kbdbox.innerHTML = store.help ? keyboardHtml(store.lang) : "";
-      world.layout(store.help);
+      fit();
       highlightKey(kbdbox, cur.current, store.lang);
       focus();
     });
@@ -451,6 +464,7 @@ function run(cfg: RunCfg) {
         chars[before].classList.remove("now");
         chars[before].classList.add("done");
         chars[cur.pos]?.classList.add("now");
+        followLine();
         highlightKey(kbdbox, cur.current, store.lang);
         sfx.key(streak); world.key();
         if (hit === "word" || hit === "done") {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { ACTIVE, advance, BEHIND, CHUNK, createChunks } from "./chunks";
+import { ACTIVE, advance, BEHIND, createChunks, landIsland, LANDS, landSegment, PLACES, SEG } from "./chunks";
+import { CHUNK } from "./kit";
 
 describe("tramos del mapa", () => {
   it("siempre cubren desde detrás de Vectorcito hasta pasada la niebla, sin huecos ni tramos repetidos", () => {
@@ -15,12 +16,22 @@ describe("tramos del mapa", () => {
     expect(entered).toBeGreaterThan(30);
   });
 
-  it("caben en el presupuesto: un tramo por cuadro, una malla cada uno y pocos triángulos", () => {
+  const tris = (m: THREE.Mesh) => m.geometry.attributes.position.count / 3;
+
+  it.each(Object.entries(LANDS))("%s: un tramo por cuadro, una malla cada uno y dentro del presupuesto de triángulos", (_, land) => {
     const c = createChunks(new THREE.Group(), false);
-    c.update(0); expect(c.group.children.length).toBe(1);
+    c.reset(0, land); c.update(0); expect(c.group.children.length).toBe(1);
     for (let i = 0; i < 6; i++) c.update(0);
-    expect(c.group.children.length).toBe(5);
-    const tris = c.group.children.map((g) => (g.children[0] as THREE.Mesh).geometry.attributes.position.count / 3);
-    for (const t of tris) expect(t).toBeLessThan(11000);
+    expect(c.group.children.length).toBe(PLACES);
+    for (const g of c.group.children) { const m = g.children[0] as THREE.Mesh; expect(tris(m)).toBeLessThan(12000); expect(Number.isFinite(m.geometry.boundingSphere!.radius)).toBe(true); }
+    const other = Object.values(LANDS).find((l) => l !== land)!; // al cambiar de mapa se sueltan los tramos del anterior
+    c.reset(0, other); expect(c.group.children.length).toBe(0);
+  });
+
+  it.each(Object.entries(LANDS))("%s: camino de niveles e isla dentro del presupuesto, y cinco nombres en cada idioma", (_, land) => {
+    const step = 7.4, path = Array.from({ length: 260 }, (_, i) => new THREE.Vector3(Math.sin(i / 9) * 4.6, 0, 2 - i));
+    for (let s = 0; s < 30 / SEG; s++) expect(tris(landSegment(land!, s, step, path, false))).toBeLessThan(9000);
+    expect(tris(landIsland(land!, false, false))).toBeLessThan(6000);
+    expect(land!.names.es.length).toBe(PLACES); expect(land!.names.en.length).toBe(PLACES); expect(land!.places.length).toBe(PLACES);
   });
 });
